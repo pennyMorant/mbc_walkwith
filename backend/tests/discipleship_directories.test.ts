@@ -54,32 +54,23 @@ describe("discipleship directories", () => {
 
     expect(
       await directory.exists({
-        journeyId: "00000000-0000-4000-8000-000000000001",
         userId: "member_1",
         sourceType: "member",
-        sourceId: null,
-        assigneeAdminUserId: null,
-        assigneeName: ""
+        sourceId: null
       })
     ).toBe(true);
     expect(
       await directory.exists({
-        journeyId: "00000000-0000-4000-8000-000000000001",
         userId: "external_1",
         sourceType: "newcomer",
-        sourceId: "newcomer_1",
-        assigneeAdminUserId: null,
-        assigneeName: ""
+        sourceId: "newcomer_1"
       })
     ).toBe(true);
     expect(
       await directory.exists({
-        journeyId: "00000000-0000-4000-8000-000000000001",
         userId: "missing",
         sourceType: "member",
-        sourceId: null,
-        assigneeAdminUserId: null,
-        assigneeName: ""
+        sourceId: null
       })
     ).toBe(false);
   });

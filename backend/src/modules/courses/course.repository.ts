@@ -7,18 +7,24 @@ import type {
   CourseEnrollmentUpdateRequest,
   CourseLesson,
   CourseLessonUpdateRequest,
-  CourseLessonUpsertRequest,
   CourseListQuery,
-  CourseUpdateRequest,
-  CourseUpsertRequest
+  CourseUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type {
+  CourseCreateRecord,
+  CourseLessonCreateRecord
+} from "./course_client_request.js";
 
 /**
  * Every change records the row audit builds from its result in the change's
- * transaction: the change and its audit commit or roll back together.
+ * transaction: the change and its audit commit or roll back together. A
+ * create first looks, under a lock on its submission's id, for the record an
+ * earlier submission with the id made (a lesson's in its course), and returns
+ * that as it is now with that submission's hash, writing and auditing nothing.
  */
 export interface CourseRepository {
   list(query: CourseListQuery): Promise<ListPage<Course>>;
@@ -29,9 +35,9 @@ export interface CourseRepository {
   getByIdForMember(id: string, userId: string): Promise<Course | null>;
   getByIdForPublic(id: string): Promise<Course | null>;
   create(
-    input: CourseUpsertRequest,
+    input: CourseCreateRecord,
     audit: AuditLogBuilder<Course>
-  ): Promise<Course>;
+  ): Promise<ClientRequestResult<Course>>;
   update(
     id: string,
     input: CourseUpdateRequest,
@@ -42,9 +48,9 @@ export interface CourseRepository {
   // Null when there is no such course.
   createLesson(
     courseId: string,
-    input: CourseLessonUpsertRequest,
+    input: CourseLessonCreateRecord,
     audit: AuditLogBuilder<CourseLesson>
-  ): Promise<CourseLesson | null>;
+  ): Promise<ClientRequestResult<CourseLesson> | null>;
   updateLesson(
     courseId: string,
     lessonId: string,

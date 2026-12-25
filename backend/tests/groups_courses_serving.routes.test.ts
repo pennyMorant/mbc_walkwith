@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   groupApplicationListResponseSchema,
@@ -50,6 +51,7 @@ describe("groups, courses, and serving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Northside Fellowship",
         description: "A weekday Bible sharing group.",
         meetingTime: "Wednesday 7 PM",
@@ -378,6 +380,7 @@ describe("groups, courses, and serving routes", () => {
       url: "/v1/admin/groups",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Withdrawal Group",
         visibility: "members",
         status: "active"
@@ -470,6 +473,7 @@ describe("groups, courses, and serving routes", () => {
       url: "/v1/admin/groups",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Capacity Group",
         visibility: "members",
         status: "active",
@@ -573,6 +577,7 @@ describe("groups, courses, and serving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Hospitality",
         description: "Welcome team",
         status: "active"
@@ -592,6 +597,7 @@ describe("groups, courses, and serving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         teamId,
         name: "Usher",
         description: "Welcome and seating",
@@ -612,6 +618,7 @@ describe("groups, courses, and serving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Audio Visual",
         description: "Sound and slides team",
         status: "active"
@@ -631,6 +638,7 @@ describe("groups, courses, and serving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         teamId: techTeamId,
         name: "Sound",
         description: "Operate sanctuary audio",
@@ -651,6 +659,7 @@ describe("groups, courses, and serving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         teamId,
         roleId,
         userId: member.memberId,

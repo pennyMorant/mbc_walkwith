@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  courseUpsertRequestSchema,
-  ministryGroupUpsertRequestSchema
+  courseCreateRequestSchema,
+  ministryGroupCreateRequestSchema
 } from "@mbc/api-contracts";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,8 @@ import {
   courseCreateAudit,
   courseEnrollmentAudit
 } from "../src/modules/courses/course_audit.js";
+import { courseCreateRecord } from "../src/modules/courses/course_client_request.js";
+import { groupCreateRecord } from "../src/modules/groups/group_client_request.js";
 import { PostgresCourseRepository } from "../src/modules/courses/postgres-course.repository.js";
 import {
   groupApplicationAudit,
@@ -143,12 +145,15 @@ describeIfDatabase("group audits in Postgres", () => {
     async ({ action, prepare, run, before, after }) => {
       const db = createDbFromConnectionString(testDatabaseUrl!);
       const groups = new PostgresGroupRepository(db);
-      const group = await groups.create(
-        ministryGroupUpsertRequestSchema.parse({
-          name: `Audit atomicity ${randomUUID()}`,
-          visibility: "members",
-          status: "active"
-        }),
+      const { value: group } = await groups.create(
+        groupCreateRecord(
+          ministryGroupCreateRequestSchema.parse({
+            clientRequestId: randomUUID(),
+            name: `Audit atomicity ${randomUUID()}`,
+            visibility: "members",
+            status: "active"
+          })
+        ),
         (created) => groupCreateAudit(null, created)
       );
       const fixture: Fixture = {
@@ -217,12 +222,15 @@ describeIfDatabase("course enrollment audit in Postgres", () => {
   it("rolls back an enrollment with its failed audit and audits the retry once", async () => {
     const db = createDbFromConnectionString(testDatabaseUrl!);
     const repository = new PostgresCourseRepository(db);
-    const course = await repository.create(
-      courseUpsertRequestSchema.parse({
-        title: `Audit atomicity ${randomUUID()}`,
-        visibility: "members",
-        status: "open"
-      }),
+    const { value: course } = await repository.create(
+      courseCreateRecord(
+        courseCreateRequestSchema.parse({
+          clientRequestId: randomUUID(),
+          title: `Audit atomicity ${randomUUID()}`,
+          visibility: "members",
+          status: "open"
+        })
+      ),
       (created) => courseCreateAudit(null, created)
     );
     const memberId = randomUUID();

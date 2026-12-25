@@ -11,12 +11,16 @@ import type {
   GroupMaterialType,
   GroupMembershipListQuery,
   GroupMembershipUpdateRequest,
+  MinistryGroupCreateRequest,
   MinistryGroupListQuery,
   MinistryGroupUpdateRequest,
-  MinistryGroupUpsertRequest,
   MinistryGroupStatus
 } from "@mbc/api-contracts";
 
+import {
+  heldRefusal,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import {
@@ -26,9 +30,11 @@ import {
   groupAttendanceInvalid,
   groupCapacityBelowMemberCount,
   groupCapacityFull,
+  groupCreateRequestConflict,
   groupMemberProjectionNotFound,
   groupMembershipNotFound,
   groupMaterialAssignmentNotFound,
+  groupMaterialCreateRequestConflict,
   groupMaterialReferenceNotFound,
   groupNotFound,
   groupNotOpen,
@@ -48,6 +54,10 @@ import {
   groupMembershipAudit,
   groupUpdateAudit
 } from "./group_audit.js";
+import {
+  groupCreateRecord,
+  groupMaterialCreateRecord
+} from "./group_client_request.js";
 import type { GroupMaterialDirectory } from "./group_material_directory.js";
 
 /**
@@ -55,7 +65,9 @@ import type { GroupMaterialDirectory } from "./group_material_directory.js";
  * audit row and the repository writes it there, so a failed audit leaves no
  * change and the retry audits the change it makes, instead of finding it done
  * and auditing a duplicate. A real duplicate (the same intent again) is
- * audited as one.
+ * audited as one. The clientRequestId of a new group or material makes its
+ * create idempotent: the same submission again returns the record the first one
+ * made, and the same id with other details is refused with idempotency_conflict.
  */
 export class GroupService {
   constructor(
@@ -89,9 +101,16 @@ export class GroupService {
     return group;
   }
 
-  create(input: MinistryGroupUpsertRequest, actorAdminUserId: string | null) {
-    return this.repository.create(input, (group) =>
+  async create(
+    input: MinistryGroupCreateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const record = groupCreateRecord(input);
+    const result = await this.repository.create(record, (group) =>
       groupCreateAudit(actorAdminUserId, group)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      groupCreateRequestConflict(earlier.id)
     );
   }
 
@@ -339,16 +358,18 @@ export class GroupService {
     actorAdminUserId: string | null
   ) {
     await this.requireGroup(groupId);
-    await this.requireMaterialReference(input.materialType, input.materialId);
-    return this.repository.createMaterialAssignment(
+    const record = groupMaterialCreateRecord(input);
+    const result = await this.repository.createMaterialAssignment(
       groupId,
-      input,
-      (assignment) =>
-        groupMaterialAudit(
-          "group.material.assign",
-          actorAdminUserId,
-          assignment
-        )
+      record,
+      await heldRefusal(() =>
+        this.requireMaterialReference(input.materialType, input.materialId)
+      ),
+      (material) =>
+        groupMaterialAudit("group.material.assign", actorAdminUserId, material)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      groupMaterialCreateRequestConflict(groupId, earlier.id)
     );
   }
 

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -143,6 +144,7 @@ describeIfDatabase("ministry write integrity in Postgres", () => {
       const { id } = await groups.createMaterialAssignment(
         groupId,
         {
+          clientRequestId: randomUUID(),
           materialType: "course",
           materialId: "first-course",
           title: "Synthetic material",
@@ -184,6 +186,7 @@ describeIfDatabase("ministry write integrity in Postgres", () => {
       const { id } = await groups.createMaterialAssignment(
         groupId,
         {
+          clientRequestId: randomUUID(),
           materialType: "course",
           materialId: "first",
           title: "Synthetic material",
@@ -240,7 +243,7 @@ describeIfDatabase("ministry write integrity in Postgres", () => {
       const missing = "00000000-0000-4000-8000-000000000000";
       await expect(
         serving.createRole(
-          { teamId: missing, name: named, description: "", status: "active" },
+          { clientRequestId: randomUUID(), teamId: missing, name: named, description: "", status: "active" },
           adminId
         )
       ).rejects.toMatchObject({ code: "serving_team_not_found" });
@@ -248,6 +251,7 @@ describeIfDatabase("ministry write integrity in Postgres", () => {
         courses.createLesson(
           missing,
           {
+            clientRequestId: randomUUID(),
             title: "Synthetic lesson",
             description: "",
             status: "scheduled",

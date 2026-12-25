@@ -5,13 +5,13 @@ import type {
   CourseEnrollmentUpdateRequest,
   CourseLesson,
   CourseLessonUpdateRequest,
-  CourseLessonUpsertRequest,
   CourseListQuery,
-  CourseUpdateRequest,
-  CourseUpsertRequest
+  CourseUpdateRequest
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   mapListPage,
   pageAfterListCursor,
@@ -25,6 +25,10 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import type {
+  CourseCreateRecord,
+  CourseLessonCreateRecord
+} from "./course_client_request.js";
 import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
@@ -49,6 +53,7 @@ export class InMemoryCourseRepository implements CourseRepository {
     inMemoryCourseLessonSeed.map((lesson) => [lesson.id, lesson])
   );
   private enrollments = new Map<string, CourseEnrollment>();
+  private clientRequests = new InMemoryClientRequests();
   private readonly enrollmentStore = new InMemoryCourseEnrollmentStore(
     this.enrollments
   );
@@ -115,20 +120,14 @@ export class InMemoryCourseRepository implements CourseRepository {
   }
 
   async create(
-    input: CourseUpsertRequest,
+    input: CourseCreateRecord,
     audit: AuditLogBuilder<Course>
-  ): Promise<Course> {
+  ): Promise<ClientRequestResult<Course>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const course: Course = {
       id: randomUUID(),
-      title: input.title.trim(),
-      description: input.description?.trim() ?? "",
-      teacherName: input.teacherName?.trim() ?? "",
-      location: input.location?.trim() ?? "",
-      scheduleText: input.scheduleText?.trim() ?? "",
-      visibility: input.visibility,
-      status: input.status,
-      capacity: input.capacity ?? null,
+      ...details,
       enrolledCount: 0,
       lessonCount: 0,
       myEnrollmentStatus: null,
@@ -137,10 +136,17 @@ export class InMemoryCourseRepository implements CourseRepository {
       updatedAt: now,
       lessons: []
     };
-    return this.auditedChange(course.id, audit, () => {
-      this.courses.set(course.id, course);
-      return course;
-    });
+    return this.clientRequests.createOnce(
+      "course",
+      clientRequest,
+      this.courses,
+      course.id,
+      () =>
+        this.auditedChange(course.id, audit, () => {
+          this.courses.set(course.id, course);
+          return course;
+        })
+    );
   }
 
   async update(
@@ -202,29 +208,33 @@ export class InMemoryCourseRepository implements CourseRepository {
 
   async createLesson(
     courseId: string,
-    input: CourseLessonUpsertRequest,
+    input: CourseLessonCreateRecord,
     audit: AuditLogBuilder<CourseLesson>
-  ): Promise<CourseLesson | null> {
+  ): Promise<ClientRequestResult<CourseLesson> | null> {
     if (!this.courses.has(courseId)) {
       return null;
     }
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const lesson: CourseLesson = {
       id: randomUUID(),
       courseId,
-      title: input.title.trim(),
-      description: input.description?.trim() ?? "",
-      startsAt: input.startsAt ?? null,
-      status: input.status,
-      position: input.position,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    return this.auditedChange(courseId, audit, () => {
-      this.lessons.set(lesson.id, lesson);
-      this.refreshCourse(courseId);
-      return lesson;
-    });
+    return this.clientRequests.createOnce(
+      `lesson:${courseId}`,
+      clientRequest,
+      this.lessons,
+      lesson.id,
+      () =>
+        this.auditedChange(courseId, audit, () => {
+          this.lessons.set(lesson.id, lesson);
+          this.refreshCourse(courseId);
+          return lesson;
+        })
+    );
   }
 
   async updateLesson(

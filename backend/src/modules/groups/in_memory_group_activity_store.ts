@@ -2,7 +2,6 @@ import type {
   GroupAttendanceListQuery,
   GroupAttendanceRecord,
   GroupMaterialAssignment,
-  GroupMaterialAssignmentCreateRequest,
   GroupMaterialAssignmentListQuery,
   GroupMaterialAssignmentUpdateRequest
 } from "@mbc/api-contracts";
@@ -14,6 +13,7 @@ import {
 } from "../../shared/pagination/list_cursor.js";
 import { rememberEntries } from "../audit/deferred_audit_writer.js";
 import { attendanceKey, membershipKey } from "./in_memory_group_keys.js";
+import type { GroupMaterialCreateRecord } from "./group_client_request.js";
 import type { InMemoryGroupMembership } from "./in_memory_group_seed.js";
 import type { GroupAttendanceUpsertInput } from "./group.repository.js";
 
@@ -22,7 +22,7 @@ import type { GroupAttendanceUpsertInput } from "./group.repository.js";
  * changes with their audit row.
  */
 export class InMemoryGroupActivityStore {
-  private readonly materialAssignments = new Map<
+  readonly materialAssignments = new Map<
     string,
     GroupMaterialAssignment
   >();
@@ -68,22 +68,20 @@ export class InMemoryGroupActivityStore {
   }
 
   createMaterialAssignment(
+    id: string,
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest
+    input: GroupMaterialCreateRecord
   ): GroupMaterialAssignment {
+    const { clientRequest: _, ...details } = input;
     const now = new Date().toISOString();
     const assignment: GroupMaterialAssignment = {
-      id: randomUUID(),
+      id,
       groupId,
-      materialType: input.materialType,
-      materialId: input.materialId.trim(),
-      title: input.title.trim(),
-      status: input.status,
-      dueAt: input.dueAt ?? null,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    this.materialAssignments.set(assignment.id, assignment);
+    this.materialAssignments.set(id, assignment);
     return assignment;
   }
 

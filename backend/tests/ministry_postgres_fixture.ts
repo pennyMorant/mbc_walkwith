@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
-  courseUpsertRequestSchema,
+  courseCreateRequestSchema,
   memberCreateRequestSchema,
-  ministryGroupUpsertRequestSchema
+  ministryGroupCreateRequestSchema
 } from "@mbc/api-contracts";
 import { eq, inArray, sql } from "drizzle-orm";
 
@@ -68,7 +68,8 @@ export async function ministryFixture(connectionString: string) {
   };
   const createGroup = () =>
     groups.create(
-      ministryGroupUpsertRequestSchema.parse({
+      ministryGroupCreateRequestSchema.parse({
+        clientRequestId: randomUUID(),
         name: named,
         visibility: "members",
         status: "active"
@@ -77,7 +78,8 @@ export async function ministryFixture(connectionString: string) {
     );
   const group = await createGroup();
   const course = await coursesService.create(
-    courseUpsertRequestSchema.parse({
+    courseCreateRequestSchema.parse({
+      clientRequestId: randomUUID(),
       title: named,
       visibility: "members",
       status: "open"
@@ -85,11 +87,11 @@ export async function ministryFixture(connectionString: string) {
     setupId
   );
   const team = await serving.createTeam(
-    { name: named, description: "", status: "active" },
+    { clientRequestId: randomUUID(), name: named, description: "", status: "active" },
     setupId
   );
   const role = await serving.createRole(
-    { teamId: team.id, name: named, description: "", status: "active" },
+    { clientRequestId: randomUUID(), teamId: team.id, name: named, description: "", status: "active" },
     setupId
   );
 
@@ -134,6 +136,7 @@ export async function ministryFixture(connectionString: string) {
     assign: (day = 1) =>
       serving.createAssignment(
         {
+          clientRequestId: randomUUID(),
           teamId: team.id,
           roleId: role.id,
           userId: user.id,

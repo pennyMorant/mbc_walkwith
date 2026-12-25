@@ -72,3 +72,18 @@ export function newcomerSubmissionConflict() {
     {}
   );
 }
+
+/**
+ * A new follow-up sent with the clientRequestId of an earlier one on the same
+ * newcomer that asked for other details. That request added followUpId, which
+ * this one does not change.
+ */
+export function newcomerFollowUpRequestConflict(
+  newcomerId: string,
+  followUpId: string
+) {
+  return clientRequestConflict(
+    "This follow-up form was already submitted with other details, and that follow-up was added. Refresh the newcomer to see it before adding another.",
+    { newcomerId, followUpId }
+  );
+}

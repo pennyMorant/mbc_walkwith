@@ -8,9 +8,9 @@ import {
   groupMaterialAssignmentUpdateRequestSchema,
   groupMembershipListQuerySchema,
   groupMembershipUpdateRequestSchema,
+  ministryGroupCreateRequestSchema,
   ministryGroupListQuerySchema,
   ministryGroupUpdateRequestSchema,
-  ministryGroupUpsertRequestSchema,
   type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -47,7 +47,7 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const body = parseRequest(ministryGroupUpsertRequestSchema, request.body);
+      const body = parseRequest(ministryGroupCreateRequestSchema, request.body);
       const group = await service.create(
         body,
         request.adminUser?.id ?? null

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   groupApplicationSchema,
@@ -168,6 +169,7 @@ async function createGroup(app: FastifyInstance, adminToken: string) {
     url: "/v1/admin/groups",
     headers: authorization(adminToken),
     payload: {
+      clientRequestId: randomUUID(),
       name: "Capacity Group",
       description: "Membership lifecycle test group.",
       meetingTime: "Sunday 1 PM",

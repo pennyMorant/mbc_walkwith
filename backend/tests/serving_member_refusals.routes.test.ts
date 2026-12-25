@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { servingAssignmentSchema, servingRoleSchema, servingTeamSchema } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
@@ -31,7 +32,7 @@ describe("member serving refusals", () => {
           method: "POST",
           url: "/v1/admin/serving/teams",
           headers: admin,
-          payload: { name: "Refusal Team", status: "active" }
+          payload: { clientRequestId: randomUUID(), name: "Refusal Team", status: "active" }
         }),
         servingTeamSchema,
         "team"
@@ -41,7 +42,7 @@ describe("member serving refusals", () => {
           method: "POST",
           url: "/v1/admin/serving/roles",
           headers: admin,
-          payload: { teamId: team.id, name: "Usher", status: "active" }
+          payload: { clientRequestId: randomUUID(), teamId: team.id, name: "Usher", status: "active" }
         }),
         servingRoleSchema,
         "role"
@@ -52,6 +53,7 @@ describe("member serving refusals", () => {
           url: "/v1/admin/serving/assignments",
           headers: admin,
           payload: {
+            clientRequestId: randomUUID(),
             teamId: team.id,
             roleId: role.id,
             userId: member.memberId,

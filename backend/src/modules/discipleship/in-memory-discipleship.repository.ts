@@ -1,20 +1,21 @@
 import type {
   DiscipleshipAssignment,
-  DiscipleshipAssignmentCreateRequest,
   DiscipleshipAssignmentListQuery,
   DiscipleshipJourney,
-  DiscipleshipJourneyCreateRequest,
   DiscipleshipJourneyListQuery,
   DiscipleshipJourneyUpdateRequest,
   DiscipleshipStage,
-  DiscipleshipStageCreateRequest,
   DiscipleshipTask,
-  DiscipleshipTaskCreateRequest,
   DiscipleshipTaskProgress,
   DiscipleshipTaskProgressUpdateRequest
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   pageAfterListCursor,
   type ListPage
@@ -29,6 +30,12 @@ import {
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
+import type {
+  AssignmentCreateRecord,
+  JourneyCreateRecord,
+  StageCreateRecord,
+  TaskCreateRecord
+} from "./discipleship_client_request.js";
 import { resolveAssignmentStateAfterProgress } from "./discipleship_status_rules.js";
 
 export class InMemoryDiscipleshipRepository
@@ -39,6 +46,7 @@ export class InMemoryDiscipleshipRepository
   private tasks = new Map<string, DiscipleshipTask>();
   private assignments = new Map<string, DiscipleshipAssignment>();
   private progress = new Map<string, DiscipleshipTaskProgress>();
+  private clientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -64,19 +72,18 @@ export class InMemoryDiscipleshipRepository
   }
 
   async createJourney(
-    input: DiscipleshipJourneyCreateRequest,
+    input: JourneyCreateRecord,
     audit: AuditLogBuilder<DiscipleshipJourney>
-  ): Promise<DiscipleshipJourney> {
+  ): Promise<ClientRequestResult<DiscipleshipJourney>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const journey: DiscipleshipJourney = {
       id: randomUUID(),
-      title: input.title.trim(),
-      description: input.description.trim(),
-      status: input.status,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    return this.save(this.journeys, journey, audit(journey));
+    return this.saveOnce("journey", clientRequest, this.journeys, journey, audit);
   }
 
   async updateJourney(
@@ -103,20 +110,25 @@ export class InMemoryDiscipleshipRepository
 
   async createStage(
     journeyId: string,
-    input: DiscipleshipStageCreateRequest,
+    input: StageCreateRecord,
     audit: AuditLogBuilder<DiscipleshipStage>
-  ): Promise<DiscipleshipStage> {
+  ): Promise<ClientRequestResult<DiscipleshipStage>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const stage: DiscipleshipStage = {
       id: randomUUID(),
       journeyId,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      position: input.position,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    return this.save(this.stages, stage, audit(stage));
+    return this.saveOnce(
+      `stage:${journeyId}`,
+      clientRequest,
+      this.stages,
+      stage,
+      audit
+    );
   }
 
   async getStageById(id: string): Promise<DiscipleshipStage | null> {
@@ -131,24 +143,27 @@ export class InMemoryDiscipleshipRepository
 
   async createTask(
     journeyId: string,
-    input: DiscipleshipTaskCreateRequest,
+    input: TaskCreateRecord,
+    requireAllowed: () => void,
     audit: AuditLogBuilder<DiscipleshipTask>
-  ): Promise<DiscipleshipTask> {
+  ): Promise<ClientRequestResult<DiscipleshipTask>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const task: DiscipleshipTask = {
       id: randomUUID(),
       journeyId,
-      stageId: input.stageId ?? null,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      referenceType: input.referenceType,
-      referenceId: input.referenceId.trim(),
-      required: input.required,
-      position: input.position,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    return this.save(this.tasks, task, audit(task));
+    return this.saveOnce(
+      `task:${journeyId}`,
+      clientRequest,
+      this.tasks,
+      task,
+      audit,
+      requireAllowed
+    );
   }
 
   async getTaskById(id: string): Promise<DiscipleshipTask | null> {
@@ -189,30 +204,33 @@ export class InMemoryDiscipleshipRepository
   }
 
   async createAssignment(
-    input: DiscipleshipAssignmentCreateRequest,
+    input: AssignmentCreateRecord,
     requireAssignable: (journey: DiscipleshipJourney | null) => void,
     audit: AuditLogBuilder<DiscipleshipAssignment>
-  ): Promise<DiscipleshipAssignment> {
-    requireAssignable(this.journeys.get(input.journeyId) ?? null);
+  ): Promise<ClientRequestResult<DiscipleshipAssignment>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const assignment: DiscipleshipAssignment = {
       id: randomUUID(),
-      journeyId: input.journeyId,
-      userId: input.userId.trim(),
-      sourceType: input.sourceType,
-      sourceId: input.sourceId ?? null,
-      assigneeAdminUserId: input.assigneeAdminUserId ?? null,
-      assigneeName: input.assigneeName.trim(),
+      ...details,
       status: "not_started",
       startedAt: null,
       completedAt: null,
-      taskTotalCount: this.taskCountForJourney(input.journeyId),
+      taskTotalCount: this.taskCountForJourney(details.journeyId),
       completedTaskCount: 0,
       progress: [],
       createdAt: now,
       updatedAt: now
     };
-    return this.save(this.assignments, assignment, audit(assignment));
+    const result = await this.saveOnce(
+      "assignment",
+      clientRequest,
+      this.assignments,
+      assignment,
+      audit,
+      () => requireAssignable(this.journeys.get(details.journeyId) ?? null)
+    );
+    return { ...result, value: this.withProgress(result.value) };
   }
 
   async upsertTaskProgress(
@@ -264,6 +282,28 @@ export class InMemoryDiscipleshipRepository
         return progress;
       },
       () => rollbacks.forEach((rollback) => rollback())
+    );
+  }
+
+  // The record an earlier submission with the id made in scope, or the new
+  // one, saved once requireAllowed did not refuse it.
+  private saveOnce<T extends { id: string }>(
+    scope: string,
+    request: ClientRequest,
+    records: Map<string, T>,
+    record: T,
+    audit: AuditLogBuilder<T>,
+    requireAllowed: () => void = () => {}
+  ): Promise<ClientRequestResult<T>> {
+    return this.clientRequests.createOnce(
+      scope,
+      request,
+      records,
+      record.id,
+      async () => {
+        requireAllowed();
+        return this.save(records, record, audit(record));
+      }
     );
   }
 

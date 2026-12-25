@@ -245,6 +245,7 @@ describe("sermon discussion guide routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Discussion Guide Test Group",
         description: "A real scoped audience for discussion guide tests.",
         meetingTime: "Sunday 1 PM",

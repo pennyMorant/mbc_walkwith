@@ -3,36 +3,43 @@ import type {
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
-  ServingAssignmentUpsertRequest,
   ServingAvailabilityListQuery,
   ServingAvailabilityRecord,
-  ServingAvailabilityUpsertRequest,
   ServingCheckInListQuery,
   ServingCheckInRecord,
   ServingCheckInUpsertRequest,
   ServingListQuery,
   ServingRole,
   ServingRoleUpdateRequest,
-  ServingRoleUpsertRequest,
   ServingTeam,
-  ServingTeamUpdateRequest,
-  ServingTeamUpsertRequest
+  ServingTeamUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type {
+  ServingAssignmentCreateRecord,
+  ServingAvailabilityCreateRecord,
+  ServingRoleCreateRecord,
+  ServingTeamCreateRecord
+} from "./serving_client_request.js";
 
 /**
  * Every change records the row audit builds from its result in the change's
- * transaction: the change and its audit commit or roll back together.
+ * transaction: the change and its audit commit or roll back together. A create
+ * first looks, under a lock on its submission's id, for the record an earlier
+ * submission with the id made (an availability record's for its member), and
+ * returns that as it is now with that submission's hash, before it checks for
+ * overlaps, writing and auditing nothing.
  */
 export interface ServingRepository {
   listTeams(query: ServingListQuery): Promise<ServingTeam[]>;
   getTeamById(teamId: string): Promise<ServingTeam | null>;
   createTeam(
-    input: ServingTeamUpsertRequest,
+    input: ServingTeamCreateRecord,
     audit: AuditLogBuilder<ServingTeam>
-  ): Promise<ServingTeam>;
+  ): Promise<ClientRequestResult<ServingTeam>>;
   updateTeam(
     teamId: string,
     input: ServingTeamUpdateRequest,
@@ -44,9 +51,9 @@ export interface ServingRepository {
   getRoleById(roleId: string): Promise<ServingRole | null>;
   // Null when there is no such team.
   createRole(
-    input: ServingRoleUpsertRequest,
+    input: ServingRoleCreateRecord,
     audit: AuditLogBuilder<ServingRole>
-  ): Promise<ServingRole | null>;
+  ): Promise<ClientRequestResult<ServingRole> | null>;
   updateRole(
     roleId: string,
     input: ServingRoleUpdateRequest,
@@ -63,10 +70,10 @@ export interface ServingRepository {
   ): Promise<ListPage<ServingAssignment>>;
   getAssignmentById(assignmentId: string): Promise<ServingAssignment | null>;
   createAssignment(
-    input: ServingAssignmentUpsertRequest,
+    input: ServingAssignmentCreateRecord,
     decide: ServingAssignmentWriteDecision,
     audit: AuditLogBuilder<ServingAssignment>
-  ): Promise<ServingAssignment>;
+  ): Promise<ClientRequestResult<ServingAssignment>>;
   updateAssignment(
     assignmentId: string,
     input: ServingAssignmentUpdateRequest,
@@ -77,11 +84,10 @@ export interface ServingRepository {
     query: ServingAvailabilityListQuery
   ): Promise<ListPage<ServingAvailabilityRecord>>;
   createAvailability(
-    userId: string,
-    input: ServingAvailabilityUpsertRequest,
+    input: ServingAvailabilityCreateRecord,
     decide: ServingAvailabilityWriteDecision,
     audit: AuditLogBuilder<ServingAvailabilityRecord>
-  ): Promise<ServingAvailabilityRecord>;
+  ): Promise<ClientRequestResult<ServingAvailabilityRecord>>;
   listCheckIns(query: ServingCheckInListQuery): Promise<ListPage<ServingCheckInRecord>>;
   upsertCheckIn(
     assignmentId: string,

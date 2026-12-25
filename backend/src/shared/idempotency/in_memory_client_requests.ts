@@ -1,5 +1,6 @@
 import type {
   ClientRequest,
+  ClientRequestResult,
   EarlierClientRequest
 } from "./client_request.js";
 
@@ -40,6 +41,32 @@ export class InMemoryClientRequests {
       recordId,
       requestHash: request.requestHash
     });
+  }
+
+  /**
+   * The record a request with the id created before, or the one create makes
+   * now under recordId. The id is taken before create first waits, so two
+   * copies of a request sent at once make one record, and given back when
+   * create fails.
+   */
+  async createOnce<T>(
+    scope: string,
+    request: ClientRequest,
+    records: ReadonlyMap<string, T>,
+    recordId: string,
+    create: () => Promise<T>
+  ): Promise<ClientRequestResult<T>> {
+    const earlier = this.earlier(scope, request.id, records);
+    if (earlier) {
+      return earlier;
+    }
+    this.remember(scope, request, recordId);
+    try {
+      return { status: "created", value: await create() };
+    } catch (error) {
+      this.entries.delete(entryKey(scope, request.id));
+      throw error;
+    }
   }
 
   /** Returns what puts every entry back as it is now. */

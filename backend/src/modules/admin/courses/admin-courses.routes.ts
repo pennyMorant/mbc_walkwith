@@ -1,11 +1,11 @@
 import {
+  courseCreateRequestSchema,
   courseEnrollmentListQuerySchema,
   courseEnrollmentUpdateRequestSchema,
+  courseLessonCreateRequestSchema,
   courseLessonUpdateRequestSchema,
-  courseLessonUpsertRequestSchema,
   courseListQuerySchema,
   courseUpdateRequestSchema,
-  courseUpsertRequestSchema,
   type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -42,7 +42,7 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses",
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
-      const body = parseRequest(courseUpsertRequestSchema, request.body);
+      const body = parseRequest(courseCreateRequestSchema, request.body);
       const course = await service.create(
         body,
         request.adminUser?.id ?? null
@@ -80,7 +80,7 @@ export async function registerAdminCourseRoutes(
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
       const params = parseRequest(courseParamsSchema, request.params);
-      const body = parseRequest(courseLessonUpsertRequestSchema, request.body);
+      const body = parseRequest(courseLessonCreateRequestSchema, request.body);
       const lesson = await service.createLesson(
         params.courseId,
         body,

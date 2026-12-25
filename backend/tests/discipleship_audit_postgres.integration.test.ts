@@ -18,6 +18,7 @@ type TestDb = ReturnType<typeof createManagedDb>["db"];
 
 const note = "Synthetic progress note kept out of audit rows.";
 const taskInput = (title: string) => ({
+  clientRequestId: randomUUID(),
   title,
   description: "",
   referenceType: "manual_review" as const,
@@ -41,6 +42,7 @@ type Fixture = {
 const assign = ({ service, journeyId, userId, actorId }: Fixture) =>
   service.createAssignment(
     {
+      clientRequestId: randomUUID(),
       journeyId,
       userId,
       sourceType: "member",
@@ -68,7 +70,7 @@ async function withFixture(run: (fixture: Fixture) => Promise<void>) {
   const actorId = randomUUID();
   const title = `Synthetic journey ${randomUUID()}`;
   const journey = await service.createJourney(
-    { title, description: "", status: "active" },
+    { clientRequestId: randomUUID(), title, description: "", status: "active" },
     actorId
   );
   const fixture: Fixture = {
@@ -130,7 +132,7 @@ describeIfDatabase("discipleship changes in Postgres", () => {
       action: "discipleship.journey.create",
       run: ({ service, title, actorId }) =>
         service.createJourney(
-          { title, description: "", status: "draft" },
+          { clientRequestId: randomUUID(), title, description: "", status: "draft" },
           actorId
         )
     },
@@ -148,7 +150,7 @@ describeIfDatabase("discipleship changes in Postgres", () => {
       run: ({ service, journeyId, actorId }) =>
         service.createStage(
           journeyId,
-          { title: "Synthetic stage", description: "", position: 0 },
+          { clientRequestId: randomUUID(), title: "Synthetic stage", description: "", position: 0 },
           actorId
         )
     },

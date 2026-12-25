@@ -12,6 +12,7 @@ import {
   clientRequest,
   settleClientRequest
 } from "../../shared/idempotency/client_request.js";
+import { canonicalTime } from "../../shared/idempotency/keyed_create.js";
 import {
   careRequestScope,
   isInCareRequestScope,
@@ -238,11 +239,6 @@ export class CareService {
     }
     return { ...input, assigneeName: assignee.name };
   }
-}
-
-/** An instant as one string, however the request wrote it. */
-function canonicalTime(value: string | null | undefined) {
-  return value ? new Date(value).toISOString() : null;
 }
 
 function toSummary(request: Awaited<ReturnType<CareRepository["getById"]>>) {

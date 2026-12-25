@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -69,6 +70,7 @@ describeIfDatabase("overlapping content changes in Postgres", () => {
         () => newcomers.update(id, { status: "invited_to_group" }, adminId),
         () =>
           newcomers.createFollowUp(id, null, {
+            clientRequestId: randomUUID(),
             note: "Synthetic call.",
             status: "completed"
           })

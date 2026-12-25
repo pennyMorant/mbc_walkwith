@@ -2,8 +2,7 @@ import type {
   MemberServingAssignmentListQuery,
   ServingAssignment,
   ServingAssignmentListQuery,
-  ServingAssignmentUpdateRequest,
-  ServingAssignmentUpsertRequest
+  ServingAssignmentUpdateRequest
 } from "@mbc/api-contracts";
 import { and, asc, eq, ilike, ne, or, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -13,12 +12,14 @@ import type {
   AppDbOrTransaction,
   AppTransaction
 } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   servingAssignments,
   servingRoles,
   servingTeams
 } from "../../shared/db/schema/serving.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -28,6 +29,7 @@ import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { assignmentFromJoinedRow } from "./postgres_serving_mappers.js";
 import { lockServingWriters } from "./postgres_serving_write_locks.js";
+import type { ServingAssignmentCreateRecord } from "./serving_client_request.js";
 import type { ServingAssignmentWriteDecision } from "./serving.repository.js";
 import {
   assignmentConflictIds,
@@ -58,61 +60,45 @@ export class PostgresServingAssignmentStore {
   }
 
   async create(
-    input: ServingAssignmentUpsertRequest,
+    input: ServingAssignmentCreateRecord,
     decide: ServingAssignmentWriteDecision,
     audit: AuditLogBuilder<ServingAssignment>
-  ): Promise<ServingAssignment> {
-    const assignmentId = randomUUID();
-    return this.db.transaction(async (transaction) => {
-      await lockServingWriters(transaction, "role", [input.roleId]);
-      await lockServingWriters(transaction, "assignment", [input.userId]);
-      const existingRows = await transaction
-        .select()
-        .from(servingAssignments)
-        .where(eq(servingAssignments.userId, input.userId))
-        .for("update");
-      const next = assignmentScheduleState({
-        id: assignmentId,
-        userId: input.userId,
-        startsAt: input.startsAt,
-        endsAt: input.endsAt ?? null,
-        status: input.status
-      });
-      const nextRoleTeamId = await selectRoleTeamId(
-        transaction,
-        input.roleId
-      );
-      decide({
-        current: null,
-        next,
-        nextTeamId: input.teamId,
-        nextRoleId: input.roleId,
-        nextRoleTeamId,
-        conflictingAssignmentIds: assignmentConflictIds(existingRows, next)
-      });
-      const [row] = await transaction
-        .insert(servingAssignments)
-        .values({
-          id: assignmentId,
-          teamId: input.teamId,
-          roleId: input.roleId,
-          userId: input.userId,
-          memberDisplayName: input.memberDisplayName.trim(),
-          memberEmail: input.memberEmail.trim(),
-          title: input.title.trim(),
-          startsAt: new Date(input.startsAt),
-          endsAt: input.endsAt ? new Date(input.endsAt) : null,
-          location: input.location?.trim() ?? "",
-          status: input.status,
-          note: input.note?.trim() ?? "",
-          updatedAt: new Date()
-        })
-        .returning({ id: servingAssignments.id });
-      if (!row) {
-        throw new Error("Failed to create serving assignment.");
-      }
-      return auditedAssignment(transaction, row.id, audit);
-    });
+  ): Promise<ClientRequestResult<ServingAssignment>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: servingAssignments,
+        request: clientRequest,
+        toRecord: (row) => reloadAssignment(transaction, row.id),
+        create: async (requestValues) => {
+          await lockServingWriters(transaction, "role", [details.roleId]);
+          await lockServingWriters(transaction, "assignment", [details.userId]);
+          const existingRows = await transaction
+            .select()
+            .from(servingAssignments)
+            .where(eq(servingAssignments.userId, details.userId))
+            .for("update");
+          const next = assignmentScheduleState({ id: randomUUID(), ...details });
+          decide({
+            current: null,
+            next,
+            nextTeamId: details.teamId,
+            nextRoleId: details.roleId,
+            nextRoleTeamId: await selectRoleTeamId(transaction, details.roleId),
+            conflictingAssignmentIds: assignmentConflictIds(existingRows, next)
+          });
+          await transaction.insert(servingAssignments).values({
+            ...details,
+            ...requestValues,
+            id: next.id,
+            startsAt: new Date(details.startsAt),
+            endsAt: details.endsAt ? new Date(details.endsAt) : null,
+            updatedAt: new Date()
+          });
+          return auditedAssignment(transaction, next.id, audit);
+        }
+      })
+    );
   }
 
   async update(
@@ -268,16 +254,24 @@ async function selectAssignment(
   return row ? assignmentFromJoinedRow(row) : null;
 }
 
+async function reloadAssignment(
+  transaction: AppTransaction,
+  assignmentId: string
+): Promise<ServingAssignment> {
+  const assignment = await selectAssignment(transaction, assignmentId);
+  if (!assignment) {
+    throw new Error("Failed to reload serving assignment.");
+  }
+  return assignment;
+}
+
 /** The assignment as the transaction wrote it, with its audit row recorded. */
 async function auditedAssignment(
   transaction: AppTransaction,
   assignmentId: string,
   audit: AuditLogBuilder<ServingAssignment>
 ): Promise<ServingAssignment> {
-  const assignment = await selectAssignment(transaction, assignmentId);
-  if (!assignment) {
-    throw new Error("Failed to reload serving assignment.");
-  }
+  const assignment = await reloadAssignment(transaction, assignmentId);
   await new PostgresAuditRepository(transaction).record(audit(assignment));
   return assignment;
 }

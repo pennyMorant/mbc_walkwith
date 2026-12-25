@@ -114,6 +114,16 @@ export const ministryGroupUpsertRequestSchema = z.object({
   capacity: z.number().int().positive().nullable().optional()
 });
 
+/**
+ * A new group. `clientRequestId` names the form submission: the same id
+ * again with the same group returns the one it created, and with another
+ * group is refused (`idempotency_conflict`).
+ */
+export const ministryGroupCreateRequestSchema =
+  ministryGroupUpsertRequestSchema.extend({
+    clientRequestId: z.string().uuid()
+  });
+
 export const ministryGroupUpdateRequestSchema =
   ministryGroupUpsertRequestSchema.partial();
 
@@ -161,7 +171,9 @@ export const groupMaterialAssignmentSchema = z.object({
   updatedAt: z.string().datetime()
 });
 
+/** `clientRequestId` names the form submission within the group. */
 export const groupMaterialAssignmentCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   materialType: groupMaterialTypeSchema,
   materialId: z.string().trim().min(1).max(200),
   title: z.string().trim().min(1).max(160),
@@ -170,8 +182,10 @@ export const groupMaterialAssignmentCreateRequestSchema = z.object({
 });
 
 export const groupMaterialAssignmentUpdateRequestSchema =
-  groupMaterialAssignmentCreateRequestSchema.partial().superRefine(
-    (input, context) => {
+  groupMaterialAssignmentCreateRequestSchema
+    .omit({ clientRequestId: true })
+    .partial()
+    .superRefine((input, context) => {
       if (
         (input.materialType === undefined) !==
         (input.materialId === undefined)
@@ -184,8 +198,7 @@ export const groupMaterialAssignmentUpdateRequestSchema =
           message: "materialType and materialId must be updated together."
         });
       }
-    }
-  );
+    });
 
 export const groupMaterialAssignmentListQuerySchema = z.object({
   status: groupTaskStatusSchema.optional(),
@@ -276,6 +289,9 @@ export type GroupAttendanceStatus = z.infer<typeof groupAttendanceStatusSchema>;
 export type MinistryGroup = z.infer<typeof ministryGroupSchema>;
 export type MinistryGroupUpsertRequest = z.infer<
   typeof ministryGroupUpsertRequestSchema
+>;
+export type MinistryGroupCreateRequest = z.infer<
+  typeof ministryGroupCreateRequestSchema
 >;
 export type MinistryGroupUpdateRequest = z.infer<
   typeof ministryGroupUpdateRequestSchema

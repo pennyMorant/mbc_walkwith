@@ -8,6 +8,7 @@ import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import {
   newcomerFollowUps,
@@ -27,11 +28,11 @@ import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   NewcomerCreateRecord,
   NewcomerFollowUpAttempt,
-  NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository,
   NewcomerStatus,
   NewcomerUpdateAttempt
 } from "./newcomer.repository.js";
+import type { NewcomerFollowUpCreateRecord } from "./newcomer_client_request.js";
 
 export class PostgresNewcomerRepository implements NewcomerRepository {
   constructor(private readonly db: AppDb) {}
@@ -171,57 +172,65 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
   }
 
   async createFollowUp(
-    input: NewcomerFollowUpCreateInputWithAuthor,
+    input: NewcomerFollowUpCreateRecord,
     nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
     audit: (attempt: NewcomerFollowUpAttempt) => AuditLogInput[]
-  ): Promise<NewcomerFollowUp | null> {
+  ): Promise<ClientRequestResult<NewcomerFollowUp> | null> {
+    const { clientRequest, newcomerId, ...details } = input;
     const now = new Date();
-    const completedAt =
-      input.status === "completed" ? new Date(input.completedAt ?? now) : null;
-    return this.db.transaction(async (transaction) => {
-      // The row lock keeps the status the next one is chosen from: a change
-      // made at the same time waits, or was already read here.
-      const [newcomer] = await transaction
-        .select()
-        .from(newcomerProfiles)
-        .where(eq(newcomerProfiles.id, input.newcomerId))
-        .for("update");
-      if (!newcomer) {
-        return null;
-      }
-      const [row] = await transaction
-        .insert(newcomerFollowUps)
-        .values({
-          newcomerId: input.newcomerId,
-          authorAdminUserId: input.authorAdminUserId,
-          authorName: input.authorName,
-          note: input.note.trim(),
-          status: input.status,
-          plannedAt: input.plannedAt ? new Date(input.plannedAt) : null,
-          completedAt
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create newcomer follow-up.");
-      }
-      const status = nextStatus(newcomer.status);
-      const [moved] = status
-        ? await transaction
-            .update(newcomerProfiles)
-            .set({ status, updatedAt: now })
-            .where(eq(newcomerProfiles.id, input.newcomerId))
-            .returning()
-        : [];
-      const followUp = followUpFromRow(row);
-      await new PostgresAuditRepository(transaction).recordAll(
-        audit({
-          followUp,
-          before: profileFromRow(newcomer),
-          after: profileFromRow(moved ?? newcomer)
-        })
-      );
-      return followUp;
-    });
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: newcomerFollowUps,
+        within: eq(newcomerFollowUps.newcomerId, newcomerId),
+        request: clientRequest,
+        toRecord: followUpFromRow,
+        create: async (requestValues) => {
+          // The row lock keeps the status the next one is chosen from: a
+          // change made at the same time waits, or was already read here.
+          const [newcomer] = await transaction
+            .select()
+            .from(newcomerProfiles)
+            .where(eq(newcomerProfiles.id, newcomerId))
+            .for("update");
+          if (!newcomer) {
+            return null;
+          }
+          const [row] = await transaction
+            .insert(newcomerFollowUps)
+            .values({
+              ...details,
+              ...requestValues,
+              newcomerId,
+              plannedAt: details.plannedAt ? new Date(details.plannedAt) : null,
+              completedAt:
+                details.status === "completed"
+                  ? new Date(details.completedAt ?? now)
+                  : null
+            })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create newcomer follow-up.");
+          }
+          const status = nextStatus(newcomer.status);
+          const [moved] = status
+            ? await transaction
+                .update(newcomerProfiles)
+                .set({ status, updatedAt: now })
+                .where(eq(newcomerProfiles.id, newcomerId))
+                .returning()
+            : [];
+          const followUp = followUpFromRow(row);
+          await new PostgresAuditRepository(transaction).recordAll(
+            audit({
+              followUp,
+              before: profileFromRow(newcomer),
+              after: profileFromRow(moved ?? newcomer)
+            })
+          );
+          return followUp;
+        }
+      })
+    );
   }
 }
 

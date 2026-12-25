@@ -97,6 +97,7 @@ describe("newcomer follow-up routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         note: "Called and invited them to lunch after service.",
         status: "completed"
       }
@@ -262,7 +263,7 @@ describe("newcomer follow-up routes", () => {
         method: "POST",
         url: `/v1/admin/newcomers/${newcomer.id}/follow-ups`,
         headers: { authorization: `Bearer ${adminToken}` },
-        payload: { note: "Plan a call", status: "planned" }
+        payload: { clientRequestId: randomUUID(), note: "Plan a call", status: "planned" }
       });
       expect(missingPlan.statusCode).toBe(400);
       expect(missingPlan.json().error).toMatchObject({
@@ -274,6 +275,7 @@ describe("newcomer follow-up routes", () => {
         url: `/v1/admin/newcomers/${newcomer.id}/follow-ups`,
         headers: { authorization: `Bearer ${adminToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           note: "Cancelled call",
           status: "cancelled",
           plannedAt: "2026-07-14T18:00:00.000Z",

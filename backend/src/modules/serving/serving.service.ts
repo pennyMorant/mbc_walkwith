@@ -7,18 +7,18 @@ import type {
   ServingAdminAssignmentUpdateRequest,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
-  ServingAssignmentUpsertRequest,
   ServingAvailabilityListQuery,
   ServingAvailabilityUpsertRequest,
   ServingCheckInListQuery,
   ServingCheckInUpsertRequest,
   ServingListQuery,
+  ServingRoleCreateRequest,
   ServingRoleUpdateRequest,
-  ServingRoleUpsertRequest,
-  ServingTeamUpdateRequest,
-  ServingTeamUpsertRequest
+  ServingTeamCreateRequest,
+  ServingTeamUpdateRequest
 } from "@mbc/api-contracts";
 
+import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import { mapListPage } from "../../shared/pagination/list_cursor.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import {
@@ -27,6 +27,7 @@ import {
   servingAvailabilityConflict,
   servingCheckInInvalid,
   servingCheckInReasonRequired,
+  servingCreateRequestConflict,
   servingMemberNotFound,
   servingPermissionDenied,
   servingRoleInUse,
@@ -49,10 +50,19 @@ import {
   servingRoleAudit,
   servingTeamAudit
 } from "./serving_audit.js";
+import {
+  servingAssignmentCreateRecord,
+  servingAvailabilityCreateRecord,
+  servingRoleCreateRecord,
+  servingTeamCreateRecord
+} from "./serving_client_request.js";
 
 /**
  * Builds the audit row of every change; the repository writes it in the
- * change's transaction, so a failed audit leaves no change.
+ * change's transaction, so a failed audit leaves no change. A create's
+ * clientRequestId makes it idempotent: the same submission again returns the
+ * record the first one made, and the same id with other details is refused
+ * with idempotency_conflict.
  */
 export class ServingService {
   constructor(
@@ -76,9 +86,16 @@ export class ServingService {
     return this.repository.listTeams(query);
   }
 
-  createTeam(input: ServingTeamUpsertRequest, actorAdminUserId: string | null) {
-    return this.repository.createTeam(input, (team) =>
+  async createTeam(
+    input: ServingTeamCreateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const record = servingTeamCreateRecord(input);
+    const result = await this.repository.createTeam(record, (team) =>
       servingTeamAudit("serving.team.create", actorAdminUserId, team)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      servingCreateRequestConflict("team", { teamId: earlier.id })
     );
   }
 
@@ -101,16 +118,19 @@ export class ServingService {
   }
 
   async createRole(
-    input: ServingRoleUpsertRequest,
+    input: ServingRoleCreateRequest,
     actorAdminUserId: string | null
   ) {
-    const role = await this.repository.createRole(input, (created) =>
+    const record = servingRoleCreateRecord(input);
+    const result = await this.repository.createRole(record, (created) =>
       servingRoleAudit("serving.role.create", actorAdminUserId, created)
     );
-    if (!role) {
+    if (!result) {
       throw servingTeamNotFound(input.teamId);
     }
-    return role;
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      servingCreateRequestConflict("role", { roleId: earlier.id })
+    );
   }
 
   async updateRole(
@@ -155,13 +175,9 @@ export class ServingService {
       throw servingRoleNotFound(input.roleId);
     }
     const member = await this.requireMember(input.userId);
-    const repositoryInput: ServingAssignmentUpsertRequest = {
-      ...input,
-      memberDisplayName: member.displayName,
-      memberEmail: member.email
-    };
-    return this.repository.createAssignment(
-      repositoryInput,
+    const record = servingAssignmentCreateRecord(input, member);
+    const result = await this.repository.createAssignment(
+      record,
       assertAssignmentWriteAllowed,
       (created) =>
         servingAssignmentAudit(
@@ -169,6 +185,9 @@ export class ServingService {
           actorAdminUserId,
           created
         )
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      servingCreateRequestConflict("assignment", { assignmentId: earlier.id })
     );
   }
 
@@ -278,11 +297,14 @@ export class ServingService {
     actorUserId: string | null
   ) {
     await this.requireMember(userId);
-    return this.repository.createAvailability(
-      userId,
-      input,
+    const record = servingAvailabilityCreateRecord(userId, input);
+    const result = await this.repository.createAvailability(
+      record,
       assertAvailabilityWriteAllowed,
-      (record) => servingAvailabilityAudit(actorUserId, record)
+      (created) => servingAvailabilityAudit(actorUserId, created)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      servingCreateRequestConflict("availability", { recordId: earlier.id })
     );
   }
 

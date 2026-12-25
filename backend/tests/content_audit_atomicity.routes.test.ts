@@ -142,7 +142,11 @@ const auditedChanges: AuditedChange[] = [
     change: (id) => ({
       method: "POST",
       url: `/v1/admin/newcomers/${id}/follow-ups`,
-      payload: { note: secret, status: "completed" }
+      payload: {
+        clientRequestId: randomUUID(),
+        note: secret,
+        status: "completed"
+      }
     }),
     reads: newcomerReads
   },
@@ -360,11 +364,15 @@ describe("content audit atomicity", () => {
       const { accessToken } = await login(app);
       const inject = (call: Call) => request(app, accessToken, call);
       const id = await newcomer(async (call) => (await inject(call)).json().data);
-      const followUp: Call = {
+      const followUp = (): Call => ({
         method: "POST",
         url: `/v1/admin/newcomers/${id}/follow-ups`,
-        payload: { note: secret, status: "completed" }
-      };
+        payload: {
+          clientRequestId: randomUUID(),
+          note: secret,
+          status: "completed"
+        }
+      });
       const moves = async () => {
         const audits = await inject({
           method: "GET",
@@ -395,15 +403,15 @@ describe("content audit atomicity", () => {
           }
           return record.call(this, row);
         });
-      expect((await inject(followUp)).statusCode).toBe(500);
+      expect((await inject(followUp())).statusCode).toBe(500);
       auditWrite.mockRestore();
       expect(await status()).toBe("new");
       expect(await moves()).toEqual([]);
 
-      expect((await inject(followUp)).statusCode).toBe(200);
+      expect((await inject(followUp())).statusCode).toBe(200);
       expect(await status()).toBe("contacted");
       // Another completed follow-up moves nothing, and audits no move.
-      expect((await inject(followUp)).statusCode).toBe(200);
+      expect((await inject(followUp())).statusCode).toBe(200);
       const rows = await moves();
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({

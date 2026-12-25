@@ -1,21 +1,18 @@
 import type {
   DiscipleshipAssignment,
-  DiscipleshipAssignmentCreateRequest,
   DiscipleshipAssignmentListQuery,
   DiscipleshipJourney,
-  DiscipleshipJourneyCreateRequest,
   DiscipleshipJourneyListQuery,
   DiscipleshipJourneyUpdateRequest,
   DiscipleshipStage,
-  DiscipleshipStageCreateRequest,
   DiscipleshipTask,
-  DiscipleshipTaskCreateRequest,
   DiscipleshipTaskProgress,
   DiscipleshipTaskProgressUpdateRequest
 } from "@mbc/api-contracts";
 import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   discipleshipAssignments,
@@ -24,6 +21,7 @@ import {
   discipleshipTaskProgress,
   discipleshipTasks
 } from "../../shared/db/schema/discipleship.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -32,6 +30,12 @@ import {
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
+import type {
+  AssignmentCreateRecord,
+  JourneyCreateRecord,
+  StageCreateRecord,
+  TaskCreateRecord
+} from "./discipleship_client_request.js";
 import { resolveAssignmentStateAfterProgress } from "./discipleship_status_rules.js";
 
 export class PostgresDiscipleshipRepository
@@ -80,26 +84,29 @@ export class PostgresDiscipleshipRepository
   }
 
   async createJourney(
-    input: DiscipleshipJourneyCreateRequest,
+    input: JourneyCreateRecord,
     audit: AuditLogBuilder<DiscipleshipJourney>
-  ): Promise<DiscipleshipJourney> {
-    return this.db.transaction(async (transaction) => {
-      const [row] = await transaction
-        .insert(discipleshipJourneys)
-        .values({
-          title: input.title.trim(),
-          description: input.description.trim(),
-          status: input.status,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create discipleship journey.");
-      }
-      const created = journeyFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(created));
-      return created;
-    });
+  ): Promise<ClientRequestResult<DiscipleshipJourney>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: discipleshipJourneys,
+        request: clientRequest,
+        toRecord: journeyFromRow,
+        create: async (requestValues) => {
+          const [row] = await transaction
+            .insert(discipleshipJourneys)
+            .values({ ...details, ...requestValues, updatedAt: new Date() })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create discipleship journey.");
+          }
+          const created = journeyFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(created));
+          return created;
+        }
+      })
+    );
   }
 
   async updateJourney(
@@ -129,27 +136,35 @@ export class PostgresDiscipleshipRepository
 
   async createStage(
     journeyId: string,
-    input: DiscipleshipStageCreateRequest,
+    input: StageCreateRecord,
     audit: AuditLogBuilder<DiscipleshipStage>
-  ): Promise<DiscipleshipStage> {
-    return this.db.transaction(async (transaction) => {
-      const [row] = await transaction
-        .insert(discipleshipStages)
-        .values({
-          journeyId,
-          title: input.title.trim(),
-          description: input.description.trim(),
-          position: input.position,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create discipleship stage.");
-      }
-      const created = stageFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(created));
-      return created;
-    });
+  ): Promise<ClientRequestResult<DiscipleshipStage>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: discipleshipStages,
+        within: eq(discipleshipStages.journeyId, journeyId),
+        request: clientRequest,
+        toRecord: stageFromRow,
+        create: async (requestValues) => {
+          const [row] = await transaction
+            .insert(discipleshipStages)
+            .values({
+              ...details,
+              ...requestValues,
+              journeyId,
+              updatedAt: new Date()
+            })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create discipleship stage.");
+          }
+          const created = stageFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(created));
+          return created;
+        }
+      })
+    );
   }
 
   async getStageById(id: string): Promise<DiscipleshipStage | null> {
@@ -176,31 +191,37 @@ export class PostgresDiscipleshipRepository
 
   async createTask(
     journeyId: string,
-    input: DiscipleshipTaskCreateRequest,
+    input: TaskCreateRecord,
+    requireAllowed: () => void,
     audit: AuditLogBuilder<DiscipleshipTask>
-  ): Promise<DiscipleshipTask> {
-    return this.db.transaction(async (transaction) => {
-      const [row] = await transaction
-        .insert(discipleshipTasks)
-        .values({
-          journeyId,
-          stageId: input.stageId ?? null,
-          title: input.title.trim(),
-          description: input.description.trim(),
-          referenceType: input.referenceType,
-          referenceId: input.referenceId.trim(),
-          required: input.required,
-          position: input.position,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create discipleship task.");
-      }
-      const created = taskFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(created));
-      return created;
-    });
+  ): Promise<ClientRequestResult<DiscipleshipTask>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: discipleshipTasks,
+        within: eq(discipleshipTasks.journeyId, journeyId),
+        request: clientRequest,
+        toRecord: taskFromRow,
+        create: async (requestValues) => {
+          requireAllowed();
+          const [row] = await transaction
+            .insert(discipleshipTasks)
+            .values({
+              ...details,
+              ...requestValues,
+              journeyId,
+              updatedAt: new Date()
+            })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create discipleship task.");
+          }
+          const created = taskFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(created));
+          return created;
+        }
+      })
+    );
   }
 
   async getTaskById(id: string): Promise<DiscipleshipTask | null> {
@@ -274,38 +295,38 @@ export class PostgresDiscipleshipRepository
   }
 
   async createAssignment(
-    input: DiscipleshipAssignmentCreateRequest,
+    input: AssignmentCreateRecord,
     requireAssignable: (journey: DiscipleshipJourney | null) => void,
     audit: AuditLogBuilder<DiscipleshipAssignment>
-  ): Promise<DiscipleshipAssignment> {
-    return this.db.transaction(async (transaction) => {
-      // Held until commit, so the journey cannot be paused in between;
-      // assignments of the same journey do not wait for each other.
-      const [journey] = await transaction
-        .select()
-        .from(discipleshipJourneys)
-        .where(eq(discipleshipJourneys.id, input.journeyId))
-        .for("share");
-      requireAssignable(journey ? journeyFromRow(journey) : null);
-      const [row] = await transaction
-        .insert(discipleshipAssignments)
-        .values({
-          journeyId: input.journeyId,
-          userId: input.userId.trim(),
-          sourceType: input.sourceType,
-          sourceId: input.sourceId ?? null,
-          assigneeAdminUserId: input.assigneeAdminUserId ?? null,
-          assigneeName: input.assigneeName.trim(),
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create discipleship assignment.");
-      }
-      const assignment = await assignmentFromRow(transaction, row);
-      await new PostgresAuditRepository(transaction).record(audit(assignment));
-      return assignment;
-    });
+  ): Promise<ClientRequestResult<DiscipleshipAssignment>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: discipleshipAssignments,
+        request: clientRequest,
+        toRecord: (row) => assignmentFromRow(transaction, row),
+        create: async (requestValues) => {
+          // Held until commit, so the journey cannot be paused in between;
+          // assignments of the same journey do not wait for each other.
+          const [journey] = await transaction
+            .select()
+            .from(discipleshipJourneys)
+            .where(eq(discipleshipJourneys.id, details.journeyId))
+            .for("share");
+          requireAssignable(journey ? journeyFromRow(journey) : null);
+          const [row] = await transaction
+            .insert(discipleshipAssignments)
+            .values({ ...details, ...requestValues, updatedAt: new Date() })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create discipleship assignment.");
+          }
+          const created = await assignmentFromRow(transaction, row);
+          await new PostgresAuditRepository(transaction).record(audit(created));
+          return created;
+        }
+      })
+    );
   }
 
   async upsertTaskProgress(

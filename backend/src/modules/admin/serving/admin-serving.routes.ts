@@ -8,10 +8,10 @@ import {
   servingCheckInListQuerySchema,
   servingCheckInUpsertRequestSchema,
   servingListQuerySchema,
+  servingRoleCreateRequestSchema,
   servingRoleUpdateRequestSchema,
-  servingRoleUpsertRequestSchema,
+  servingTeamCreateRequestSchema,
   servingTeamUpdateRequestSchema,
-  servingTeamUpsertRequestSchema,
   type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -56,7 +56,7 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const team = await service.createTeam(
-        parseRequest(servingTeamUpsertRequestSchema, request.body),
+        parseRequest(servingTeamCreateRequestSchema, request.body),
         request.adminUser?.id ?? null
       );
       return ok(team);
@@ -91,7 +91,7 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const role = await service.createRole(
-        parseRequest(servingRoleUpsertRequestSchema, request.body),
+        parseRequest(servingRoleCreateRequestSchema, request.body),
         request.adminUser?.id ?? null
       );
       return ok(role);

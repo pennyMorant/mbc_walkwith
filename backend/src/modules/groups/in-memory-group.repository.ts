@@ -4,7 +4,6 @@ import type {
   GroupAttendanceListQuery,
   GroupAttendanceRecord,
   GroupMaterialAssignment,
-  GroupMaterialAssignmentCreateRequest,
   GroupMaterialAssignmentListQuery,
   GroupMaterialAssignmentUpdateRequest,
   GroupMembership,
@@ -13,11 +12,12 @@ import type {
   GroupMembershipUpdateRequest,
   MinistryGroup,
   MinistryGroupListQuery,
-  MinistryGroupUpdateRequest,
-  MinistryGroupUpsertRequest
+  MinistryGroupUpdateRequest
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   mapListPage,
   pageAfterListCursor,
@@ -32,6 +32,10 @@ import {
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
 import type { MemberRepository } from "../members/member.repository.js";
+import type {
+  GroupCreateRecord,
+  GroupMaterialCreateRecord
+} from "./group_client_request.js";
 import { projectMemberGroup } from "./group_member_projection.js";
 import type {
   GroupApplicationAttempt,
@@ -61,6 +65,7 @@ export class InMemoryGroupRepository implements GroupRepository {
   private groups = new Map<string, MinistryGroup>(
     inMemoryGroupSeed.map((group) => [group.id, group])
   );
+  private clientRequests = new InMemoryClientRequests();
   private applications = new Map<string, GroupApplication>();
   private memberships = new Map<string, InMemoryGroupMembership>(
     inMemoryGroupMembershipSeed.map((membership) => [
@@ -147,20 +152,14 @@ export class InMemoryGroupRepository implements GroupRepository {
   }
 
   async create(
-    input: MinistryGroupUpsertRequest,
+    input: GroupCreateRecord,
     audit: AuditLogBuilder<MinistryGroup>
-  ): Promise<MinistryGroup> {
+  ): Promise<ClientRequestResult<MinistryGroup>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const group: MinistryGroup = {
       id: randomUUID(),
-      name: input.name.trim(),
-      description: input.description?.trim() ?? "",
-      meetingTime: input.meetingTime?.trim() ?? "",
-      location: input.location?.trim() ?? "",
-      leaderName: input.leaderName?.trim() ?? "",
-      visibility: input.visibility,
-      status: input.status,
-      capacity: input.capacity ?? null,
+      ...details,
       memberCount: 0,
       myApplicationId: null,
       myApplicationStatus: null,
@@ -168,10 +167,17 @@ export class InMemoryGroupRepository implements GroupRepository {
       createdAt: now,
       updatedAt: now
     };
-    return this.auditedChange(group.id, audit, () => {
-      this.groups.set(group.id, group);
-      return group;
-    });
+    return this.clientRequests.createOnce(
+      "group",
+      clientRequest,
+      this.groups,
+      group.id,
+      () =>
+        this.auditedChange(group.id, audit, () => {
+          this.groups.set(group.id, group);
+          return group;
+        })
+    );
   }
 
   async update(
@@ -375,11 +381,21 @@ export class InMemoryGroupRepository implements GroupRepository {
 
   async createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest,
+    input: GroupMaterialCreateRecord,
+    requireAllowed: () => void,
     audit: AuditLogBuilder<GroupMaterialAssignment>
-  ): Promise<GroupMaterialAssignment> {
-    return this.auditedChange(groupId, audit, () =>
-      this.activityStore.createMaterialAssignment(groupId, input)
+  ): Promise<ClientRequestResult<GroupMaterialAssignment>> {
+    const id = randomUUID();
+    return this.clientRequests.createOnce(
+      `material:${groupId}`,
+      input.clientRequest,
+      this.activityStore.materialAssignments,
+      id,
+      () =>
+        this.auditedChange(groupId, audit, () => {
+          requireAllowed();
+          return this.activityStore.createMaterialAssignment(id, groupId, input);
+        })
     );
   }
 

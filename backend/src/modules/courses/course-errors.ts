@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function courseNotFound(courseId: string) {
   return appError({
@@ -167,4 +168,27 @@ export function courseEnrollmentProgressUnavailable(
     evidence: { courseId, enrollmentId, status },
     nextAction: "refresh"
   });
+}
+
+/**
+ * A new course sent with the clientRequestId of an earlier one that asked
+ * for other details. That request created courseId, which this one does not
+ * change.
+ */
+export function courseCreateRequestConflict(courseId: string) {
+  return clientRequestConflict(
+    "This course form was already submitted with other details, and that course was created. Refresh the courses to see it before creating another.",
+    { courseId }
+  );
+}
+
+/** The same for a new lesson on one course. */
+export function courseLessonCreateRequestConflict(
+  courseId: string,
+  lessonId: string
+) {
+  return clientRequestConflict(
+    "This lesson form was already submitted with other details, and that lesson was added. Refresh the lessons to see it before adding another.",
+    { courseId, lessonId }
+  );
 }

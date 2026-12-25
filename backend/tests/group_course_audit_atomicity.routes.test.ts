@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   courseEnrollmentListResponseSchema,
@@ -199,6 +200,7 @@ async function createGroup(app: TestApp, adminToken: string) {
     url: "/v1/admin/groups",
     headers: authorization(adminToken),
     payload: {
+      clientRequestId: randomUUID(),
       name: "Audit Atomicity Group",
       visibility: "members",
       status: "active"
@@ -213,6 +215,7 @@ async function createCourse(app: TestApp, adminToken: string) {
     url: "/v1/admin/courses",
     headers: authorization(adminToken),
     payload: {
+      clientRequestId: randomUUID(),
       title: "Audit Atomicity Course",
       visibility: "members",
       status: "open"

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   courseEnrollmentListResponseSchema,
@@ -32,6 +33,7 @@ describe("course learning routes", () => {
         url: "/v1/admin/courses",
         headers: { authorization: `Bearer ${accessToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           title: "Membership Foundations",
           description: "A class for new members.",
           teacherName: "Pastor Lee",
@@ -54,6 +56,7 @@ describe("course learning routes", () => {
         url: "/v1/admin/courses",
         headers: { authorization: `Bearer ${accessToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           title: "Open Bible Class",
           visibility: "public",
           status: "open"
@@ -68,6 +71,7 @@ describe("course learning routes", () => {
         url: "/v1/admin/courses",
         headers: { authorization: `Bearer ${accessToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           title: "Draft Member Class",
           visibility: "public",
           status: "draft"
@@ -103,6 +107,7 @@ describe("course learning routes", () => {
         url: `/v1/admin/courses/${courseId}/lessons`,
         headers: { authorization: `Bearer ${accessToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           title: "Belonging to the Church",
           description: "Membership and fellowship.",
           startsAt: "2026-06-28T16:00:00.000Z",
@@ -121,6 +126,7 @@ describe("course learning routes", () => {
         url: `/v1/admin/courses/${courseId}/lessons`,
         headers: { authorization: `Bearer ${accessToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           title: "Gospel Foundations",
           status: "published",
           position: 0
@@ -395,6 +401,7 @@ describe("course learning routes", () => {
         url: "/v1/admin/courses",
         headers: { authorization: `Bearer ${accessToken}` },
         payload: {
+          clientRequestId: randomUUID(),
           title: "Course Cancellation",
           visibility: "members",
           status: "open"
@@ -408,7 +415,7 @@ describe("course learning routes", () => {
         method: "POST",
         url: `/v1/admin/courses/${course.id}/lessons`,
         headers: { authorization: `Bearer ${accessToken}` },
-        payload: { title: "Lesson one", status: "published", position: 0 }
+        payload: { clientRequestId: randomUUID(), title: "Lesson one", status: "published", position: 0 }
       }),
       courseLessonSchema,
       "course cancellation lesson"
@@ -511,7 +518,7 @@ describe("course learning routes", () => {
       method: "POST",
       url: "/v1/admin/courses",
       headers: { authorization: `Bearer ${viewerToken}` },
-      payload: { title: "Forbidden course" }
+      payload: { clientRequestId: randomUUID(), title: "Forbidden course" }
     });
     expect(createResponse.statusCode).toBe(403);
 

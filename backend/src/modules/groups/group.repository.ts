@@ -7,7 +7,6 @@ import type {
   GroupAttendanceRecord,
   GroupAttendanceUpsertRequest,
   GroupMaterialAssignment,
-  GroupMaterialAssignmentCreateRequest,
   GroupMaterialAssignmentListQuery,
   GroupMaterialAssignmentUpdateRequest,
   GroupMembership,
@@ -16,18 +15,25 @@ import type {
   GroupMembershipUpdateRequest,
   MinistryGroup,
   MinistryGroupListQuery,
-  MinistryGroupUpdateRequest,
-  MinistryGroupUpsertRequest
+  MinistryGroupUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type {
+  GroupCreateRecord,
+  GroupMaterialCreateRecord
+} from "./group_client_request.js";
 
 /**
  * Every change records the row audit builds from its result in the change's
  * transaction: the change and its audit commit or roll back together. An
  * approval and a membership change also write the member profile's group
- * projection in it.
+ * projection in it. A create first looks, under a lock on its submission's id,
+ * for the record an earlier submission with the id made (a material's in its
+ * group), and returns that as it is now with that submission's hash, checking,
+ * writing and auditing nothing.
  */
 export interface GroupRepository {
   list(query: MinistryGroupListQuery): Promise<ListPage<MinistryGroup>>;
@@ -41,9 +47,9 @@ export interface GroupRepository {
   getByIdForPublic(id: string): Promise<MinistryGroup | null>;
   getByIdForMember(id: string, userId: string): Promise<MinistryGroup | null>;
   create(
-    input: MinistryGroupUpsertRequest,
+    input: GroupCreateRecord,
     audit: AuditLogBuilder<MinistryGroup>
-  ): Promise<MinistryGroup>;
+  ): Promise<ClientRequestResult<MinistryGroup>>;
   update(
     id: string,
     input: MinistryGroupUpdateRequest,
@@ -92,11 +98,13 @@ export interface GroupRepository {
     groupId: string,
     assignmentId: string
   ): Promise<GroupMaterialAssignment | null>;
+  /** requireAllowed throws to refuse a new material; a retry is not asked. */
   createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest,
+    input: GroupMaterialCreateRecord,
+    requireAllowed: () => void,
     audit: AuditLogBuilder<GroupMaterialAssignment>
-  ): Promise<GroupMaterialAssignment>;
+  ): Promise<ClientRequestResult<GroupMaterialAssignment>>;
   updateMaterialAssignment(
     groupId: string,
     assignmentId: string,

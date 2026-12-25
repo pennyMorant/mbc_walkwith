@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   servingAssignmentSchema,
@@ -32,7 +33,7 @@ describe("serving schedule v2 routes", () => {
       method: "POST",
       url: "/v1/admin/serving/teams",
       headers: { authorization: `Bearer ${adminToken}` },
-      payload: { name: "Sunday Service Team", status: "active" }
+      payload: { clientRequestId: randomUUID(), name: "Sunday Service Team", status: "active" }
     });
     expect(teamResponse.statusCode).toBe(200);
     const team = expectResponseData(
@@ -46,6 +47,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/roles",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         teamId: team.id,
         name: "Usher",
         status: "active"
@@ -82,6 +84,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         teamId: team.id,
         roleId: role.id,
         userId: "missing-member",
@@ -101,6 +104,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         teamId: team.id,
         roleId: role.id,
         userId: member.memberId,
@@ -127,6 +131,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         teamId: team.id,
         roleId: role.id,
         userId: member.memberId,
@@ -158,6 +163,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         teamId: team.id,
         roleId: role.id,
         userId: member.memberId,
@@ -202,6 +208,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/me/serving-availability",
       headers: { authorization: `Bearer ${member.accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         startsAt: "2026-06-28T15:00:00.000Z",
         endsAt: "2026-06-28T20:00:00.000Z",
         status: "available",
@@ -224,6 +231,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/availability",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         userId: otherMember.memberId,
         startsAt: "2026-06-29T15:00:00.000Z",
         endsAt: "2026-06-29T20:00:00.000Z",
@@ -453,7 +461,7 @@ describe("serving schedule v2 routes", () => {
       method: "POST",
       url: "/v1/admin/serving/teams",
       headers: { authorization: `Bearer ${adminToken}` },
-      payload: { name: "Serving Rules Team", status: "active" }
+      payload: { clientRequestId: randomUUID(), name: "Serving Rules Team", status: "active" }
     });
     const team = expectResponseData(
       teamResponse,
@@ -464,7 +472,7 @@ describe("serving schedule v2 routes", () => {
       method: "POST",
       url: "/v1/admin/serving/roles",
       headers: { authorization: `Bearer ${adminToken}` },
-      payload: { teamId: team.id, name: "Host", status: "active" }
+      payload: { clientRequestId: randomUUID(), teamId: team.id, name: "Host", status: "active" }
     });
     const role = expectResponseData(
       roleResponse,
@@ -486,6 +494,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         ...assignmentPayload,
         title: "Invalid serving range",
         endsAt: "2026-07-12T15:00:00.000Z"
@@ -501,7 +510,7 @@ describe("serving schedule v2 routes", () => {
       method: "POST",
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
-      payload: assignmentPayload
+      payload: { clientRequestId: randomUUID(), ...assignmentPayload }
     });
     const assignment = expectResponseData(
       assignmentResponse,
@@ -514,6 +523,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         ...assignmentPayload,
         title: "Overlapping serving slot",
         startsAt: "2026-07-12T17:30:00.000Z",
@@ -544,6 +554,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         ...assignmentPayload,
         title: "Declined overlapping slot",
         status: "declined"
@@ -571,6 +582,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/me/serving-availability",
       headers: { authorization: `Bearer ${member.accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         startsAt: "2026-07-11T18:00:00.000Z",
         endsAt: "2026-07-11T17:00:00.000Z",
         status: "available"
@@ -587,6 +599,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/me/serving-availability",
       headers: { authorization: `Bearer ${member.accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         startsAt: "2026-07-11T15:00:00.000Z",
         endsAt: "2026-07-11T17:00:00.000Z",
         status: "available"
@@ -602,6 +615,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/me/serving-availability",
       headers: { authorization: `Bearer ${member.accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         startsAt: "2026-07-11T16:00:00.000Z",
         endsAt: "2026-07-11T18:00:00.000Z",
         status: "preferred"
@@ -618,6 +632,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/me/serving-availability",
       headers: { authorization: `Bearer ${member.accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         startsAt: "2026-07-11T17:00:00.000Z",
         endsAt: "2026-07-11T18:00:00.000Z",
         status: "preferred"
@@ -640,6 +655,7 @@ describe("serving schedule v2 routes", () => {
       url: "/v1/admin/serving/availability",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         userId,
         startsAt: "2026-07-11T15:00:00.000Z",
         endsAt: "2026-07-11T17:00:00.000Z",

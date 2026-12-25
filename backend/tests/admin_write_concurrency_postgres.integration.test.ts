@@ -102,16 +102,17 @@ describeIfDatabase("concurrent admin writes in Postgres", () => {
 
   it("refuses the second of two overlapping availability records as a conflict", async () => {
     const { db, service, cleanUp, userId, actorId } = await servingFixture();
-    const input = {
+    const input = () => ({
+      clientRequestId: randomUUID(),
       startsAt: "2031-01-05T09:00:00.000Z",
       endsAt: "2031-01-05T11:00:00.000Z",
       status: "available" as const,
       note: ""
-    };
+    });
     try {
       const results = await whileUserLocked(db, "availability", userId, [
-        () => service.createAvailability(userId, input, actorId),
-        () => service.createAvailability(userId, input, actorId)
+        () => service.createAvailability(userId, input(), actorId),
+        () => service.createAvailability(userId, input(), actorId)
       ]);
       expectOneConflict(results, "serving_availability_conflict");
     } finally {
@@ -176,11 +177,13 @@ async function servingFixture() {
   const userId = (await members.list({ limit: 1 })).items[0]!.id;
   const actorId = randomUUID();
   const team = await service.createTeam({
+    clientRequestId: randomUUID(),
     name: `Concurrent team ${randomUUID()}`,
     description: "",
     status: "active"
   }, actorId);
   const role = await service.createRole({
+    clientRequestId: randomUUID(),
     teamId: team.id,
     name: "Concurrent role",
     description: "",
@@ -192,6 +195,7 @@ async function servingFixture() {
     userId,
     actorId,
     assignment: (day = 1) => ({
+      clientRequestId: randomUUID(),
       teamId: team.id,
       roleId: role.id,
       userId,

@@ -2,13 +2,13 @@ import type {
   GroupAttendanceListQuery,
   GroupAttendanceRecord,
   GroupMaterialAssignment,
-  GroupMaterialAssignmentCreateRequest,
   GroupMaterialAssignmentListQuery,
   GroupMaterialAssignmentUpdateRequest
 } from "@mbc/api-contracts";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   groupAttendanceRecords,
@@ -16,6 +16,7 @@ import {
   groupMemberships,
   ministryGroups
 } from "../../shared/db/schema/groups.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -23,6 +24,7 @@ import {
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { GroupMaterialCreateRecord } from "./group_client_request.js";
 import {
   attendanceRecordFromRow,
   materialAssignmentFromRow
@@ -67,29 +69,38 @@ export class PostgresGroupActivityStore {
 
   async createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest,
+    input: GroupMaterialCreateRecord,
+    requireAllowed: () => void,
     audit: AuditLogBuilder<GroupMaterialAssignment>
-  ): Promise<GroupMaterialAssignment> {
-    return this.db.transaction(async (transaction) => {
-      const [row] = await transaction
-        .insert(groupMaterialAssignments)
-        .values({
-          groupId,
-          materialType: input.materialType,
-          materialId: input.materialId.trim(),
-          title: input.title.trim(),
-          status: input.status,
-          dueAt: input.dueAt ? new Date(input.dueAt) : null,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create group material assignment.");
-      }
-      const assignment = materialAssignmentFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(assignment));
-      return assignment;
-    });
+  ): Promise<ClientRequestResult<GroupMaterialAssignment>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: groupMaterialAssignments,
+        within: eq(groupMaterialAssignments.groupId, groupId),
+        request: clientRequest,
+        toRecord: materialAssignmentFromRow,
+        create: async (requestValues) => {
+          requireAllowed();
+          const [row] = await transaction
+            .insert(groupMaterialAssignments)
+            .values({
+              ...details,
+              ...requestValues,
+              groupId,
+              dueAt: details.dueAt ? new Date(details.dueAt) : null,
+              updatedAt: new Date()
+            })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create group material assignment.");
+          }
+          const material = materialAssignmentFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(material));
+          return material;
+        }
+      })
+    );
   }
 
   async getMaterialAssignment(

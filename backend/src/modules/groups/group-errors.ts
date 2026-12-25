@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function groupNotFound(groupId: string) {
   return appError({
@@ -205,4 +206,26 @@ export function groupMemberProjectionNotFound(
     evidence: { groupId, memberUserId },
     nextAction: "refresh"
   });
+}
+
+/**
+ * A new group sent with the clientRequestId of an earlier one that asked for
+ * other details. That request created groupId, which this one does not change.
+ */
+export function groupCreateRequestConflict(groupId: string) {
+  return clientRequestConflict(
+    "This group form was already submitted with other details, and that group was created. Refresh the groups to see it before creating another.",
+    { groupId }
+  );
+}
+
+/** The same for a new material on one group. */
+export function groupMaterialCreateRequestConflict(
+  groupId: string,
+  assignmentId: string
+) {
+  return clientRequestConflict(
+    "This material form was already submitted with other details, and that material was added. Refresh the materials to see it before adding another.",
+    { groupId, assignmentId }
+  );
 }

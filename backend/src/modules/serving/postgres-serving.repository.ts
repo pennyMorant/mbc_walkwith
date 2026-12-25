@@ -3,32 +3,36 @@ import type {
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
-  ServingAssignmentUpsertRequest,
   ServingAvailabilityListQuery,
   ServingAvailabilityRecord,
-  ServingAvailabilityUpsertRequest,
   ServingCheckInListQuery,
   ServingCheckInRecord,
   ServingCheckInUpsertRequest,
   ServingListQuery,
   ServingRole,
   ServingRoleUpdateRequest,
-  ServingRoleUpsertRequest,
   ServingTeam,
-  ServingTeamUpdateRequest,
-  ServingTeamUpsertRequest
+  ServingTeamUpdateRequest
 } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import {
   servingAssignments,
   servingRoles,
   servingTeams
 } from "../../shared/db/schema/serving.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type {
+  ServingAssignmentCreateRecord,
+  ServingAvailabilityCreateRecord,
+  ServingRoleCreateRecord,
+  ServingTeamCreateRecord
+} from "./serving_client_request.js";
 import type {
   ServingAssignmentWriteDecision,
   ServingAvailabilityWriteDecision,
@@ -70,26 +74,29 @@ export class PostgresServingRepository implements ServingRepository {
   }
 
   async createTeam(
-    input: ServingTeamUpsertRequest,
+    input: ServingTeamCreateRecord,
     audit: AuditLogBuilder<ServingTeam>
-  ): Promise<ServingTeam> {
-    return this.db.transaction(async (transaction) => {
-      const [row] = await transaction
-        .insert(servingTeams)
-        .values({
-          name: input.name.trim(),
-          description: input.description?.trim() ?? "",
-          status: input.status,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create serving team.");
-      }
-      const team = teamFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(team));
-      return team;
-    });
+  ): Promise<ClientRequestResult<ServingTeam>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: servingTeams,
+        request: clientRequest,
+        toRecord: teamFromRow,
+        create: async (requestValues) => {
+          const [row] = await transaction
+            .insert(servingTeams)
+            .values({ ...details, ...requestValues, updatedAt: new Date() })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create serving team.");
+          }
+          const team = teamFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(team));
+          return team;
+        }
+      })
+    );
   }
 
   async updateTeam(
@@ -161,36 +168,38 @@ export class PostgresServingRepository implements ServingRepository {
   }
 
   async createRole(
-    input: ServingRoleUpsertRequest,
+    input: ServingRoleCreateRecord,
     audit: AuditLogBuilder<ServingRole>
-  ): Promise<ServingRole | null> {
-    return this.db.transaction(async (transaction) => {
-      const [team] = await transaction
-        .select({ id: servingTeams.id })
-        .from(servingTeams)
-        .where(eq(servingTeams.id, input.teamId))
-        .for("key share")
-        .limit(1);
-      if (!team) {
-        return null;
-      }
-      const [row] = await transaction
-        .insert(servingRoles)
-        .values({
-          teamId: input.teamId,
-          name: input.name.trim(),
-          description: input.description?.trim() ?? "",
-          status: input.status,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create serving role.");
-      }
-      const role = roleFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(role));
-      return role;
-    });
+  ): Promise<ClientRequestResult<ServingRole> | null> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: servingRoles,
+        request: clientRequest,
+        toRecord: roleFromRow,
+        create: async (requestValues) => {
+          const [team] = await transaction
+            .select({ id: servingTeams.id })
+            .from(servingTeams)
+            .where(eq(servingTeams.id, details.teamId))
+            .for("key share")
+            .limit(1);
+          if (!team) {
+            return null;
+          }
+          const [row] = await transaction
+            .insert(servingRoles)
+            .values({ ...details, ...requestValues, updatedAt: new Date() })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create serving role.");
+          }
+          const role = roleFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(role));
+          return role;
+        }
+      })
+    );
   }
 
   async updateRole(
@@ -271,10 +280,10 @@ export class PostgresServingRepository implements ServingRepository {
   }
 
   async createAssignment(
-    input: ServingAssignmentUpsertRequest,
+    input: ServingAssignmentCreateRecord,
     decide: ServingAssignmentWriteDecision,
     audit: AuditLogBuilder<ServingAssignment>
-  ): Promise<ServingAssignment> {
+  ): Promise<ClientRequestResult<ServingAssignment>> {
     return this.assignments.create(input, decide, audit);
   }
 
@@ -294,12 +303,11 @@ export class PostgresServingRepository implements ServingRepository {
   }
 
   async createAvailability(
-    userId: string,
-    input: ServingAvailabilityUpsertRequest,
+    input: ServingAvailabilityCreateRecord,
     decide: ServingAvailabilityWriteDecision,
     audit: AuditLogBuilder<ServingAvailabilityRecord>
-  ): Promise<ServingAvailabilityRecord> {
-    return this.subresources.createAvailability(userId, input, decide, audit);
+  ): Promise<ClientRequestResult<ServingAvailabilityRecord>> {
+    return this.subresources.createAvailability(input, decide, audit);
   }
 
   async listCheckIns(

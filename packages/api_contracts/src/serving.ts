@@ -136,6 +136,17 @@ export const servingTeamUpsertRequestSchema = z.object({
   status: servingStatusSchema.default("active")
 });
 
+/**
+ * A new team. Here and in the role, assignment and availability creates,
+ * `clientRequestId` names the form submission: the same id again with the
+ * same details returns the record it created, and with other details is
+ * refused (`idempotency_conflict`).
+ */
+export const servingTeamCreateRequestSchema =
+  servingTeamUpsertRequestSchema.extend({
+    clientRequestId: z.string().uuid()
+  });
+
 export const servingTeamUpdateRequestSchema =
   servingTeamUpsertRequestSchema.partial();
 
@@ -145,6 +156,11 @@ export const servingRoleUpsertRequestSchema = z.object({
   description: z.string().trim().max(1000).default(""),
   status: servingStatusSchema.default("active")
 });
+
+export const servingRoleCreateRequestSchema =
+  servingRoleUpsertRequestSchema.extend({
+    clientRequestId: z.string().uuid()
+  });
 
 export const servingRoleUpdateRequestSchema =
   servingRoleUpsertRequestSchema.partial();
@@ -169,21 +185,23 @@ export const servingAssignmentUpdateRequestSchema =
   });
 
 export const servingAdminAssignmentCreateRequestSchema =
-  servingAssignmentUpsertRequestSchema.omit({
-    memberDisplayName: true,
-    memberEmail: true
-  });
+  servingAssignmentUpsertRequestSchema
+    .omit({ memberDisplayName: true, memberEmail: true })
+    .extend({ clientRequestId: z.string().uuid() });
 
 export const servingAdminAssignmentUpdateRequestSchema =
-  servingAdminAssignmentCreateRequestSchema.partial().extend({
-    responseNote: z.string().trim().max(1000).optional()
-  });
+  servingAdminAssignmentCreateRequestSchema
+    .omit({ clientRequestId: true })
+    .partial()
+    .extend({ responseNote: z.string().trim().max(1000).optional() });
 
 export const servingAssignmentActionRequestSchema = z.object({
   note: z.string().trim().max(500).optional()
 });
 
+/** `clientRequestId` is unique within the member the record is for. */
 export const servingAvailabilityUpsertRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
   status: servingAvailabilityStatusSchema,
@@ -291,11 +309,17 @@ export type ServingMemberOption = z.infer<typeof servingMemberOptionSchema>;
 export type ServingTeamUpsertRequest = z.infer<
   typeof servingTeamUpsertRequestSchema
 >;
+export type ServingTeamCreateRequest = z.infer<
+  typeof servingTeamCreateRequestSchema
+>;
 export type ServingTeamUpdateRequest = z.infer<
   typeof servingTeamUpdateRequestSchema
 >;
 export type ServingRoleUpsertRequest = z.infer<
   typeof servingRoleUpsertRequestSchema
+>;
+export type ServingRoleCreateRequest = z.infer<
+  typeof servingRoleCreateRequestSchema
 >;
 export type ServingRoleUpdateRequest = z.infer<
   typeof servingRoleUpdateRequestSchema

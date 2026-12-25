@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function discipleshipJourneyNotFound(journeyId: string) {
   return appError({
@@ -106,4 +107,19 @@ export function discipleshipSourceInvalid(
     evidence: { sourceType, sourceId: sourceId ?? null, userId },
     nextAction: "review_request"
   });
+}
+
+/**
+ * A new journey, stage, task or assignment sent with the clientRequestId of
+ * an earlier one that asked for other details. That request created the
+ * record evidence names, which this one does not change.
+ */
+export function discipleshipCreateRequestConflict(
+  kind: "journey" | "stage" | "task" | "assignment",
+  evidence: Record<string, string>
+) {
+  return clientRequestConflict(
+    `This ${kind} form was already submitted with other details, and that ${kind} was created. Refresh the page to see it before creating another.`,
+    evidence
+  );
 }

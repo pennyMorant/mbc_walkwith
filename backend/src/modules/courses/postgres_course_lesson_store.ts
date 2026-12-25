@@ -1,14 +1,16 @@
 import type {
   CourseLesson,
-  CourseLessonUpdateRequest,
-  CourseLessonUpsertRequest
+  CourseLessonUpdateRequest
 } from "@mbc/api-contracts";
 import { and, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { courseLessons } from "../../shared/db/schema/courses.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { CourseLessonCreateRecord } from "./course_client_request.js";
 import type { CourseLessonUpdateValidator } from "./course.repository.js";
 import { courseLessonFromRow } from "./postgres_course_mappers.js";
 import {
@@ -27,33 +29,40 @@ export class PostgresCourseLessonStore {
 
   async create(
     courseId: string,
-    input: CourseLessonUpsertRequest,
+    input: CourseLessonCreateRecord,
     audit: AuditLogBuilder<CourseLesson>
-  ): Promise<CourseLesson | null> {
-    return this.db.transaction(async (transaction) => {
-      if (!(await lockCourse(transaction, courseId))) {
-        return null;
-      }
-      const [row] = await transaction
-        .insert(courseLessons)
-        .values({
-          courseId,
-          title: input.title.trim(),
-          description: input.description?.trim() ?? "",
-          startsAt: input.startsAt ? new Date(input.startsAt) : null,
-          status: input.status,
-          position: input.position,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create course lesson.");
-      }
-      await touchCourse(transaction, courseId);
-      const lesson = courseLessonFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(lesson));
-      return lesson;
-    });
+  ): Promise<ClientRequestResult<CourseLesson> | null> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: courseLessons,
+        within: eq(courseLessons.courseId, courseId),
+        request: clientRequest,
+        toRecord: courseLessonFromRow,
+        create: async (requestValues) => {
+          if (!(await lockCourse(transaction, courseId))) {
+            return null;
+          }
+          const [row] = await transaction
+            .insert(courseLessons)
+            .values({
+              ...details,
+              ...requestValues,
+              courseId,
+              startsAt: details.startsAt ? new Date(details.startsAt) : null,
+              updatedAt: new Date()
+            })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create course lesson.");
+          }
+          await touchCourse(transaction, courseId);
+          const lesson = courseLessonFromRow(row);
+          await new PostgresAuditRepository(transaction).record(audit(lesson));
+          return lesson;
+        }
+      })
+    );
   }
 
   async update(

@@ -122,7 +122,14 @@ export const newcomerFollowUpSchema = z.object({
   createdAt: z.string()
 });
 
+/**
+ * A follow-up an admin adds to a newcomer. `clientRequestId` names the form
+ * submission: the same id again on the same newcomer with the same follow-up
+ * returns the follow-up it added, and with another follow-up is refused
+ * (`idempotency_conflict`).
+ */
 export const newcomerFollowUpCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   note: z.string().trim().min(1).max(4000),
   status: newcomerFollowUpStatusSchema.default("completed"),
   plannedAt: z.string().datetime().nullable().optional(),

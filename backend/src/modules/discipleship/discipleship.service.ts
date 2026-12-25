@@ -13,10 +13,15 @@ import type {
   MemberDiscipleshipAssignmentListQuery
 } from "@mbc/api-contracts";
 
+import {
+  heldRefusal,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import { mapListPage } from "../../shared/pagination/list_cursor.js";
 import {
   discipleshipAssignmentClosed,
   discipleshipAssignmentNotFound,
+  discipleshipCreateRequestConflict,
   discipleshipJourneyNotFound,
   discipleshipReferenceInvalid,
   discipleshipSourceInvalid,
@@ -24,6 +29,7 @@ import {
   discipleshipTaskNotFound
 } from "./discipleship-errors.js";
 import type {
+  DiscipleshipAssignmentSource,
   DiscipleshipReferenceDirectory,
   DiscipleshipSourceDirectory
 } from "./discipleship_directories.js";
@@ -34,8 +40,19 @@ import {
   taskCreateAudit,
   taskProgressUpdateAudit
 } from "./discipleship_audit.js";
+import {
+  assignmentCreateRecord,
+  journeyCreateRecord,
+  stageCreateRecord,
+  taskCreateRecord
+} from "./discipleship_client_request.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
 
+/**
+ * A create's clientRequestId makes it idempotent: the same submission again
+ * returns the record the first one made, as it is now, and the same id with
+ * other details is refused with idempotency_conflict.
+ */
 export class DiscipleshipService {
   constructor(
     private readonly repository: DiscipleshipRepository,
@@ -47,12 +64,16 @@ export class DiscipleshipService {
     return this.repository.listJourneys(query);
   }
 
-  createJourney(
+  async createJourney(
     input: DiscipleshipJourneyCreateRequest,
     actorAdminUserId: string | null
   ) {
-    return this.repository.createJourney(input, (journey) =>
+    const record = journeyCreateRecord(input);
+    const result = await this.repository.createJourney(record, (journey) =>
       journeyAudit(actorAdminUserId, "discipleship.journey.create", journey)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      discipleshipCreateRequestConflict("journey", { journeyId: earlier.id })
     );
   }
 
@@ -76,8 +97,17 @@ export class DiscipleshipService {
     actorAdminUserId: string | null
   ) {
     await this.requireJourney(journeyId);
-    return this.repository.createStage(journeyId, input, (stage) =>
-      stageCreateAudit(actorAdminUserId, stage)
+    const record = stageCreateRecord(input);
+    const result = await this.repository.createStage(
+      journeyId,
+      record,
+      (stage) => stageCreateAudit(actorAdminUserId, stage)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      discipleshipCreateRequestConflict("stage", {
+        journeyId,
+        stageId: earlier.id
+      })
     );
   }
 
@@ -92,15 +122,18 @@ export class DiscipleshipService {
     actorAdminUserId: string | null
   ) {
     await this.requireJourney(journeyId);
-    if (input.stageId) {
-      const stage = await this.repository.getStageById(input.stageId);
-      if (!stage || stage.journeyId !== journeyId) {
-        throw discipleshipStageNotFound(input.stageId);
-      }
-    }
-    await this.assertTaskReference(input);
-    return this.repository.createTask(journeyId, input, (task) =>
-      taskCreateAudit(actorAdminUserId, task)
+    const record = taskCreateRecord(input);
+    const result = await this.repository.createTask(
+      journeyId,
+      record,
+      await heldRefusal(() => this.assertTaskAllowed(journeyId, input)),
+      (task) => taskCreateAudit(actorAdminUserId, task)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      discipleshipCreateRequestConflict("task", {
+        journeyId,
+        taskId: earlier.id
+      })
     );
   }
 
@@ -140,24 +173,23 @@ export class DiscipleshipService {
     input: DiscipleshipAssignmentCreateRequest,
     actorAdminUserId: string | null
   ) {
-    const requireAssignable = (journey: DiscipleshipJourney | null) => {
-      if (!journey) {
-        throw discipleshipJourneyNotFound(input.journeyId);
-      }
-      assertJourneyCanBeAssigned(journey);
-    };
-    requireAssignable(await this.repository.getJourneyById(input.journeyId));
-    if (!(await this.sources.exists(input))) {
-      throw discipleshipSourceInvalid(
-        input.sourceType,
-        input.sourceId,
-        input.userId
-      );
-    }
-    return this.repository.createAssignment(
-      input,
-      requireAssignable,
+    const record = assignmentCreateRecord(input);
+    const requireSource = await heldRefusal(() => this.assertSource(record));
+    const result = await this.repository.createAssignment(
+      record,
+      (journey) => {
+        if (!journey) {
+          throw discipleshipJourneyNotFound(record.journeyId);
+        }
+        assertJourneyCanBeAssigned(journey);
+        requireSource();
+      },
       (assignment) => assignmentCreateAudit(actorAdminUserId, assignment)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      discipleshipCreateRequestConflict("assignment", {
+        assignmentId: earlier.id
+      })
     );
   }
 
@@ -195,7 +227,26 @@ export class DiscipleshipService {
     return journey;
   }
 
-  private async assertTaskReference(input: DiscipleshipTaskCreateRequest) {
+  private async assertSource(source: DiscipleshipAssignmentSource) {
+    if (!(await this.sources.exists(source))) {
+      throw discipleshipSourceInvalid(
+        source.sourceType,
+        source.sourceId,
+        source.userId
+      );
+    }
+  }
+
+  private async assertTaskAllowed(
+    journeyId: string,
+    input: DiscipleshipTaskCreateRequest
+  ) {
+    if (input.stageId) {
+      const stage = await this.repository.getStageById(input.stageId);
+      if (!stage || stage.journeyId !== journeyId) {
+        throw discipleshipStageNotFound(input.stageId);
+      }
+    }
     if (
       input.referenceType !== "manual_review" &&
       (input.referenceId.trim().length === 0 ||

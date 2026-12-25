@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   discipleshipAssignmentSchema,
@@ -18,7 +19,11 @@ type Ids = {
 };
 
 const note = "Synthetic progress note that stays out of audit rows.";
-const task = { title: "Synthetic task", referenceType: "manual_review" };
+const task = () => ({
+  clientRequestId: randomUUID(),
+  title: "Synthetic task",
+  referenceType: "manual_review"
+});
 
 const changes: {
   action: string;
@@ -30,7 +35,11 @@ const changes: {
     action: "discipleship.journey.create",
     method: "POST",
     path: () => "journeys",
-    payload: () => ({ title: "Another synthetic journey", status: "draft" })
+    payload: () => ({
+      clientRequestId: randomUUID(),
+      title: "Another synthetic journey",
+      status: "draft"
+    })
   },
   {
     action: "discipleship.journey.update",
@@ -42,19 +51,24 @@ const changes: {
     action: "discipleship.stage.create",
     method: "POST",
     path: ({ journeyId }) => `journeys/${journeyId}/stages`,
-    payload: () => ({ title: "Synthetic stage", position: 1 })
+    payload: () => ({
+      clientRequestId: randomUUID(),
+      title: "Synthetic stage",
+      position: 1
+    })
   },
   {
     action: "discipleship.task.create",
     method: "POST",
     path: ({ journeyId }) => `journeys/${journeyId}/tasks`,
-    payload: () => task
+    payload: task
   },
   {
     action: "discipleship.assignment.create",
     method: "POST",
     path: () => "assignments",
     payload: ({ journeyId, memberId }) => ({
+      clientRequestId: randomUUID(),
       journeyId,
       userId: memberId,
       sourceType: "member",
@@ -100,6 +114,7 @@ describe("discipleship audit atomicity", () => {
       const ids: Ids = { memberId, journeyId: "", taskId: "", assignmentId: "" };
       ids.journeyId = expectResponseData(
         await send("POST", "discipleship/journeys", {
+          clientRequestId: randomUUID(),
           title: "Synthetic journey",
           status: "active"
         }),
@@ -107,12 +122,13 @@ describe("discipleship audit atomicity", () => {
         "journey"
       ).id;
       ids.taskId = expectResponseData(
-        await send("POST", `discipleship/journeys/${ids.journeyId}/tasks`, task),
+        await send("POST", `discipleship/journeys/${ids.journeyId}/tasks`, task()),
         discipleshipTaskSchema,
         "task"
       ).id;
       ids.assignmentId = expectResponseData(
         await send("POST", "discipleship/assignments", {
+          clientRequestId: randomUUID(),
           journeyId: ids.journeyId,
           userId: memberId,
           sourceType: "member"
@@ -139,8 +155,9 @@ describe("discipleship audit atomicity", () => {
           auditLogListResponseSchema,
           "discipleship audit"
         ).items;
-      const run = () =>
-        send(method, `discipleship/${path(ids)}`, payload(ids));
+      // The retry sends the id of the request that failed.
+      const body = payload(ids);
+      const run = () => send(method, `discipleship/${path(ids)}`, body);
       const before = await state();
       const auditedBefore = (await audits()).length;
 

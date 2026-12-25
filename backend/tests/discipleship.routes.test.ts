@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   discipleshipAssignmentListResponseSchema,
@@ -32,6 +33,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "New Believer Path",
         description: "A first path for new believers.",
         status: "active"
@@ -55,6 +57,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Gospel Foundations",
         position: 10
       }
@@ -96,7 +99,7 @@ describe("discipleship journey routes", () => {
         method: "POST",
         url: `/v1/admin/discipleship/journeys/${journey.id}/stages`,
         headers: { authorization: `Bearer ${adminToken}` },
-        payload: { title: "Welcome", position: 0 }
+        payload: { clientRequestId: randomUUID(), title: "Welcome", position: 0 }
       }),
       discipleshipStageSchema,
       "first discipleship stage create"
@@ -127,6 +130,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Serving Path",
         description: "A separate journey for serving preparation.",
         status: "active"
@@ -145,6 +149,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         stageId: stage.id,
         title: "Mismatched stage task",
         referenceType: "manual_review"
@@ -159,6 +164,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         stageId: stage.id,
         title: "Read assigned sermon",
         referenceType: "sermon",
@@ -179,6 +185,7 @@ describe("discipleship journey routes", () => {
       url: `/v1/admin/discipleship/journeys/${journey.id}/tasks`,
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         stageId: stage.id,
         title: "Unknown sermon",
         referenceType: "sermon",
@@ -197,6 +204,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         stageId: stage.id,
         title: "Read John 1",
         referenceType: "manual_review",
@@ -267,6 +275,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Draft Path",
         description: "Not ready to assign.",
         status: "draft"
@@ -286,6 +295,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         journeyId: draftJourney.id,
         userId: member.memberId,
         sourceType: "member",
@@ -306,6 +316,7 @@ describe("discipleship journey routes", () => {
       url: "/v1/admin/discipleship/assignments",
       headers: { authorization: `Bearer ${adminToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         journeyId: journey.id,
         userId: "missing-member",
         sourceType: "member"
@@ -323,6 +334,7 @@ describe("discipleship journey routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         journeyId: journey.id,
         userId: member.memberId,
         sourceType: "member",

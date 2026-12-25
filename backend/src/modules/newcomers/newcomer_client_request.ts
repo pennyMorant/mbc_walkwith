@@ -1,10 +1,15 @@
 import type {
   NewcomerCreateRequest,
+  NewcomerFollowUpCreateRequest,
   NewcomerProfile,
   NewcomerSubmission
 } from "@mbc/api-contracts";
 
 import { clientRequest } from "../../shared/idempotency/client_request.js";
+import {
+  canonicalTime,
+  keyedCreate
+} from "../../shared/idempotency/keyed_create.js";
 import type { NewcomerCreateRecord } from "./newcomer.repository.js";
 
 /**
@@ -29,6 +34,32 @@ export function newcomerCreateRecord(
   return {
     ...details,
     clientRequest: clientRequest(clientRequestId, details)
+  };
+}
+
+export type NewcomerFollowUpCreateRecord = ReturnType<
+  typeof newcomerFollowUpCreateRecord
+>;
+
+/**
+ * An admin's follow-up as it is stored; its id is unique for the newcomer.
+ * The hash covers what the form asks for, not who sent it.
+ */
+export function newcomerFollowUpCreateRecord(
+  newcomerId: string,
+  actor: { id: string; name: string } | null,
+  input: NewcomerFollowUpCreateRequest
+) {
+  return {
+    ...keyedCreate(input.clientRequestId, {
+      note: input.note.trim(),
+      status: input.status,
+      plannedAt: canonicalTime(input.plannedAt),
+      completedAt: canonicalTime(input.completedAt)
+    }),
+    newcomerId,
+    authorAdminUserId: actor?.id ?? null,
+    authorName: actor?.name ?? ""
   };
 }
 

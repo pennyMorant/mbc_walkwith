@@ -1,7 +1,6 @@
 import type {
   ServingAvailabilityListQuery,
   ServingAvailabilityRecord,
-  ServingAvailabilityUpsertRequest,
   ServingCheckInListQuery,
   ServingCheckInRecord,
   ServingCheckInUpsertRequest
@@ -9,12 +8,14 @@ import type {
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   servingAssignments,
   servingAvailabilityRecords,
   servingCheckIns
 } from "../../shared/db/schema/serving.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -27,6 +28,7 @@ import {
   checkInFromRow
 } from "./postgres_serving_mappers.js";
 import { lockServingWriters } from "./postgres_serving_write_locks.js";
+import type { ServingAvailabilityCreateRecord } from "./serving_client_request.js";
 import type {
   ServingAvailabilityWriteDecision,
   ServingCheckInWriteDecision
@@ -80,46 +82,50 @@ export class PostgresServingSubresourceRepository {
   }
 
   async createAvailability(
-    userId: string,
-    input: ServingAvailabilityUpsertRequest,
+    input: ServingAvailabilityCreateRecord,
     decide: ServingAvailabilityWriteDecision,
     audit: AuditLogBuilder<ServingAvailabilityRecord>
-  ): Promise<ServingAvailabilityRecord> {
-    return this.db.transaction(async (transaction) => {
-      await lockServingWriters(transaction, "availability", [userId]);
-      const existingRows = await transaction
-        .select()
-        .from(servingAvailabilityRecords)
-        .where(eq(servingAvailabilityRecords.userId, userId))
-        .for("update");
-      decide({
-        userId,
-        startsAt: input.startsAt,
-        endsAt: input.endsAt,
-        conflictingRecordIds: availabilityConflictIds(existingRows, {
-          userId,
-          startsAt: input.startsAt,
-          endsAt: input.endsAt
-        })
-      });
-      const [created] = await transaction
-        .insert(servingAvailabilityRecords)
-        .values({
-          userId,
-          startsAt: new Date(input.startsAt),
-          endsAt: new Date(input.endsAt),
-          status: input.status,
-          note: input.note.trim(),
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!created) {
-        throw new Error("Failed to create serving availability.");
-      }
-      const record = availabilityFromRow(created);
-      await new PostgresAuditRepository(transaction).record(audit(record));
-      return record;
-    });
+  ): Promise<ClientRequestResult<ServingAvailabilityRecord>> {
+    const { clientRequest, ...details } = input;
+    const { userId, startsAt, endsAt } = details;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: servingAvailabilityRecords,
+        within: eq(servingAvailabilityRecords.userId, userId),
+        request: clientRequest,
+        toRecord: availabilityFromRow,
+        create: async (requestValues) => {
+          await lockServingWriters(transaction, "availability", [userId]);
+          const existingRows = await transaction
+            .select()
+            .from(servingAvailabilityRecords)
+            .where(eq(servingAvailabilityRecords.userId, userId))
+            .for("update");
+          decide({
+            userId,
+            startsAt,
+            endsAt,
+            conflictingRecordIds: availabilityConflictIds(existingRows, details)
+          });
+          const [created] = await transaction
+            .insert(servingAvailabilityRecords)
+            .values({
+              ...details,
+              ...requestValues,
+              startsAt: new Date(startsAt),
+              endsAt: new Date(endsAt),
+              updatedAt: new Date()
+            })
+            .returning();
+          if (!created) {
+            throw new Error("Failed to create serving availability.");
+          }
+          const record = availabilityFromRow(created);
+          await new PostgresAuditRepository(transaction).record(audit(record));
+          return record;
+        }
+      })
+    );
   }
 
   async listCheckIns(

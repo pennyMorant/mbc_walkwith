@@ -268,7 +268,7 @@ export class PostgresGroupApplicationStore {
 
 type QueryDb = Pick<AppDb, "select">;
 
-async function countActiveMembers(db: QueryDb, groupId: string) {
+export async function countActiveMembers(db: QueryDb, groupId: string) {
   const [row] = await db
     .select({ total: sql<number>`count(*)` })
     .from(groupMemberships)

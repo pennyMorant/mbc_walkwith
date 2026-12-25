@@ -24,16 +24,16 @@ import {
 import type {
   NewcomerCreateRecord,
   NewcomerFollowUpAttempt,
-  NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository,
   NewcomerStatus,
   NewcomerUpdateAttempt
 } from "./newcomer.repository.js";
+import type { NewcomerFollowUpCreateRecord } from "./newcomer_client_request.js";
 
 export class InMemoryNewcomerRepository implements NewcomerRepository {
   private newcomers = new Map<string, NewcomerProfile>();
   private followUps = new Map<string, NewcomerFollowUp>();
-  // Each created profile's submission.
+  // Each created profile's submission, and each follow-up's in its profile.
   private clientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
@@ -141,10 +141,10 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
   }
 
   async createFollowUp(
-    input: NewcomerFollowUpCreateInputWithAuthor,
+    input: NewcomerFollowUpCreateRecord,
     nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
     audit: (attempt: NewcomerFollowUpAttempt) => AuditLogInput[]
-  ): Promise<NewcomerFollowUp | null> {
+  ): Promise<ClientRequestResult<NewcomerFollowUp> | null> {
     const newcomer = this.newcomers.get(input.newcomerId);
     if (!newcomer) {
       return null;
@@ -155,21 +155,30 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
       newcomerId: input.newcomerId,
       authorAdminUserId: input.authorAdminUserId,
       authorName: input.authorName,
-      note: input.note.trim(),
+      note: input.note,
       status: input.status,
-      plannedAt: input.plannedAt ?? null,
+      plannedAt: input.plannedAt,
       completedAt:
         input.status === "completed" ? input.completedAt ?? now : null,
       createdAt: now
     };
-    return this.auditedChange(input.newcomerId, async (writer) => {
-      this.followUps.set(followUp.id, followUp);
-      const status = nextStatus(newcomer.status);
-      const after = status ? { ...newcomer, status, updatedAt: now } : newcomer;
-      this.newcomers.set(newcomer.id, after);
-      await writer.recordAll(audit({ followUp, before: newcomer, after }));
-      return followUp;
-    });
+    return this.clientRequests.createOnce(
+      `follow_up:${newcomer.id}`,
+      input.clientRequest,
+      this.followUps,
+      followUp.id,
+      () =>
+        this.auditedChange(newcomer.id, async (writer) => {
+          this.followUps.set(followUp.id, followUp);
+          const status = nextStatus(newcomer.status);
+          const after = status
+            ? { ...newcomer, status, updatedAt: now }
+            : newcomer;
+          this.newcomers.set(newcomer.id, after);
+          await writer.recordAll(audit({ followUp, before: newcomer, after }));
+          return followUp;
+        })
+    );
   }
 
   // Like the Postgres transaction: the audit row is written only once the

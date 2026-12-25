@@ -1,6 +1,5 @@
 import type {
   NewcomerFollowUp,
-  NewcomerFollowUpCreateRequest,
   NewcomerListQuery,
   NewcomerProfile,
   NewcomerUpdateRequest
@@ -15,6 +14,7 @@ import type {
   AuditLogBuilder,
   AuditLogInput
 } from "../audit/audit.repository.js";
+import type { NewcomerFollowUpCreateRecord } from "./newcomer_client_request.js";
 
 export interface NewcomerRepository {
   list(query: NewcomerListQuery): Promise<ListPage<NewcomerProfile>>;
@@ -38,11 +38,13 @@ export interface NewcomerRepository {
   // Saves the follow-up, moves the profile to the status nextStatus gives
   // for its current one (null keeps it) and records the audit rows, all in one
   // transaction with the profile locked. Null when the profile is unknown.
+  // First looks for the follow-up an earlier submission with the id added to
+  // the profile, as create does, and returns that, moving nobody.
   createFollowUp(
-    input: NewcomerFollowUpCreateInputWithAuthor,
+    input: NewcomerFollowUpCreateRecord,
     nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
     audit: (attempt: NewcomerFollowUpAttempt) => AuditLogInput[]
-  ): Promise<NewcomerFollowUp | null>;
+  ): Promise<ClientRequestResult<NewcomerFollowUp> | null>;
 }
 
 export type NewcomerStatus = NewcomerProfile["status"];
@@ -72,10 +74,3 @@ export type NewcomerCreateRecord = {
   interest: string;
   clientRequest: ClientRequest;
 };
-
-export type NewcomerFollowUpCreateInputWithAuthor =
-  NewcomerFollowUpCreateRequest & {
-    newcomerId: string;
-    authorAdminUserId: string | null;
-    authorName: string;
-  };

@@ -7,8 +7,14 @@ export interface DiscipleshipReferenceDirectory {
   exists(type: DiscipleshipTaskReferenceType, id: string): Promise<boolean>;
 }
 
+/** Who an assignment is for: a member, or a newcomer's profile. */
+export type DiscipleshipAssignmentSource = Pick<
+  DiscipleshipAssignmentCreateRequest,
+  "sourceType" | "sourceId" | "userId"
+>;
+
 export interface DiscipleshipSourceDirectory {
-  exists(input: DiscipleshipAssignmentCreateRequest): Promise<boolean>;
+  exists(input: DiscipleshipAssignmentSource): Promise<boolean>;
 }
 
 interface IdLookup {
@@ -107,7 +113,7 @@ export class RepositoryDiscipleshipSourceDirectory
     private readonly newcomers: IdLookup
   ) {}
 
-  async exists(input: DiscipleshipAssignmentCreateRequest) {
+  async exists(input: DiscipleshipAssignmentSource) {
     if (input.sourceType === "member") {
       return (
         !input.sourceId && (await this.members.getById(input.userId)) !== null

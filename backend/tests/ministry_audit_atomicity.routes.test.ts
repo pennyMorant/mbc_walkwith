@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { auditLogListResponseSchema } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -80,18 +81,27 @@ const availabilityFields = [
 const checkInFields = ["id", "assignmentId", "userId", "status", "hasNote"];
 
 const availability = {
+  clientRequestId: randomUUID(),
   startsAt: "2032-03-01T09:00:00.000Z",
   endsAt: "2032-03-01T11:00:00.000Z",
   status: "available",
   note
 };
 const material = {
+  clientRequestId: randomUUID(),
   materialType: "manual",
   materialId: "synthetic-material",
   title: "Synthetic material",
   status: "assigned"
 };
-const lesson = { title: "Synthetic lesson", status: "scheduled", position: 2 };
+const lesson = {
+  clientRequestId: randomUUID(),
+  title: "Synthetic lesson",
+  status: "scheduled",
+  position: 2
+};
+// The retry sends the id of the request that failed.
+const clientRequestId = randomUUID();
 
 /**
  * Every admin and member change to groups, courses and serving: when the
@@ -105,7 +115,12 @@ const changes: AuditedChange[] = [
     request: () => [
       "POST",
       "/v1/admin/groups",
-      { name: "New group", visibility: "members", status: "draft" }
+      {
+        clientRequestId,
+        name: "New group",
+        visibility: "members",
+        status: "draft"
+      }
     ],
     audited: groupFields
   },
@@ -181,7 +196,12 @@ const changes: AuditedChange[] = [
     request: () => [
       "POST",
       "/v1/admin/courses",
-      { title: "New course", visibility: "members", status: "draft" }
+      {
+        clientRequestId,
+        title: "New course",
+        visibility: "members",
+        status: "draft"
+      }
     ],
     audited: courseFields
   },
@@ -235,7 +255,7 @@ const changes: AuditedChange[] = [
     request: () => [
       "POST",
       "/v1/admin/serving/teams",
-      { name: "New team", status: "active" }
+      { clientRequestId, name: "New team", status: "active" }
     ],
     audited: ["id", "status"]
   },
@@ -255,7 +275,7 @@ const changes: AuditedChange[] = [
     request: ({ teamId }) => [
       "POST",
       "/v1/admin/serving/roles",
-      { teamId, name: "New role", status: "active" }
+      { clientRequestId, teamId, name: "New role", status: "active" }
     ],
     audited: ["id", "teamId", "status"]
   },
@@ -414,6 +434,7 @@ async function changeContext(app: TestApp): Promise<ChangeContext> {
   const admin = sender(app, accessToken);
   const teamId = (
     await admin("POST", "/v1/admin/serving/teams", {
+      clientRequestId: randomUUID(),
       name: "Audited team",
       status: "active"
     })
@@ -424,6 +445,7 @@ async function changeContext(app: TestApp): Promise<ChangeContext> {
     memberId: member.memberId,
     groupId: (
       await admin("POST", "/v1/admin/groups", {
+        clientRequestId: randomUUID(),
         name: "Audited group",
         visibility: "members",
         status: "active"
@@ -431,6 +453,7 @@ async function changeContext(app: TestApp): Promise<ChangeContext> {
     ).id,
     courseId: (
       await admin("POST", "/v1/admin/courses", {
+        clientRequestId: randomUUID(),
         title: "Audited course",
         visibility: "members",
         status: "open"
@@ -439,6 +462,7 @@ async function changeContext(app: TestApp): Promise<ChangeContext> {
     teamId,
     roleId: (
       await admin("POST", "/v1/admin/serving/roles", {
+        clientRequestId: randomUUID(),
         teamId,
         name: "Audited role",
         status: "active"
@@ -462,6 +486,7 @@ function sender(app: TestApp, token: string): Sender {
 
 function assignment({ teamId, roleId, memberId }: ChangeContext) {
   return {
+    clientRequestId,
     teamId,
     roleId,
     userId: memberId,

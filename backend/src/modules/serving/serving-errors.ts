@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function servingTeamNotFound(teamId: string) {
   return appError({
@@ -162,4 +163,19 @@ export function servingCheckInReasonRequired(assignmentId: string) {
     evidence: { assignmentId },
     nextAction: "edit_input"
   });
+}
+
+/**
+ * A new team, role, assignment or availability record sent with the
+ * clientRequestId of an earlier one that asked for other details. That
+ * request created the record evidence names, which this one does not change.
+ */
+export function servingCreateRequestConflict(
+  kind: "team" | "role" | "assignment" | "availability",
+  evidence: Record<string, string>
+) {
+  return clientRequestConflict(
+    `This serving ${kind} form was already submitted with other details, and that ${kind} was saved. Refresh the page to see it before adding another.`,
+    evidence
+  );
 }

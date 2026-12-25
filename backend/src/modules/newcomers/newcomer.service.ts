@@ -9,6 +9,7 @@ import type {
 import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import {
   newcomerFollowUpInvalid,
+  newcomerFollowUpRequestConflict,
   newcomerNotFound,
   newcomerSubmissionConflict
 } from "./newcomer-errors.js";
@@ -23,6 +24,7 @@ import {
 } from "./newcomer_audit.js";
 import {
   newcomerCreateRecord,
+  newcomerFollowUpCreateRecord,
   newcomerSubmissionAsSent
 } from "./newcomer_client_request.js";
 
@@ -82,7 +84,8 @@ export class NewcomerService {
   /**
    * An admin's follow-up, audited in its transaction. A completed one moves
    * a newcomer nobody had contacted yet to contacted in the same
-   * transaction, with an audit row of its own.
+   * transaction, with an audit row of its own. Its clientRequestId, unique
+   * for the newcomer, makes it idempotent as in create.
    */
   async createFollowUp(
     newcomerId: string,
@@ -91,21 +94,18 @@ export class NewcomerService {
   ) {
     await this.getById(newcomerId);
     validateFollowUpLifecycle(newcomerId, input);
-    const actorAdminUserId = actor?.id ?? null;
-    const followUp = await this.repository.createFollowUp(
-      {
-        ...input,
-        newcomerId,
-        authorAdminUserId: actorAdminUserId,
-        authorName: actor?.name ?? ""
-      },
-      (current) => statusAfterFollowUp(input.status, current),
-      (attempt) => newcomerFollowUpAudits(actorAdminUserId, attempt)
+    const record = newcomerFollowUpCreateRecord(newcomerId, actor, input);
+    const result = await this.repository.createFollowUp(
+      record,
+      (current) => statusAfterFollowUp(record.status, current),
+      (attempt) => newcomerFollowUpAudits(record.authorAdminUserId, attempt)
     );
-    if (!followUp) {
+    if (!result) {
       throw newcomerNotFound(newcomerId);
     }
-    return followUp;
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      newcomerFollowUpRequestConflict(newcomerId, earlier.id)
+    );
   }
 }
 

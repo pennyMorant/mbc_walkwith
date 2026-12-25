@@ -116,22 +116,34 @@ export const memberDiscipleshipAssignmentSchema = discipleshipAssignmentSchema
     progress: z.array(memberDiscipleshipTaskProgressSchema).default([])
   });
 
+/**
+ * A new journey. Here and in the stage, task and assignment creates,
+ * `clientRequestId` names the form submission: the same id again with the
+ * same details returns the record it created, and with other details is
+ * refused (`idempotency_conflict`). A stage's or task's id is unique within
+ * its journey.
+ */
 export const discipleshipJourneyCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(2000).default(""),
   status: discipleshipJourneyStatusSchema.default("draft")
 });
 
 export const discipleshipJourneyUpdateRequestSchema =
-  discipleshipJourneyCreateRequestSchema.partial();
+  discipleshipJourneyCreateRequestSchema
+    .omit({ clientRequestId: true })
+    .partial();
 
 export const discipleshipStageCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(2000).default(""),
   position: positionValueSchema
 });
 
 export const discipleshipTaskCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   stageId: z.string().uuid().nullable().optional(),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(2000).default(""),
@@ -143,6 +155,7 @@ export const discipleshipTaskCreateRequestSchema = z.object({
 
 export const discipleshipAssignmentCreateRequestSchema = z
   .object({
+    clientRequestId: z.string().uuid(),
     journeyId: z.string().uuid(),
     userId: z.string().trim().min(1).max(160),
     sourceType: z.enum(["member", "newcomer"]).default("member"),

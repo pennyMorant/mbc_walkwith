@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   groupAttendanceListResponseSchema,
@@ -28,6 +29,7 @@ describe("group ministry v2 routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         name: "Growth Group",
         description: "A group using sermon and reading materials.",
         meetingTime: "Friday 7:30 PM",
@@ -91,6 +93,7 @@ describe("group ministry v2 routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         materialType: "reading_plan",
         materialId: "missing-reading-plan",
         title: "Missing plan",
@@ -110,6 +113,7 @@ describe("group ministry v2 routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         materialType: "course",
         materialId: "foundations-course",
         title: "Foundations of Faith",

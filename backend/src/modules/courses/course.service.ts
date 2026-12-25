@@ -1,25 +1,28 @@
 import type {
   Course,
+  CourseCreateRequest,
   CourseEnrollmentStatus,
   CourseLessonStatus,
   CourseStatus,
   CourseEnrollmentListQuery,
   CourseEnrollmentRequest,
   CourseEnrollmentUpdateRequest,
+  CourseLessonCreateRequest,
   CourseLessonUpdateRequest,
-  CourseLessonUpsertRequest,
   CourseListQuery,
-  CourseUpdateRequest,
-  CourseUpsertRequest
+  CourseUpdateRequest
 } from "@mbc/api-contracts";
 
+import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import {
   courseCapacityExceeded,
+  courseCreateRequestConflict,
   courseEnrollmentClosed,
   courseEnrollmentNotFound,
   courseEnrollmentProgressUnavailable,
   courseEnrollmentStatusTransitionInvalid,
+  courseLessonCreateRequestConflict,
   courseLessonNotFound,
   courseLessonStatusTransitionInvalid,
   courseNotFound,
@@ -33,6 +36,10 @@ import type {
   CourseUpdateValidator
 } from "./course.repository.js";
 import {
+  courseCreateRecord,
+  courseLessonCreateRecord
+} from "./course_client_request.js";
+import {
   courseCreateAudit,
   courseEnrollmentAudit,
   courseEnrollmentUpdateAudit,
@@ -42,7 +49,10 @@ import {
 
 /**
  * Builds the audit row of every change; the repository writes it in the
- * change's transaction, so a failed audit leaves no change.
+ * change's transaction, so a failed audit leaves no change. A create's
+ * clientRequestId makes it idempotent: the same submission again returns
+ * the record the first one made, and the same id with other details is
+ * refused with idempotency_conflict.
  */
 export class CourseService {
   constructor(private readonly repository: CourseRepository) {}
@@ -85,9 +95,13 @@ export class CourseService {
     return course;
   }
 
-  create(input: CourseUpsertRequest, actorAdminUserId: string | null) {
-    return this.repository.create(input, (course) =>
+  async create(input: CourseCreateRequest, actorAdminUserId: string | null) {
+    const record = courseCreateRecord(input);
+    const result = await this.repository.create(record, (course) =>
       courseCreateAudit(actorAdminUserId, course)
+    );
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      courseCreateRequestConflict(earlier.id)
     );
   }
 
@@ -134,19 +148,22 @@ export class CourseService {
 
   async createLesson(
     courseId: string,
-    input: CourseLessonUpsertRequest,
+    input: CourseLessonCreateRequest,
     actorAdminUserId: string | null
   ) {
-    const lesson = await this.repository.createLesson(
+    const record = courseLessonCreateRecord(input);
+    const result = await this.repository.createLesson(
       courseId,
-      input,
+      record,
       (created) =>
         courseLessonAudit("course.lesson.create", actorAdminUserId, created)
     );
-    if (!lesson) {
+    if (!result) {
       throw courseNotFound(courseId);
     }
-    return lesson;
+    return settleClientRequest(result, record.clientRequest, (earlier) =>
+      courseLessonCreateRequestConflict(courseId, earlier.id)
+    );
   }
 
   async updateLesson(

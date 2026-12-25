@@ -1,25 +1,40 @@
 import { randomUUID } from "node:crypto";
 import {
-  courseUpsertRequestSchema,
-  ministryGroupUpsertRequestSchema,
+  courseCreateRequestSchema,
+  ministryGroupCreateRequestSchema,
   type ServingAssignmentStatus
 } from "@mbc/api-contracts";
 import { afterAll, describe } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import type { CourseRepository } from "../src/modules/courses/course.repository.js";
+import { courseCreateRecord } from "../src/modules/courses/course_client_request.js";
 import { InMemoryCourseRepository } from "../src/modules/courses/in-memory-course.repository.js";
 import { PostgresCourseRepository } from "../src/modules/courses/postgres-course.repository.js";
 import type { DiscipleshipRepository } from "../src/modules/discipleship/discipleship.repository.js";
+import {
+  assignmentCreateRecord,
+  journeyCreateRecord
+} from "../src/modules/discipleship/discipleship_client_request.js";
 import { InMemoryDiscipleshipRepository } from "../src/modules/discipleship/in-memory-discipleship.repository.js";
 import { PostgresDiscipleshipRepository } from "../src/modules/discipleship/postgres-discipleship.repository.js";
 import type { GroupRepository } from "../src/modules/groups/group.repository.js";
+import {
+  groupCreateRecord,
+  groupMaterialCreateRecord
+} from "../src/modules/groups/group_client_request.js";
 import { InMemoryGroupRepository } from "../src/modules/groups/in-memory-group.repository.js";
 import { PostgresGroupRepository } from "../src/modules/groups/postgres-group.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { InMemoryServingRepository } from "../src/modules/serving/in-memory-serving.repository.js";
 import { PostgresServingRepository } from "../src/modules/serving/postgres-serving.repository.js";
 import type { ServingRepository } from "../src/modules/serving/serving.repository.js";
+import {
+  servingAssignmentCreateRecord,
+  servingAvailabilityCreateRecord,
+  servingRoleCreateRecord,
+  servingTeamCreateRecord
+} from "../src/modules/serving/serving_client_request.js";
 import { createManagedDb } from "../src/shared/db/client.js";
 import {
   at,
@@ -53,8 +68,15 @@ async function saveGroup(
   name: string,
   visibility: "public" | "members" = "public"
 ) {
-  const group = await groups.create(
-    ministryGroupUpsertRequestSchema.parse({ name, visibility, status: "active" }),
+  const { value: group } = await groups.create(
+    groupCreateRecord(
+      ministryGroupCreateRequestSchema.parse({
+        clientRequestId: randomUUID(),
+        name,
+        visibility,
+        status: "active"
+      })
+    ),
     auditedByTest
   );
   return group.id;
@@ -84,8 +106,15 @@ async function saveCourse(
   title: string,
   visibility: "public" | "members" = "public"
 ) {
-  const course = await courses.create(
-    courseUpsertRequestSchema.parse({ title, visibility, status: "open" }),
+  const { value: course } = await courses.create(
+    courseCreateRecord(
+      courseCreateRequestSchema.parse({
+        clientRequestId: randomUUID(),
+        title,
+        visibility,
+        status: "open"
+      })
+    ),
     auditedByTest
   );
   return course.id;
@@ -101,15 +130,26 @@ async function enroll(courses: CourseRepository, courseId: string) {
 }
 
 async function servingRole(serving: ServingRepository) {
-  const team = await serving.createTeam(
-    { name: marker(), description: "", status: "active" },
+  const { value: team } = await serving.createTeam(
+    servingTeamCreateRecord({
+      clientRequestId: randomUUID(),
+      name: marker(),
+      description: "",
+      status: "active"
+    }),
     auditedByTest
   );
   const role = await serving.createRole(
-    { teamId: team.id, name: marker(), description: "", status: "active" },
+    servingRoleCreateRecord({
+      clientRequestId: randomUUID(),
+      teamId: team.id,
+      name: marker(),
+      description: "",
+      status: "active"
+    }),
     auditedByTest
   );
-  return { teamId: team.id, roleId: role!.id };
+  return { teamId: team.id, roleId: role!.value.id };
 }
 
 async function assign(
@@ -122,16 +162,22 @@ async function assign(
     status?: ServingAssignmentStatus;
   }
 ) {
-  const assignment = await serving.createAssignment(
-    {
-      ...role,
-      ...syntheticMember,
-      title: "Synthetic assignment",
-      location: "",
-      status: "scheduled",
-      note: "",
-      ...input
-    },
+  const { value: assignment } = await serving.createAssignment(
+    servingAssignmentCreateRecord(
+      {
+        clientRequestId: randomUUID(),
+        ...role,
+        title: "Synthetic assignment",
+        location: "",
+        status: "scheduled",
+        note: "",
+        ...input
+      },
+      {
+        displayName: syntheticMember.memberDisplayName,
+        email: syntheticMember.memberEmail
+      }
+    ),
     allow,
     auditedByTest
   );
@@ -139,8 +185,13 @@ async function assign(
 }
 
 async function saveJourney(discipleship: DiscipleshipRepository, title: string) {
-  const journey = await discipleship.createJourney(
-    { title, description: "", status: "active" },
+  const { value: journey } = await discipleship.createJourney(
+    journeyCreateRecord({
+      clientRequestId: randomUUID(),
+      title,
+      description: "",
+      status: "active"
+    }),
     auditedByTest
   );
   return journey.id;
@@ -151,8 +202,14 @@ async function saveJourneyAssignment(
   journeyId: string,
   userId: string
 ) {
-  const assignment = await discipleship.createAssignment(
-    { journeyId, userId, sourceType: "member", assigneeName: "" },
+  const { value: assignment } = await discipleship.createAssignment(
+    assignmentCreateRecord({
+      clientRequestId: randomUUID(),
+      journeyId,
+      userId,
+      sourceType: "member",
+      assigneeName: ""
+    }),
     allow,
     auditedByTest
   );
@@ -223,14 +280,16 @@ const lists: PagedList<Repositories>[] = [
     async seed({ groups }) {
       const groupId = await saveGroup(groups, marker());
       const save = async (status: "assigned" | "completed") => {
-        const material = await groups.createMaterialAssignment(
+        const { value: material } = await groups.createMaterialAssignment(
           groupId,
-          {
+          groupMaterialCreateRecord({
+            clientRequestId: randomUUID(),
             materialType: "manual",
             materialId: marker(),
             title: "Synthetic material",
             status
-          },
+          }),
+          allow,
           auditedByTest
         );
         return material.id;
@@ -361,14 +420,14 @@ const lists: PagedList<Repositories>[] = [
     async seed({ serving }) {
       const userId = randomUUID();
       const save = async (user: string, startsAt: string) => {
-        const record = await serving.createAvailability(
-          user,
-          {
+        const { value: record } = await serving.createAvailability(
+          servingAvailabilityCreateRecord(user, {
+            clientRequestId: randomUUID(),
             startsAt,
             endsAt: "2031-03-04T10:00:00.000Z",
             status: "available",
             note: ""
-          },
+          }),
           allow,
           auditedByTest
         );

@@ -5,10 +5,8 @@ import type {
   CourseEnrollmentUpdateRequest,
   CourseLesson,
   CourseLessonUpdateRequest,
-  CourseLessonUpsertRequest,
   CourseListQuery,
-  CourseUpdateRequest,
-  CourseUpsertRequest
+  CourseUpdateRequest
 } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
@@ -16,6 +14,7 @@ import type {
   AppDb,
   AppDbOrTransaction
 } from "../../shared/db/client.js";
+import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
@@ -23,11 +22,16 @@ import {
   courseEnrollments,
   courses
 } from "../../shared/db/schema/courses.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import type {
+  CourseCreateRecord,
+  CourseLessonCreateRecord
+} from "./course_client_request.js";
 import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
@@ -149,31 +153,29 @@ export class PostgresCourseRepository implements CourseRepository {
   }
 
   async create(
-    input: CourseUpsertRequest,
+    input: CourseCreateRecord,
     audit: AuditLogBuilder<Course>
-  ): Promise<Course> {
-    return this.db.transaction(async (transaction) => {
-      const [row] = await transaction
-        .insert(courses)
-        .values({
-          title: input.title.trim(),
-          description: input.description?.trim() ?? "",
-          teacherName: input.teacherName?.trim() ?? "",
-          location: input.location?.trim() ?? "",
-          scheduleText: input.scheduleText?.trim() ?? "",
-          visibility: input.visibility,
-          status: input.status,
-          capacity: input.capacity ?? null,
-          updatedAt: new Date()
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to create course.");
-      }
-      const course = await courseFromRow(transaction, row);
-      await new PostgresAuditRepository(transaction).record(audit(course));
-      return course;
-    });
+  ): Promise<ClientRequestResult<Course>> {
+    const { clientRequest, ...details } = input;
+    return this.db.transaction((transaction) =>
+      createForClientRequest(transaction, {
+        table: courses,
+        request: clientRequest,
+        toRecord: (row) => courseFromRow(transaction, row),
+        create: async (requestValues) => {
+          const [row] = await transaction
+            .insert(courses)
+            .values({ ...details, ...requestValues, updatedAt: new Date() })
+            .returning();
+          if (!row) {
+            throw new Error("Failed to create course.");
+          }
+          const course = await courseFromRow(transaction, row);
+          await new PostgresAuditRepository(transaction).record(audit(course));
+          return course;
+        }
+      })
+    );
   }
 
   async update(
@@ -242,9 +244,9 @@ export class PostgresCourseRepository implements CourseRepository {
 
   async createLesson(
     courseId: string,
-    input: CourseLessonUpsertRequest,
+    input: CourseLessonCreateRecord,
     audit: AuditLogBuilder<CourseLesson>
-  ): Promise<CourseLesson | null> {
+  ): Promise<ClientRequestResult<CourseLesson> | null> {
     return this.lessonStore.create(courseId, input, audit);
   }
 

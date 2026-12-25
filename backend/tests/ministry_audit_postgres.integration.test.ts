@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import {
-  courseUpsertRequestSchema,
-  ministryGroupUpsertRequestSchema
+  courseCreateRequestSchema,
+  ministryGroupCreateRequestSchema
 } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -39,7 +40,8 @@ const changes: AuditedChange[] = [
     actor: "admin",
     run: ({ groups, named, adminId }) =>
       groups.create(
-        ministryGroupUpsertRequestSchema.parse({
+        ministryGroupCreateRequestSchema.parse({
+          clientRequestId: randomUUID(),
           name: named,
           visibility: "members",
           status: "draft",
@@ -80,6 +82,7 @@ const changes: AuditedChange[] = [
       groups.createMaterialAssignment(
         groupId,
         {
+          clientRequestId: randomUUID(),
           materialType: "manual",
           materialId: "synthetic-material",
           title: "Synthetic material",
@@ -138,7 +141,8 @@ const changes: AuditedChange[] = [
     actor: "admin",
     run: ({ courses, named, adminId }) =>
       courses.create(
-        courseUpsertRequestSchema.parse({
+        courseCreateRequestSchema.parse({
+          clientRequestId: randomUUID(),
           title: named,
           visibility: "public",
           status: "draft",
@@ -212,7 +216,7 @@ const changes: AuditedChange[] = [
     action: "serving.team.create",
     actor: "admin",
     run: ({ serving, named, adminId }) =>
-      serving.createTeam({ name: named, description: "", status: "paused" }, adminId),
+      serving.createTeam({ clientRequestId: randomUUID(), name: named, description: "", status: "paused" }, adminId),
     after: { status: "paused" }
   },
   {
@@ -227,7 +231,7 @@ const changes: AuditedChange[] = [
     actor: "admin",
     run: ({ serving, teamId, named, adminId }) =>
       serving.createRole(
-        { teamId, name: named, description: "", status: "active" },
+        { clientRequestId: randomUUID(), teamId, name: named, description: "", status: "active" },
         adminId
       ),
     after: { status: "active" }
@@ -245,6 +249,7 @@ const changes: AuditedChange[] = [
     run: ({ serving, teamId, roleId, user, adminId }) =>
       serving.createAssignment(
         {
+          clientRequestId: randomUUID(),
           teamId,
           roleId,
           userId: user.id,
@@ -302,6 +307,7 @@ const changes: AuditedChange[] = [
         serving.createAvailability(
           user.id,
           {
+            clientRequestId: randomUUID(),
             startsAt: "2032-03-01T09:00:00.000Z",
             endsAt: "2032-03-01T11:00:00.000Z",
             status: "available",
@@ -384,6 +390,7 @@ function assignMaterial({ groups, groupId, setupId }: MinistryFixture) {
   return groups.createMaterialAssignment(
     groupId,
     {
+      clientRequestId: randomUUID(),
       materialType: "manual",
       materialId: "synthetic-material",
       title: "Synthetic material",
@@ -405,6 +412,7 @@ function createLesson({
   return courses.createLesson(
     courseId,
     {
+      clientRequestId: randomUUID(),
       title: "Synthetic lesson",
       description: "",
       status: "scheduled",

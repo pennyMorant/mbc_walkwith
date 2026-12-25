@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
@@ -47,7 +48,7 @@ const auditedChanges: AuditedChange[] = [
       newcomers.createFollowUp(
         id,
         { id: adminId, name: "Synthetic Content Admin" },
-        { note: privateText, status: "completed" }
+        { clientRequestId: randomUUID(), note: privateText, status: "completed" }
       )
   },
   {

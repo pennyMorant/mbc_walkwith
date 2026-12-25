@@ -3,23 +3,21 @@ import type {
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
-  ServingAssignmentUpsertRequest,
   ServingAvailabilityListQuery,
   ServingAvailabilityRecord,
-  ServingAvailabilityUpsertRequest,
   ServingCheckInListQuery,
   ServingCheckInRecord,
   ServingCheckInUpsertRequest,
   ServingListQuery,
   ServingRole,
   ServingRoleUpdateRequest,
-  ServingRoleUpsertRequest,
   ServingTeam,
-  ServingTeamUpdateRequest,
-  ServingTeamUpsertRequest
+  ServingTeamUpdateRequest
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   pageAfterListCursor,
   type ListPage
@@ -38,6 +36,12 @@ import {
   inMemoryServingRoleSeed,
   inMemoryServingTeamSeed
 } from "./in_memory_serving_seed.js";
+import type {
+  ServingAssignmentCreateRecord,
+  ServingAvailabilityCreateRecord,
+  ServingRoleCreateRecord,
+  ServingTeamCreateRecord
+} from "./serving_client_request.js";
 import type {
   ServingAssignmentWriteDecision,
   ServingAvailabilityWriteDecision,
@@ -67,6 +71,7 @@ export class InMemoryServingRepository implements ServingRepository {
   );
   private availability = new Map<string, ServingAvailabilityRecord>();
   private checkIns = new Map<string, ServingCheckInRecord>();
+  private clientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -79,22 +84,28 @@ export class InMemoryServingRepository implements ServingRepository {
   }
 
   async createTeam(
-    input: ServingTeamUpsertRequest,
+    input: ServingTeamCreateRecord,
     audit: AuditLogBuilder<ServingTeam>
-  ): Promise<ServingTeam> {
+  ): Promise<ClientRequestResult<ServingTeam>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const team: ServingTeam = {
       id: randomUUID(),
-      name: input.name.trim(),
-      description: input.description?.trim() ?? "",
-      status: input.status,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    return this.auditedChange(this.teams, team.id, audit, () => {
-      this.teams.set(team.id, team);
-      return team;
-    });
+    return this.clientRequests.createOnce(
+      "team",
+      clientRequest,
+      this.teams,
+      team.id,
+      () =>
+        this.auditedChange(this.teams, team.id, audit, () => {
+          this.teams.set(team.id, team);
+          return team;
+        })
+    );
   }
 
   async updateTeam(
@@ -133,26 +144,31 @@ export class InMemoryServingRepository implements ServingRepository {
   }
 
   async createRole(
-    input: ServingRoleUpsertRequest,
+    input: ServingRoleCreateRecord,
     audit: AuditLogBuilder<ServingRole>
-  ): Promise<ServingRole | null> {
+  ): Promise<ClientRequestResult<ServingRole> | null> {
     if (!this.teams.has(input.teamId)) {
       return null;
     }
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const role: ServingRole = {
       id: randomUUID(),
-      teamId: input.teamId,
-      name: input.name.trim(),
-      description: input.description?.trim() ?? "",
-      status: input.status,
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    return this.auditedChange(this.roles, role.id, audit, () => {
-      this.roles.set(role.id, role);
-      return role;
-    });
+    return this.clientRequests.createOnce(
+      "role",
+      clientRequest,
+      this.roles,
+      role.id,
+      () =>
+        this.auditedChange(this.roles, role.id, audit, () => {
+          this.roles.set(role.id, role);
+          return role;
+        })
+    );
   }
 
   async updateRole(
@@ -212,13 +228,20 @@ export class InMemoryServingRepository implements ServingRepository {
   }
 
   async createAssignment(
-    input: ServingAssignmentUpsertRequest,
+    input: ServingAssignmentCreateRecord,
     decide: ServingAssignmentWriteDecision,
     audit: AuditLogBuilder<ServingAssignment>
-  ): Promise<ServingAssignment> {
+  ): Promise<ClientRequestResult<ServingAssignment>> {
     const id = randomUUID();
-    return this.auditedChange(this.assignments, id, audit, () =>
-      this.assignmentStore.create(id, input, decide)
+    return this.clientRequests.createOnce(
+      "assignment",
+      input.clientRequest,
+      this.assignments,
+      id,
+      () =>
+        this.auditedChange(this.assignments, id, audit, () =>
+          this.assignmentStore.create(id, input, decide)
+        )
     );
   }
 
@@ -263,35 +286,38 @@ export class InMemoryServingRepository implements ServingRepository {
   }
 
   async createAvailability(
-    userId: string,
-    input: ServingAvailabilityUpsertRequest,
+    input: ServingAvailabilityCreateRecord,
     decide: ServingAvailabilityWriteDecision,
     audit: AuditLogBuilder<ServingAvailabilityRecord>
-  ): Promise<ServingAvailabilityRecord> {
+  ): Promise<ClientRequestResult<ServingAvailabilityRecord>> {
+    const { clientRequest, ...details } = input;
     const now = new Date().toISOString();
     const record: ServingAvailabilityRecord = {
       id: randomUUID(),
-      userId,
-      startsAt: input.startsAt,
-      endsAt: input.endsAt,
-      status: input.status,
-      note: input.note.trim(),
+      ...details,
       createdAt: now,
       updatedAt: now
     };
-    decide({
-      userId,
-      startsAt: record.startsAt,
-      endsAt: record.endsAt,
-      conflictingRecordIds: availabilityConflictIds(
-        [...this.availability.values()],
-        record
-      )
-    });
-    return this.auditedChange(this.availability, record.id, audit, () => {
-      this.availability.set(record.id, record);
-      return record;
-    });
+    return this.clientRequests.createOnce(
+      `availability:${input.userId}`,
+      clientRequest,
+      this.availability,
+      record.id,
+      () =>
+        this.auditedChange(this.availability, record.id, audit, () => {
+          decide({
+            userId: record.userId,
+            startsAt: record.startsAt,
+            endsAt: record.endsAt,
+            conflictingRecordIds: availabilityConflictIds(
+              [...this.availability.values()],
+              record
+            )
+          });
+          this.availability.set(record.id, record);
+          return record;
+        })
+    );
   }
 
   async listCheckIns(

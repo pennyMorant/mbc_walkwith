@@ -106,6 +106,15 @@ export const courseUpsertRequestSchema = z.object({
   capacity: z.number().int().positive().nullable().optional()
 });
 
+/**
+ * A new course. `clientRequestId` names the form submission: the same id
+ * again with the same course returns the one it created, and with another
+ * course is refused (`idempotency_conflict`).
+ */
+export const courseCreateRequestSchema = courseUpsertRequestSchema.extend({
+  clientRequestId: z.string().uuid()
+});
+
 export const courseUpdateRequestSchema = courseUpsertRequestSchema.partial();
 
 export const courseListQuerySchema = z.object({
@@ -123,6 +132,12 @@ export const courseLessonUpsertRequestSchema = z.object({
   status: courseLessonStatusSchema.default("scheduled"),
   position: positionValueSchema
 });
+
+/** A new lesson; `clientRequestId` names its submission within the course. */
+export const courseLessonCreateRequestSchema =
+  courseLessonUpsertRequestSchema.extend({
+    clientRequestId: z.string().uuid()
+  });
 
 export const courseLessonUpdateRequestSchema =
   courseLessonUpsertRequestSchema.partial();
@@ -200,11 +215,15 @@ export type CourseEnrollmentStatus = z.infer<
 >;
 export type Course = z.infer<typeof courseSchema>;
 export type CourseUpsertRequest = z.infer<typeof courseUpsertRequestSchema>;
+export type CourseCreateRequest = z.infer<typeof courseCreateRequestSchema>;
 export type CourseUpdateRequest = z.infer<typeof courseUpdateRequestSchema>;
 export type CourseListQuery = z.infer<typeof courseListQuerySchema>;
 export type CourseLesson = z.infer<typeof courseLessonSchema>;
 export type CourseLessonUpsertRequest = z.infer<
   typeof courseLessonUpsertRequestSchema
+>;
+export type CourseLessonCreateRequest = z.infer<
+  typeof courseLessonCreateRequestSchema
 >;
 export type CourseLessonUpdateRequest = z.infer<
   typeof courseLessonUpdateRequestSchema
