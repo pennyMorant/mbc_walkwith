@@ -39,15 +39,20 @@ export class InMemoryPushRepository implements PushRepository {
     input: UpsertGuestPushDeviceInput & { userId: string | null }
   ): Promise<MemberPushDevice> {
     const now = new Date().toISOString();
+    const byToken = [...this.devices.values()].find(
+      (device) => device.pushToken === input.pushToken
+    );
     const existing =
       [...this.devices.values()].find(
         (device) =>
           device.userId === input.userId &&
           device.installationId === input.installationId
-      ) ??
-      [...this.devices.values()].find(
-        (device) => device.pushToken === input.pushToken
-      );
+      ) ?? byToken;
+    // The user's own earlier row takes the token over from the row it was
+    // registered on since.
+    if (byToken && byToken !== existing) {
+      this.devices.delete(byToken.id);
+    }
 
     const next: DeviceRecord = existing
       ? {

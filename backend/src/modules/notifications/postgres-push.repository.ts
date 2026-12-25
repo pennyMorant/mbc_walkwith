@@ -2,7 +2,7 @@ import type {
   MemberNotificationSettings,
   MemberPushDevice
 } from "@mbc/api-contracts";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { memberProfiles, users } from "../../shared/db/schema/members.js";
@@ -47,13 +47,20 @@ export class PostgresPushRepository implements PushRepository {
     }
   }
 
-  private async persistDevice(
+  /**
+   * One row for the push token and for the user's installation. A device
+   * that got a new token while signed out has two: the user's own earlier
+   * one and the one its token was registered on since. The user's own is
+   * kept and the other removed. Both are locked first, in id order, so two
+   * registrations of a device do not wait for each other; a sign-out or a
+   * token cleanup locks one row only.
+   */
+  private persistDevice(
     input: UpsertGuestPushDeviceInput & { userId: string | null }
   ): Promise<MemberPushDevice> {
-    const now = new Date();
-    const byToken = await this.db
-      .update(memberDeviceTokens)
-      .set({
+    return this.db.transaction(async (transaction) => {
+      const now = new Date();
+      const values = {
         userId: input.userId,
         installationId: input.installationId,
         platform: input.platform,
@@ -65,58 +72,50 @@ export class PostgresPushRepository implements PushRepository {
         lastSeenAt: now,
         updatedAt: now,
         revokedAt: null
-      })
-      .where(eq(memberDeviceTokens.pushToken, input.pushToken))
-      .returning();
-    if (byToken[0]) {
-      return pushDeviceFromRow(byToken[0]);
-    }
-
-    const installationFilters = [
-      eq(memberDeviceTokens.installationId, input.installationId),
-      input.userId === null
-        ? isNull(memberDeviceTokens.userId)
-        : eq(memberDeviceTokens.userId, input.userId)
-    ];
-    const byInstallation = await this.db
-      .update(memberDeviceTokens)
-      .set({
-        userId: input.userId,
-        platform: input.platform,
-        provider: input.provider,
-        pushToken: input.pushToken,
-        permissionStatus: input.permissionStatus,
-        locale: input.locale,
-        appVersion: input.appVersion,
-        lastSeenAt: now,
-        updatedAt: now,
-        revokedAt: null
-      })
-      .where(and(...installationFilters))
-      .returning();
-    if (byInstallation[0]) {
-      return pushDeviceFromRow(byInstallation[0]);
-    }
-
-    const [created] = await this.db
-      .insert(memberDeviceTokens)
-      .values({
-        userId: input.userId,
-        installationId: input.installationId,
-        platform: input.platform,
-        provider: input.provider,
-        pushToken: input.pushToken,
-        permissionStatus: input.permissionStatus,
-        locale: input.locale,
-        appVersion: input.appVersion,
-        lastSeenAt: now,
-        updatedAt: now
-      })
-      .returning();
-    if (!created) {
-      throw new Error("Failed to register member push device.");
-    }
-    return pushDeviceFromRow(created);
+      };
+      const rows = await transaction
+        .select()
+        .from(memberDeviceTokens)
+        .where(
+          or(
+            eq(memberDeviceTokens.pushToken, input.pushToken),
+            and(
+              eq(memberDeviceTokens.installationId, input.installationId),
+              input.userId === null
+                ? isNull(memberDeviceTokens.userId)
+                : eq(memberDeviceTokens.userId, input.userId)
+            )
+          )
+        )
+        .orderBy(memberDeviceTokens.id)
+        .for("update");
+      const kept =
+        rows.find(
+          (row) =>
+            row.userId === input.userId &&
+            row.installationId === input.installationId
+        ) ?? rows[0];
+      const replaced = rows.filter((row) => row !== kept).map((row) => row.id);
+      if (replaced.length > 0) {
+        await transaction
+          .delete(memberDeviceTokens)
+          .where(inArray(memberDeviceTokens.id, replaced));
+      }
+      const [device] = kept
+        ? await transaction
+            .update(memberDeviceTokens)
+            .set(values)
+            .where(eq(memberDeviceTokens.id, kept.id))
+            .returning()
+        : await transaction
+            .insert(memberDeviceTokens)
+            .values(values)
+            .returning();
+      if (!device) {
+        throw new Error("Failed to register member push device.");
+      }
+      return pushDeviceFromRow(device);
+    });
   }
 
   async revokeMemberDevice(
