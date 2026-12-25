@@ -9,6 +9,7 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/member_session_storage.dart';
 import 'package:mbc_walkwith/core/identity/pending_sign_out.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
@@ -286,6 +287,52 @@ void main() {
         'clearing a rejected member session',
       ]);
     });
+
+    test('nor read when the token is rejected makes the next start a '
+        'guest', () async {
+      final backend = _FakeMemberBackend()..validTokens.add('token-a');
+      final store = _MemorySessionStore()
+        ..accessToken = 'token-a'
+        ..memberProfileJson = jsonEncode(_memberJson);
+      final container = _container(backend, store);
+      await container.read(memberSessionProvider.future);
+      await _settle();
+      store.readFails = true;
+
+      await container
+          .read(memberSessionProvider.notifier)
+          .expireRejectedSession('token-a');
+      expect(container.read(memberSessionProvider).value, isNull);
+
+      store.readFails = false;
+      final nextStart = _container(backend, store);
+      expect(await nextStart.read(memberSessionProvider.future), isNull);
+      expect(store.accessToken, isNull);
+    });
+
+    test('nor read when an older token is rejected keeps the newer '
+        'sign-in', () async {
+      final backend = _FakeMemberBackend();
+      final store = _MemorySessionStore();
+      final container = _container(backend, store);
+      await container.read(memberSessionProvider.future);
+      await container
+          .read(memberSessionProvider.notifier)
+          .login(email: 'member@example.com', password: 'secret');
+      store.readFails = true;
+
+      await expectLater(
+        container.read(memberSessionStorageProvider).clearIfStored('token-old'),
+        throwsStateError,
+      );
+
+      store.readFails = false;
+      final nextStart = _container(backend, store);
+      expect(
+        (await nextStart.read(memberSessionProvider.future))?.accessToken,
+        'token-a',
+      );
+    });
   });
 
   test('password reset signs this device out', () async {
@@ -463,11 +510,19 @@ class _MemorySessionStore implements SessionStore {
   /// Makes clearing fail, as secure storage can while the device is locked.
   bool clearFails = false;
 
+  /// Makes reading the token fail, as for a locked keychain.
+  bool readFails = false;
+
   /// Runs once a profile is written.
   void Function()? onWriteProfile;
 
   @override
-  Future<String?> readAccessToken() async => accessToken;
+  Future<String?> readAccessToken() async {
+    if (readFails) {
+      throw StateError('secure storage is locked');
+    }
+    return accessToken;
+  }
 
   @override
   Future<void> writeAccessToken(String accessToken) async {

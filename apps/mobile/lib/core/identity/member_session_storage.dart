@@ -37,6 +37,10 @@ class MemberSessionStorage {
 
   Future<void> _last = Future<void>.value();
 
+  /// The last token stored since the App started; null while the stored
+  /// session is the one an earlier start left.
+  String? _savedToken;
+
   /// Whether a sign-out this device could not finish is pending.
   bool get isSignOutPending => _pendingSignOut?.isPending ?? false;
 
@@ -75,9 +79,21 @@ class MemberSessionStorage {
   Future<void> clear() => _inTurn(_clear);
 
   /// Clears the stored session while it still holds [accessToken], as
-  /// [clear] does.
+  /// [clear] does: also when secure storage cannot be read, the sign-out is
+  /// remembered and the error rethrown. Not when this App start stored
+  /// another session, though: a newer sign-in is never signed out by an older
+  /// token's rejection.
   Future<void> clearIfStored(String accessToken) => _inTurn(() async {
-    if (await _store.readAccessToken() == accessToken) {
+    final String? stored;
+    try {
+      stored = await _store.readAccessToken();
+    } catch (_) {
+      if (_savedToken == null || _savedToken == accessToken) {
+        await _pendingSignOut?.remember();
+      }
+      rethrow;
+    }
+    if (stored == accessToken) {
       await _clear();
     }
   });
@@ -121,6 +137,7 @@ class MemberSessionStorage {
 
   Future<void> _write(MemberSession session) async {
     await _store.writeAccessToken(session.accessToken);
+    _savedToken = session.accessToken;
     await _store.writeMemberProfileJson(jsonEncode(session.member.toJson()));
   }
 
