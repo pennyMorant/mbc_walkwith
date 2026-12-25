@@ -449,6 +449,18 @@ sorts by holds whole milliseconds (`docs/api_standards.md` §11): either
 (`sermons.sermon_date`, `reading_plan_assignments.ended_at` and
 `updated_at`).
 
+The people lists sort by `timestamptz(3)` columns: `prayer_requests.created_at`;
+`updated_at` of `users`, `newcomer_profiles`, `care_requests`,
+`ministry_groups`, `group_memberships`, `group_applications`,
+`group_material_assignments`, `courses`, `course_enrollments`,
+`serving_check_ins`, `discipleship_journeys` and `discipleship_assignments`;
+`group_attendance_records.meeting_date`; and `starts_at` of
+`serving_assignments` and `serving_availability_records`. The ones that grow
+have an index on that time and `id`, after the column every read filters by.
+It is a plain ascending index: Postgres reads it backwards for a newest-first
+list, while one declared `DESC NULLS LAST` (Drizzle's `.desc()`) does not
+match `ORDER BY ... DESC`.
+
 ## 9. Stage Two Schema Rules
 
 - Analytics snapshots are derived and must be rebuildable. Sermon discovery

@@ -25,7 +25,8 @@ export const discipleshipJourneys = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -137,12 +138,21 @@ export const discipleshipAssignments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    userIdx: index("idx_discipleship_assignments_user").on(table.userId),
+    updatedIdx: index("idx_discipleship_assignments_updated").on(
+      table.updatedAt,
+      table.id
+    ),
+    userUpdatedIdx: index("idx_discipleship_assignments_user_updated").on(
+      table.userId,
+      table.updatedAt,
+      table.id
+    ),
     journeyIdx: index("idx_discipleship_assignments_journey").on(
       table.journeyId
     ),

@@ -67,7 +67,11 @@ export const servingAssignments = pgTable(
     memberDisplayName: text("member_display_name").notNull().default(""),
     memberEmail: text("member_email").notNull().default(""),
     title: text("title").notNull(),
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    // Whole milliseconds: the list cursor names a row by this time.
+    startsAt: timestamp("starts_at", {
+      withTimezone: true,
+      precision: 3
+    }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     location: text("location").notNull().default(""),
     status: text("status", {
@@ -92,9 +96,14 @@ export const servingAssignments = pgTable(
       .defaultNow()
   },
   (table) => ({
+    startsIdx: index("idx_serving_assignments_starts").on(
+      table.startsAt,
+      table.id
+    ),
     userIdx: index("idx_serving_assignments_user").on(
       table.userId,
-      table.startsAt
+      table.startsAt,
+      table.id
     ),
     statusIdx: index("idx_serving_assignments_status").on(table.status),
     teamIdx: index("idx_serving_assignments_team").on(table.teamId)
@@ -106,7 +115,11 @@ export const servingAvailabilityRecords = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: text("user_id").notNull(),
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    // Whole milliseconds: the list cursor names a row by this time.
+    startsAt: timestamp("starts_at", {
+      withTimezone: true,
+      precision: 3
+    }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     status: text("status", {
       enum: ["available", "unavailable", "preferred"]
@@ -120,9 +133,14 @@ export const servingAvailabilityRecords = pgTable(
       .defaultNow()
   },
   (table) => ({
+    startsIdx: index("idx_serving_availability_starts").on(
+      table.startsAt,
+      table.id
+    ),
     userTimeIdx: index("idx_serving_availability_user_time").on(
       table.userId,
-      table.startsAt
+      table.startsAt,
+      table.id
     ),
     statusIdx: index("idx_serving_availability_status").on(table.status)
   })
@@ -146,15 +164,24 @@ export const servingCheckIns = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
+    updatedIdx: index("idx_serving_check_ins_updated").on(
+      table.updatedAt,
+      table.id
+    ),
     assignmentIdx: uniqueIndex("uq_serving_check_ins_assignment").on(
       table.assignmentId
     ),
-    userIdx: index("idx_serving_check_ins_user").on(table.userId),
+    userUpdatedIdx: index("idx_serving_check_ins_user_updated").on(
+      table.userId,
+      table.updatedAt,
+      table.id
+    ),
     statusIdx: index("idx_serving_check_ins_status").on(table.status)
   })
 );

@@ -522,7 +522,9 @@ Rules:
   (time and id), never the first row of the next page. The next page is the
   rows strictly after that row in the list order, for example
   `time < cursor.time OR (time = cursor.time AND id < cursor.id)` for newest
-  first. `nextCursor` is `null` when no row follows.
+  first. A schedule that reads oldest first (serving assignments and
+  availability) sorts by both keys ascending and turns both comparisons
+  around (`"oldest_first"` in the shared helpers). `nextCursor` is `null` when no row follows.
 - A cursor carries times in whole milliseconds. A sort time the database
   writes by default (`now()`) is stored as `timestamptz(3)`, so the stored
   time is the one the cursor carries; times the backend writes from

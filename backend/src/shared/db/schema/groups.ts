@@ -33,7 +33,8 @@ export const ministryGroups = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -62,12 +63,17 @@ export const groupApplications = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    groupIdx: index("idx_group_applications_group").on(table.groupId),
+    groupUpdatedIdx: index("idx_group_applications_group_updated").on(
+      table.groupId,
+      table.updatedAt,
+      table.id
+    ),
     userIdx: index("idx_group_applications_user").on(table.userId),
     statusIdx: index("idx_group_applications_status").on(table.status),
     uniqueActiveUserIdx: uniqueIndex("uq_group_applications_active_user").on(
@@ -90,7 +96,8 @@ export const groupMemberships = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -122,7 +129,8 @@ export const groupMaterialAssignments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -143,7 +151,11 @@ export const groupAttendanceRecords = pgTable(
     groupId: uuid("group_id")
       .notNull()
       .references(() => ministryGroups.id, { onDelete: "cascade" }),
-    meetingDate: timestamp("meeting_date", { withTimezone: true }).notNull(),
+    // Whole milliseconds: the list cursor names a row by this time.
+    meetingDate: timestamp("meeting_date", {
+      withTimezone: true,
+      precision: 3
+    }).notNull(),
     memberUserId: text("member_user_id").notNull(),
     memberDisplayName: text("member_display_name").notNull().default(""),
     status: text("status", { enum: ["present", "absent", "excused"] })
@@ -160,7 +172,8 @@ export const groupAttendanceRecords = pgTable(
   (table) => ({
     groupMeetingIdx: index("idx_group_attendance_records_group_meeting").on(
       table.groupId,
-      table.meetingDate
+      table.meetingDate,
+      table.id
     ),
     uniqueMemberMeetingIdx: uniqueIndex(
       "uq_group_attendance_records_member_meeting"

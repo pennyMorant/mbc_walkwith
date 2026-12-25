@@ -60,11 +60,16 @@ export const newcomerProfiles = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
+    updatedIdx: index("idx_newcomer_profiles_updated").on(
+      table.updatedAt,
+      table.id
+    ),
     statusIdx: index("idx_newcomer_profiles_status").on(table.status),
     // Guests have no account to scope a submission id by: it is unique.
     clientRequestIdx: uniqueIndex("uq_newcomer_profiles_client_request").on(

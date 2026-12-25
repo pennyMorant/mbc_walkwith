@@ -5,9 +5,8 @@
  * answers to concurrent profile saves by this time (`MemberProfileSaveOrder`),
  * so two updates of one member never answer with the same time.
  *
- * Times are whole milliseconds, as the API serialises them: Postgres keeps
- * microseconds, and two times apart by less than a millisecond would
- * serialise equal. The caller holds the member's row lock, so [previous] is
+ * Times are whole milliseconds, as the API serialises them and as Postgres
+ * stores this one. The caller holds the member's row lock, so [previous] is
  * the time the last committed update wrote.
  */
 export function nextMemberUpdatedAt(previous: Date, now = new Date()): Date {

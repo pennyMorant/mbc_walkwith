@@ -46,12 +46,21 @@ export const careRequests = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    userIdx: index("idx_care_requests_user").on(table.userId),
+    updatedIdx: index("idx_care_requests_updated").on(
+      table.updatedAt,
+      table.id
+    ),
+    userUpdatedIdx: index("idx_care_requests_user_updated").on(
+      table.userId,
+      table.updatedAt,
+      table.id
+    ),
     // One request per submission id for each member.
     clientRequestIdx: uniqueIndex("uq_care_requests_client_request").on(
       table.userId,

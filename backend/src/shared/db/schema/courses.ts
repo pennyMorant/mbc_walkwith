@@ -32,7 +32,8 @@ export const courses = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -94,12 +95,17 @@ export const courseEnrollments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    courseIdx: index("idx_course_enrollments_course").on(table.courseId),
+    courseUpdatedIdx: index("idx_course_enrollments_course_updated").on(
+      table.courseId,
+      table.updatedAt,
+      table.id
+    ),
     userIdx: index("idx_course_enrollments_user").on(table.userId),
     statusIdx: index("idx_course_enrollments_status").on(table.status),
     uniqueActiveUserIdx: uniqueIndex("uq_course_enrollments_active_user").on(

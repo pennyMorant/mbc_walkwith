@@ -36,11 +36,16 @@ export const users = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
+    updatedIdx: index("idx_users_updated").on(
+      table.updatedAt,
+      table.id
+    ),
     emailIdx: index("idx_users_email").on(table.email),
     statusIdx: index("idx_users_status").on(table.status),
     clientRequestIdx: uniqueIndex("uq_users_client_request").on(

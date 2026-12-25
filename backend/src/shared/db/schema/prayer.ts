@@ -39,7 +39,8 @@ export const prayerRequests = pgTable(
     // this row, and the same id with other details is refused.
     clientRequestId: uuid("client_request_id").notNull(),
     clientRequestHash: text("client_request_hash").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
+    // Whole milliseconds: the list cursor names a row by this time.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -47,13 +48,24 @@ export const prayerRequests = pgTable(
       .defaultNow()
   },
   (table) => ({
-    authorIdx: index("idx_prayer_requests_author").on(table.authorUserId),
-    statusIdx: index("idx_prayer_requests_status").on(table.status),
+    authorCreatedIdx: index("idx_prayer_requests_author_created").on(
+      table.authorUserId,
+      table.createdAt,
+      table.id
+    ),
+    statusCreatedIdx: index("idx_prayer_requests_status_created").on(
+      table.status,
+      table.createdAt,
+      table.id
+    ),
     visibilityIdx: index("idx_prayer_requests_visibility").on(
       table.visibility
     ),
     groupIdx: index("idx_prayer_requests_group").on(table.groupId),
-    createdAtIdx: index("idx_prayer_requests_created_at").on(table.createdAt),
+    createdIdx: index("idx_prayer_requests_created").on(
+      table.createdAt,
+      table.id
+    ),
     // One request per submission id for each member, and one among guests,
     // who have no account to scope it by (a null author is one scope).
     clientRequestUnique: unique("uq_prayer_requests_client_request")
