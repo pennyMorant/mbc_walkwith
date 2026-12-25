@@ -11,6 +11,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
+import { useAdminCreateDeepLink } from "@/core/navigation/use_admin_create_deep_link";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
@@ -148,6 +149,7 @@ const deepLink = useAdminResourceDeepLink(getMember, (member) =>
     applyMember(member);
   })
 );
+useAdminCreateDeepLink(newMember, () => canManage.value);
 
 async function openMember(member: MemberListItem) {
   detailMemberId.value = member.id;

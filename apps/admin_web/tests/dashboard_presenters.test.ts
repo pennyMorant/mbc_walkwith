@@ -147,6 +147,7 @@ describe("dashboard layout", () => {
     // The New actions land on their page's create drawer.
     expect(page).toContain('adminCreatePath("/sermons")');
     expect(page).toContain("adminCreatePath('/life-posts')");
+    expect(page).toContain('adminCreatePath("/members")');
   });
 
   test("the recent list keeps its own height beside the right column", async () => {

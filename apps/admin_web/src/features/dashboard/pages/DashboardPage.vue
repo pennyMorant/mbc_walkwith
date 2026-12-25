@@ -34,7 +34,7 @@ const dashboardQuery = useQuery({ queryKey: ["admin-dashboard"], queryFn: getAdm
 // create drawer.
 const quickActionDefinitions: Array<DashboardQuickAction & { permission: AdminPermission }> = [
   { titleKey: "dashboard.action.sermon", icon: "mdi-microphone-outline", path: adminCreatePath("/sermons"), permission: "sermons:create" },
-  { titleKey: "dashboard.action.member", icon: "mdi-account-plus-outline", path: "/members", permission: "users:manage" }
+  { titleKey: "dashboard.action.member", icon: "mdi-account-plus-outline", path: adminCreatePath("/members"), permission: "users:manage" }
 ];
 const quickActions = computed(() => quickActionDefinitions.filter((action) => authStore.can(action.permission)));
 const initialErrorMessage = computed(() =>

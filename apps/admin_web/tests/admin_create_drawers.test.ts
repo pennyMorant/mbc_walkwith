@@ -1,3 +1,5 @@
+import { usePageHarness } from "./support/page_harness";
+
 import { describe, expect, test } from "bun:test";
 import { createSSRApp, defineComponent, h, nextTick, reactive } from "vue";
 import { routeLocationKey, routerKey } from "vue-router";
@@ -43,6 +45,8 @@ async function visit(query: Record<string, string>, canCreate: boolean) {
   return { opened, query: route.query, replaced: replaced.length };
 }
 
+const pages = usePageHarness();
+
 describe("create drawers", () => {
   test("a sermon is created in a drawer opened by the page's one primary action", async () => {
     const [page, drawer] = await Promise.all([
@@ -80,5 +84,14 @@ describe("create drawers", () => {
     const plain = await visit({}, true);
     expect(plain.opened).toEqual([]);
     expect(plain.replaced).toBe(0);
+  });
+
+  test("the dashboard's New member opens the member form", async () => {
+    const { default: page } = await import("../src/features/members/pages/MembersPage.vue");
+    const { child, router } = await pages.renderPage(page, adminCreatePath("/page"));
+    const guard = child("AdminUnsavedChangesDialog").props.guard;
+    expect(guard.drawer.value).toBe(true);
+    expect(guard.isDirty.value).toBe(false);
+    expect(router.currentRoute.value.query).toEqual({});
   });
 });
