@@ -6,6 +6,7 @@ export '../../../shared/domain/request_text_limit.dart';
 /// `bibleVerseNoteUpdateRequestSchema` (`packages/api_contracts`).
 const bibleVerseNoteContentLimit = RequestTextLimit(2000);
 
-/// `externalDisplayName` in `bibleVerseNoteCreateRequestSchema`: the name a
-/// guest publishes a church note under.
+/// `externalDisplayName` in `bibleVerseNoteCreateRequestSchema` and
+/// `bibleVerseNoteUpdateRequestSchema`: the name a guest publishes a church
+/// note under.
 const bibleVerseNoteDisplayNameLimit = RequestTextLimit(80);

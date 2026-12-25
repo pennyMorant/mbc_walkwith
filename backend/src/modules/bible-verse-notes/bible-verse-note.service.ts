@@ -39,7 +39,9 @@ export class BibleVerseNoteService {
    * A new note. Its clientRequestId makes it idempotent for its author: the
    * same submission again (a retry after a lost answer) writes nothing and
    * gets the answer the first one got; the same id with another note is
-   * refused with idempotency_conflict.
+   * refused with idempotency_conflict. When the author has deleted the note
+   * the submission made, its retry gets bible_verse_note_not_found: nothing
+   * is published, and the first answer would say it is.
    */
   async create(input: BibleVerseNoteCreateRequest, author: BibleVerseNoteAuthor) {
     validateVerseReference(input);
@@ -50,17 +52,33 @@ export class BibleVerseNoteService {
       record.clientRequest,
       bibleVerseNoteSubmissionConflict
     );
-    return result.status === "created"
-      ? note
-      : bibleVerseNoteAsSubmitted(note, record);
+    if (result.status === "created") {
+      return note;
+    }
+    const stored = await this.repository.getAdminById(note.id);
+    if (stored?.status === "deleted") {
+      throw bibleVerseNoteNotFound(note.id);
+    }
+    return bibleVerseNoteAsSubmitted(note, record);
   }
 
+  /** Changes the author's published note; a guest may rename it as well. */
   async update(
     id: string,
     input: BibleVerseNoteUpdateRequest,
     author: BibleVerseNoteAuthor
   ) {
-    const result = await this.repository.updateOwned(id, input, author);
+    const result = await this.repository.updateOwned(
+      id,
+      {
+        content: input.content.trim(),
+        externalDisplayName:
+          author.type === "external"
+            ? input.externalDisplayName?.trim() || null
+            : null
+      },
+      author
+    );
     if (result === "not_found") {
       throw bibleVerseNoteNotFound(id);
     }

@@ -1588,6 +1588,12 @@ abstract class AppLocalizations {
   /// **'你的心得已用先前的内容发布。再次提交，即可用现在的内容替换。'**
   String get verseNotesAlreadyPublishedError;
 
+  /// No description provided for @verseNotesNotPublishedError.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在的内容没有发布。再次提交即可发布。'**
+  String get verseNotesNotPublishedError;
+
   /// No description provided for @studyChapterLabel.
   ///
   /// In zh, this message translates to:

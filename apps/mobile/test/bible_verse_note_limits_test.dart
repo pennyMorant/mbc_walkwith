@@ -15,8 +15,7 @@ import 'package:mbc_walkwith/theme/app_theme.dart';
 // zod counts UTF-16 code units: each 🙏 is two, so these texts fit the
 // fields' character counters and the backend would still refuse them.
 void main() {
-  test('a church note or a new note\'s name too long to send sends '
-      'nothing', () async {
+  test('a church note or its name too long to send sends nothing', () async {
     final repository = _RecordingBibleNotesRepository();
     final container = ProviderContainer.test(
       overrides: [
@@ -49,11 +48,14 @@ void main() {
     await expectLater(save('🙏' * 1001), tooLong(2000));
     await expectLater(save('🙏' * 1001, noteId: 'note-1'), tooLong(2000));
     await expectLater(save('A reflection', name: '🙏' * 41), tooLong(80));
+    await expectLater(
+      save('A reflection', noteId: 'note-1', name: '🙏' * 41),
+      tooLong(80),
+    );
     expect(repository.sent, isEmpty);
 
     await save('🙏' * 1000, name: '🙏' * 40);
-    // An update sends the note only, never the name.
-    await save('🙏' * 1000, noteId: 'note-1', name: '🙏' * 41);
+    await save('🙏' * 1000, noteId: 'note-1', name: '🙏' * 40);
     expect(repository.sent, ['create', 'update']);
   });
 
@@ -139,6 +141,7 @@ class _RecordingBibleNotesRepository implements BibleNotesRepository {
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   }) async {
     sent.add('update');
     return _note(noteId, content);

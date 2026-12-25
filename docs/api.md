@@ -980,10 +980,26 @@ Create payload:
 `clientRequestId` (required, UUID) names the form submission, unique per
 author: the member, or the guest's installation id. The same author sending
 the same id and note again (a retry after a lost answer) gets the first
-answer, the text it sent with the id and creation time of the note it made,
-and publishes nothing more. The same id with another note returns
-`409 idempotency_conflict` (`nextAction: refresh`), names no note, and changes
-nothing; the author finds the published note in the verse's list and edits it.
+answer, the text and guest name it sent with the id and creation time of the
+note it made, and publishes nothing more. When the author has deleted that
+note since, the retry returns `404 bible_verse_note_not_found` instead. The
+same id with another note returns `409 idempotency_conflict`
+(`nextAction: refresh`), names no note, and changes nothing; if the note is
+still published, the author finds it in the verse's list and edits it.
+
+Update payload:
+
+```json
+{
+  "content": "This verse still reminds me to trust God.",
+  "externalDisplayName": "New Guest Name"
+}
+```
+
+`externalDisplayName` (optional) is a guest's new name for the note; left out
+or blank, the note keeps its name. It is ignored for a member, whose name the
+backend holds. Only a `published` note can be updated; any other returns
+`404 bible_verse_note_not_found`.
 
 Public list response returns only `published` notes and marks `isMine` when the
 request identity owns a note. It is a page (3.8), newest first.

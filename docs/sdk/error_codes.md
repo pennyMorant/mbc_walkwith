@@ -92,13 +92,16 @@ the guest response, and a write without a token still runs as a guest. See
   `state_conflict`, `nextAction: refresh`, no evidence naming the earlier
   record). `ApiError.isSubmissionConflict` names it. The action reads again
   what `nextAction` asks (`asksToRefresh`: the prayer action the public and
-  member prayer feeds, the care action the member's care requests; the
-  verse note action the verse's notes; newcomer forms and discussion responses
-  have no list in the App) and rethrows; the form shows
+  member prayer feeds, the care action the member's care requests; newcomer
+  forms and discussion responses have no list in the App) and rethrows; the form shows
   `submissionAlreadySentError`, passed as `submissionConflict` to
-  `actionErrorMessage`, and does not report it. The verse note editor instead
-  says the note was already published (`verseNotesAlreadyPublishedError`): its
-  next send updates that note.
+  `actionErrorMessage`, and does not report it. The verse note action instead
+  waits for the verse's notes and tells the editor what they hold: a note
+  already published, which the next send updates
+  (`verseNotesAlreadyPublishedError`), or none, and the next send publishes a
+  new one (`verseNotesNotPublishedError`). It does the same for
+  `bible_verse_note_not_found`: the note to update, or the one a retried
+  submission made, is no longer there.
 
 Clients should use `category` and `nextAction` for generic recovery behavior,
 and use these stable codes only when a feature needs more specific copy or

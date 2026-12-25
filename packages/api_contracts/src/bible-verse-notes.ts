@@ -65,8 +65,14 @@ export const bibleVerseNoteCreateRequestSchema = z.object({
   externalDisplayName: z.string().trim().max(80).optional()
 });
 
+/**
+ * An author's edit of their published note. `externalDisplayName` is a
+ * guest's new name; without it, or blank, the note keeps its name. A
+ * member's is ignored: the backend holds it.
+ */
 export const bibleVerseNoteUpdateRequestSchema = z.object({
-  content: z.string().trim().min(1).max(2000)
+  content: z.string().trim().min(1).max(2000),
+  externalDisplayName: z.string().trim().max(80).optional()
 });
 
 export const adminBibleVerseNoteHideRequestSchema = z.object({

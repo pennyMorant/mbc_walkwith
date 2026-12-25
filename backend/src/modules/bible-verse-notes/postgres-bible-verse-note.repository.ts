@@ -2,8 +2,7 @@ import type {
   AdminBibleVerseNote,
   AdminBibleVerseNoteListQuery,
   BibleVerseNote,
-  BibleVerseNoteListQuery,
-  BibleVerseNoteUpdateRequest
+  BibleVerseNoteListQuery
 } from "@mbc/api-contracts";
 import { and, desc, eq, ne, or } from "drizzle-orm";
 
@@ -23,7 +22,8 @@ import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   BibleVerseNoteAuthor,
   BibleVerseNoteCreateRecord,
-  BibleVerseNoteRepository
+  BibleVerseNoteRepository,
+  BibleVerseNoteUpdateRecord
 } from "./bible-verse-note.repository.js";
 
 export class PostgresBibleVerseNoteRepository
@@ -158,13 +158,19 @@ export class PostgresBibleVerseNoteRepository
 
   async updateOwned(
     id: string,
-    input: BibleVerseNoteUpdateRequest,
+    input: BibleVerseNoteUpdateRecord,
     author: BibleVerseNoteAuthor
   ): Promise<BibleVerseNote | "not_found" | "permission_denied"> {
     const [row] = await this.db
       .update(bibleVerseNotes)
       .set({
-        content: input.content.trim(),
+        content: input.content,
+        ...(input.externalDisplayName
+          ? {
+              authorDisplayName: input.externalDisplayName,
+              externalDisplayName: input.externalDisplayName
+            }
+          : {}),
         updatedAt: new Date()
       })
       .where(

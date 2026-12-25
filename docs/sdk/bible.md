@@ -191,13 +191,16 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
 - Authors may edit only notes that are still `published`; editing must not
   restore a note hidden by admin moderation.
 - `BibleNoteActions.save` refuses a note longer than the contract's 2000, or
-  a new note's guest name longer than 80 (trimmed, UTF-16), before sending
+  a guest name longer than 80 (trimmed, UTF-16), before sending
   (`bible_verse_note_limits.dart`, [Errors](errors.md#app-form-text-limits)).
 - `BibleNoteActions.save` sends the editor's `SubmissionId` as
-  `clientRequestId` with a new note; an update sends none. On a submission
-  conflict it reads the verse's notes again, so the editor takes up the note
-  already published, keeps the typed text and updates that note on the next
-  send ([Errors](error_codes.md#form-submission-ids)).
+  `clientRequestId` with a new note; an update sends none. Both send the
+  guest name when one is typed. On a submission conflict, or when the note is
+  no longer there (`404`), it reads the verse's notes again, moves the id on
+  and throws `VerseNoteOutOfDate` with the reader's published note, or null.
+  The editor keeps the typed text; its next send updates that note, or
+  publishes a new one. While the notes cannot be read, the id stays
+  ([Errors](error_codes.md#form-submission-ids)).
 - Hidden notes can only be restored through admin moderation routes.
 - Private local notes, highlights, and bookmarks remain in `StudyNotes`/`StudyBookmarks` unless a future sync feature explicitly changes the source of truth.
 

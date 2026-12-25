@@ -148,11 +148,27 @@ describe.skipIf(!testDatabaseUrl)("verse note submission ids in Postgres", () =>
           .from(bibleVerseNotes)
           .where(eq(bibleVerseNotes.externalUserId, author.externalUserId));
       expect(await rows()).toHaveLength(1);
-      await notes.update(first!.id, { content: "Edited since." }, author);
+      await notes.update(
+        first!.id,
+        { content: "Edited since.", externalDisplayName: "New Name" },
+        author
+      );
+      expect(await rows()).toMatchObject([
+        { authorDisplayName: "New Name", externalDisplayName: "New Name" }
+      ]);
+      await notes.update(first!.id, { content: "Edited again." }, author);
+      expect(await rows()).toMatchObject([
+        { content: "Edited again.", authorDisplayName: "New Name" }
+      ]);
       expect(await notes.create(input, author)).toEqual(first);
       await expect(
         notes.create({ ...input, content: "Other." }, author)
       ).rejects.toMatchObject(idempotencyConflict({}));
+      await notes.delete(first!.id, author);
+      await expect(notes.create(input, author)).rejects.toMatchObject({
+        code: "bible_verse_note_not_found"
+      });
+      expect(await rows()).toHaveLength(1);
 
       // The table itself refuses a second row of one author's submission.
       const row = {

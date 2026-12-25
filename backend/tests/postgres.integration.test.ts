@@ -157,7 +157,10 @@ describeIfDatabase("Postgres integration", () => {
 
       const result = await repository.updateOwned(
         note.id,
-        { content: "This update must not republish the note." },
+        {
+          content: "This update must not republish the note.",
+          externalDisplayName: null
+        },
         author
       );
       expect(result).toBe("not_found");

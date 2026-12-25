@@ -80,6 +80,61 @@ describe("verse note submission ids", () => {
     await close();
   });
 
+  it("tells a retry when the author has since deleted the note", async () => {
+    const { app, close, send, created, listed } = await harness();
+    const id = randomUUID();
+    const first = await created(id, guest("deleted"));
+    const deleted = await app.inject({
+      method: "DELETE",
+      url: `${url}/${first.id}`,
+      headers: guest("deleted")
+    });
+    expect(deleted.statusCode).toBe(200);
+    const retry = await send(id, guest("deleted"));
+    expect(retry.statusCode).toBe(404);
+    expect(retry.json().error.code).toBe("bible_verse_note_not_found");
+    expect((await send(id, guest("deleted"), "Another.")).statusCode).toBe(409);
+    expect(await listed()).toEqual([]);
+    const next = await created(randomUUID(), guest("deleted"));
+    expect((await listed()).map((note) => note.id)).toEqual([next.id]);
+    await close();
+  });
+
+  it("lets a guest rename a note, and answers a retry with the first name", async () => {
+    const { app, close, created, listed } = await harness();
+    const rename = (
+      noteId: string,
+      headers: Record<string, string>,
+      externalDisplayName: string
+    ) =>
+      app.inject({
+        method: "PATCH",
+        url: `${url}/${noteId}`,
+        headers,
+        payload: { content: "Edited.", externalDisplayName }
+      });
+    const id = randomUUID();
+    const first = await created(id, guest("rename"));
+    expect((await rename(first.id, guest("rename"), "New Name")).json().data)
+      .toMatchObject({ content: "Edited.", authorDisplayName: "New Name" });
+    // A blank name keeps the one the note has.
+    await rename(first.id, guest("rename"), "  ");
+    expect(await listed()).toMatchObject([{ authorDisplayName: "New Name" }]);
+    expect((await rename(first.id, guest("rename"), "n".repeat(81))).statusCode)
+      .toBe(400);
+    expect(await created(id, guest("rename"))).toEqual(first);
+
+    const member = await loginMember(app, {
+      email: "note-rename@example.com",
+      displayName: "Note Member"
+    });
+    const headers = { authorization: `Bearer ${member.accessToken}` };
+    const own = await created(randomUUID(), headers);
+    expect((await rename(own.id, headers, "Not Mine")).json().data)
+      .toMatchObject({ content: "Edited.", authorDisplayName: "Note Member" });
+    await close();
+  });
+
   it("refuses the id with another note, naming none, and needs an id", async () => {
     const { close, send, created, listed } = await harness();
     const id = randomUUID();

@@ -11,6 +11,15 @@ final bibleNoteActionsProvider = Provider<BibleNoteActions>(
   (ref) => BibleNoteActions(ref),
 );
 
+/// A note that was not saved because the backend's notes differ from what the
+/// editor held, with the author's note as the verse's list, read again, now
+/// has it: [published] is null when they have none.
+class VerseNoteOutOfDate implements Exception {
+  const VerseNoteOutOfDate(this.published);
+
+  final BibleVerseNote? published;
+}
+
 /// Shared church notes on a verse.
 class BibleNoteActions {
   const BibleNoteActions(this._ref);
@@ -24,15 +33,20 @@ class BibleNoteActions {
       _ref.read(bibleNotesIdentityProvider.future);
 
   /// Creates a note, or updates [noteId] when given, and returns the saved
-  /// note. Throws [RequestTextTooLong] for a note, or a new note's display
-  /// name, longer than the backend accepts, sending nothing.
+  /// note. Throws [RequestTextTooLong] for a note or display name longer than
+  /// the backend accepts, sending nothing.
   ///
   /// [submission] is the editor's, for a new note: a retry of a failed or
   /// unanswered send sends its id again, so the backend publishes the note
-  /// once, and a published note moves it on. When the id was already sent
-  /// with another text ([ApiError.isSubmissionConflict]), the verse's notes
-  /// are read again, so the editor finds the note that was published; the
-  /// error is rethrown for the editor.
+  /// once, and a published note moves it on.
+  ///
+  /// When the id was already sent with another text
+  /// ([ApiError.isSubmissionConflict]), or the note is no longer there, the
+  /// verse's notes are read again and [VerseNoteOutOfDate] says what they
+  /// hold: the note to update, or none, and then the next send publishes a
+  /// new one. Only that answer moves the id on. While the notes cannot be
+  /// read the error itself is thrown and the id stays, so a note that is
+  /// still published is never published twice.
   Future<BibleVerseNote> save({
     required SubmissionId submission,
     required String verseId,
@@ -44,38 +58,39 @@ class BibleNoteActions {
     String? externalDisplayName,
   }) async {
     bibleVerseNoteContentLimit.check(content);
-    // An update sends only the note; the name goes with a new note.
-    if (noteId == null) {
-      bibleVerseNoteDisplayNameLimit.check(externalDisplayName);
-    }
+    bibleVerseNoteDisplayNameLimit.check(externalDisplayName);
     final identity = await _identity();
     final BibleVerseNote saved;
-    if (noteId == null) {
+    try {
+      saved = noteId == null
+          ? await _repository.create(
+              clientRequestId: submission.value,
+              verseId: verseId,
+              bookId: bookId,
+              chapter: chapter,
+              verse: verse,
+              content: content,
+              identity: identity,
+              externalDisplayName: externalDisplayName,
+            )
+          : await _repository.update(
+              noteId: noteId,
+              content: content,
+              identity: identity,
+              externalDisplayName: externalDisplayName,
+            );
+    } on ApiError catch (error) {
+      if (!error.isSubmissionConflict && !error.isNotFound) rethrow;
+      final List<BibleVerseNote> notes;
       try {
-        saved = await _repository.create(
-          clientRequestId: submission.value,
-          verseId: verseId,
-          bookId: bookId,
-          chapter: chapter,
-          verse: verse,
-          content: content,
-          identity: identity,
-          externalDisplayName: externalDisplayName,
-        );
-      } on ApiError catch (error) {
-        if (error.isSubmissionConflict) {
-          _ref.invalidate(bibleVerseNotesProvider(verseId));
-        }
-        rethrow;
+        notes = await _ref.refresh(bibleVerseNotesProvider(verseId).future);
+      } catch (_) {
+        throw error;
       }
       submission.next();
-    } else {
-      saved = await _repository.update(
-        noteId: noteId,
-        content: content,
-        identity: identity,
-      );
+      throw VerseNoteOutOfDate(notes.where((note) => note.isMine).firstOrNull);
     }
+    if (noteId == null) submission.next();
     _ref.invalidate(bibleVerseNotesProvider(verseId));
     return saved;
   }

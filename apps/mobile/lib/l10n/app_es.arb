@@ -401,6 +401,7 @@
   "verseNotesGenericError": "No se pudieron cargar las notas del versículo.",
   "verseNotesActionError": "No se pudo guardar tu reflexión. Inténtalo de nuevo.",
   "verseNotesAlreadyPublishedError": "Tu reflexión ya se publicó con un texto anterior. Envíala otra vez para sustituirlo por este.",
+  "verseNotesNotPublishedError": "Este texto no está publicado. Envíalo otra vez para publicarlo.",
   "studyChapterLabel": "Romanos 8",
   "translationLabel": "RVR",
   "relatedSermonsLabel": "{count, plural, =1{1 sermón relacionado} other{{count} sermones relacionados}}",

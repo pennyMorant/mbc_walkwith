@@ -401,6 +401,7 @@
   "verseNotesGenericError": "经文心得加载失败。",
   "verseNotesActionError": "心得保存失败，请重试。",
   "verseNotesAlreadyPublishedError": "你的心得已用先前的内容发布。再次提交，即可用现在的内容替换。",
+  "verseNotesNotPublishedError": "现在的内容没有发布。再次提交即可发布。",
   "studyChapterLabel": "罗马书 8",
   "translationLabel": "和合本",
   "relatedSermonsLabel": "{count} 篇相关讲道",

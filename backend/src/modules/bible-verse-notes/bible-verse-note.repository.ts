@@ -3,8 +3,7 @@ import type {
   AdminBibleVerseNoteListQuery,
   BibleVerseNote,
   BibleVerseNoteCreateRequest,
-  BibleVerseNoteListQuery,
-  BibleVerseNoteUpdateRequest
+  BibleVerseNoteListQuery
 } from "@mbc/api-contracts";
 
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
@@ -34,6 +33,12 @@ export type BibleVerseNoteCreateRecord = KeyedCreate<
   }
 > & { author: BibleVerseNoteAuthor };
 
+/** An author's edit: the new text, and a guest's new name or null to keep it. */
+export type BibleVerseNoteUpdateRecord = {
+  content: string;
+  externalDisplayName: string | null;
+};
+
 /**
  * hide and restore record the row audit builds from the moderated note in
  * the change's transaction. A note that is not in the status they change
@@ -55,7 +60,7 @@ export interface BibleVerseNoteRepository {
   ): Promise<ClientRequestResult<BibleVerseNote>>;
   updateOwned(
     id: string,
-    input: BibleVerseNoteUpdateRequest,
+    input: BibleVerseNoteUpdateRecord,
     author: BibleVerseNoteAuthor
   ): Promise<BibleVerseNote | "not_found" | "permission_denied">;
   deleteOwned(

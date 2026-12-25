@@ -84,7 +84,7 @@ as an App and contract mismatch (`reportFormSubmitFailure`).
 | Life forms and member profile | see [Life screens](life_screens.md) | their actions |
 | Sermon discussion response | `sermonDiscussionResponseLimit` 5000 | `SermonDiscussionActions.submitResponse` |
 | Church verse note, new and edited | `bibleVerseNoteContentLimit` 2000 | `BibleNoteActions.save` |
-| Guest name on a new church note | `bibleVerseNoteDisplayNameLimit` 80 | `BibleNoteActions.save` (an update sends no name) |
+| Guest name on a church note, new and edited | `bibleVerseNoteDisplayNameLimit` 80 | `BibleNoteActions.save` |
 | AI study and sermon questions | `aiQuestionLimit` 1000 | `validatedAiQuestion` (`core/ai`), in both AI repositories |
 | Email verification and password reset codes | `memberAuthCodeLimit` 12 | `MemberSessionRepository.verifyCode` and `confirmPasswordReset` |
 

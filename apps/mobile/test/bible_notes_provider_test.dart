@@ -129,6 +129,7 @@ class _IdentityAwareBibleNotesRepository implements BibleNotesRepository {
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   }) async => _note(noteId);
 }
 

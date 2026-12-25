@@ -37,7 +37,7 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
   final _submission = SubmissionId();
   String? _editingNoteId;
   bool _noteSeeded = false;
-  // After a conflict the note found keeps the text the reader wants to send.
+  // The next note the list gives keeps the text the reader wants to send.
   bool _keepTypedText = false;
   VerseChurchNotePendingAction? _pendingAction;
   String? _errorMessage;
@@ -64,7 +64,8 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
   }
 
   void _seedMine(BibleVerseNote? note) {
-    if (_noteSeeded || note == null) {
+    // A send in flight decides itself what a refreshed list means for it.
+    if (_noteSeeded || note == null || _pendingAction != null) {
       return;
     }
     _noteSeeded = true;
@@ -113,21 +114,31 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
               .textTooLongError(tooLong.max);
         });
       }
+    } on VerseNoteOutOfDate catch (outOfDate) {
+      // The next send updates the note found, or publishes a new one.
+      final published = outOfDate.published;
+      _editingNoteId = published?.id;
+      _noteSeeded = true;
+      _showActionError(
+        (l10n) => published == null
+            ? l10n.verseNotesNotPublishedError
+            : l10n.verseNotesAlreadyPublishedError,
+      );
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,
         stack,
         context: 'saving a church verse note',
       );
-      if (error is ApiError && error.isSubmissionConflict) {
-        // The first send did publish a note: the refreshed list gives it to
-        // the editor, and the next send updates it.
+      if (error is ApiError &&
+          (error.isSubmissionConflict || error.isNotFound)) {
+        // The list could not be read again: once it is, it gives the editor
+        // the reader's note, if there is one.
+        _editingNoteId = null;
         _noteSeeded = false;
         _keepTypedText = true;
-        _showActionError((l10n) => l10n.verseNotesAlreadyPublishedError);
-      } else {
-        _showActionError((l10n) => l10n.verseNotesActionError);
       }
+      _showActionError((l10n) => l10n.verseNotesActionError);
     } finally {
       if (mounted) {
         setState(() => _pendingAction = null);

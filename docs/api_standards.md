@@ -493,7 +493,8 @@ Required examples:
 - `POST /v1/bible/verse-notes`,
   `POST /v1/sermon-discussion-guides/:guideId/responses`
   - idempotent by `(author, clientRequestId)`, the author being the member or
-    the guest's installation id
+    the guest's installation id; a verse note's repeat after its author
+    deleted the note is `404 bible_verse_note_not_found`
 - `POST /v1/newcomers`
   - guests only; idempotent by `clientRequestId`, whose hash includes the
     installation id
@@ -681,7 +682,9 @@ discussion responses) tie a guest's id to no account, so whoever sends an id may
 repeat gets the first answer instead (what that request sent, with the
 record's id and creation time, never the record as staff changed it since),
 and their conflict names no record, so a reused id shows nobody more than
-they sent.
+they sent. A verse note its author has deleted since is the exception: its
+repeat gets `404 bible_verse_note_not_found`, because the first answer would
+say the note is published.
 
 Not keyed: `POST /v1/member/giving/checkout-sessions`. A retry after a lost
 answer makes a second pending gift and Stripe session, but no second

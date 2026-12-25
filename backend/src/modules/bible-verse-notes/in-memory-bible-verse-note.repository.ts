@@ -2,8 +2,7 @@ import type {
   AdminBibleVerseNote,
   AdminBibleVerseNoteListQuery,
   BibleVerseNote,
-  BibleVerseNoteListQuery,
-  BibleVerseNoteUpdateRequest
+  BibleVerseNoteListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
@@ -24,7 +23,8 @@ import {
 import type {
   BibleVerseNoteAuthor,
   BibleVerseNoteCreateRecord,
-  BibleVerseNoteRepository
+  BibleVerseNoteRepository,
+  BibleVerseNoteUpdateRecord
 } from "./bible-verse-note.repository.js";
 
 export class InMemoryBibleVerseNoteRepository
@@ -136,7 +136,7 @@ export class InMemoryBibleVerseNoteRepository
 
   async updateOwned(
     id: string,
-    input: BibleVerseNoteUpdateRequest,
+    input: BibleVerseNoteUpdateRecord,
     author: BibleVerseNoteAuthor
   ): Promise<BibleVerseNote | "not_found" | "permission_denied"> {
     const existing = this.notes.get(id);
@@ -148,7 +148,13 @@ export class InMemoryBibleVerseNoteRepository
     }
     const updated: AdminBibleVerseNote = {
       ...existing,
-      content: input.content.trim(),
+      content: input.content,
+      ...(input.externalDisplayName
+        ? {
+            authorDisplayName: input.externalDisplayName,
+            externalDisplayName: input.externalDisplayName
+          }
+        : {}),
       status: "published",
       updatedAt: new Date().toISOString()
     };

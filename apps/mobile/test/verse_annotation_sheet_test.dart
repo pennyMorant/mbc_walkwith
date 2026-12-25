@@ -396,6 +396,7 @@ class _StaleDeleteBibleNotesRepository implements BibleNotesRepository {
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   }) async {
     return _existingNote;
   }
@@ -419,6 +420,7 @@ class _PendingUpdateBibleNotesRepository
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   }) {
     updateCount += 1;
     return pendingUpdate.future;

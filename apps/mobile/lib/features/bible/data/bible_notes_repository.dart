@@ -42,6 +42,7 @@ abstract class BibleNotesRepository {
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   });
 
   Future<void> delete(String noteId, {required BibleNotesIdentity identity});
@@ -111,10 +112,15 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   }) async {
     final response = await apiClient.patchJsonMapWithIdentity(
       '/bible/verse-notes/$noteId',
-      {'content': content},
+      {
+        'content': content,
+        if (externalDisplayName?.trim().isNotEmpty == true)
+          'externalDisplayName': externalDisplayName!.trim(),
+      },
       accessToken: identity.accessToken,
       externalUserId: identity.externalUserId,
     );

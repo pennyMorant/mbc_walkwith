@@ -67,7 +67,10 @@ const textLimits = [
   {
     feature: "bible",
     name: "bibleVerseNoteDisplayNameLimit",
-    fields: [["bibleVerseNoteCreateRequestSchema", "externalDisplayName"]]
+    fields: [
+      ["bibleVerseNoteCreateRequestSchema", "externalDisplayName"],
+      ["bibleVerseNoteUpdateRequestSchema", "externalDisplayName"]
+    ]
   },
   { dir: "core/ai", name: "aiQuestionLimit", fields: [["memberAiStudyRequestSchema", "input", "question"]] },
   {

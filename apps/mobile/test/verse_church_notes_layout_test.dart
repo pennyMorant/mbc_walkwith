@@ -192,6 +192,7 @@ class _LayoutBibleNotesRepository implements BibleNotesRepository {
     required String noteId,
     required String content,
     required BibleNotesIdentity identity,
+    String? externalDisplayName,
   }) async => _mine;
 
   @override

@@ -878,6 +878,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your reflection was already published with an earlier text. Send it again to replace that text with this one.';
 
   @override
+  String get verseNotesNotPublishedError =>
+      'This text is not published. Send it again to publish it.';
+
+  @override
   String get studyChapterLabel => 'Romans 8';
 
   @override
