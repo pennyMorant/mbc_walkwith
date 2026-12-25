@@ -5,6 +5,7 @@ import {
   PutObjectCommand,
   S3Client
 } from "@aws-sdk/client-s3";
+import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,28 +16,32 @@ import type { MediaAssetKind } from "@mbc/api-contracts";
 import type { AppConfig } from "../../config/env.js";
 import { objectDeleteTimeoutMs } from "../../shared/object_cleanup/object_cleanup_task.js";
 import { localMediaUploadDir } from "./local_media_path.js";
-import { mediaObjectUploadFailed } from "./media.errors.js";
+import {
+  mediaObjectDeleteFailed,
+  mediaObjectUploadFailed
+} from "./media.errors.js";
 import {
   isMissingLocalFile,
   isMissingS3Object,
   objectReadFailed
 } from "./object_storage_read_errors.js";
 
-export type StoreMediaObjectInput = {
+export type MediaObjectInput = {
   id: string;
   kind: MediaAssetKind;
   publicAccess: boolean;
-  fileName: string;
   mimeType: string;
-  buffer: Buffer;
 };
 
-export type StoredMediaObject = {
+export type MediaObjectContent = { mimeType: string; buffer: Buffer };
+
+/** Where a new object goes, known before it is stored. */
+export type PlannedMediaObject = {
   storageKey: string;
   publicUrl: string | null;
 };
 
-export type MediaRelocationPlan = StoredMediaObject & {
+export type MediaRelocationPlan = PlannedMediaObject & {
   sourceStorageKey: string;
   requiresCopy: boolean;
 };
@@ -47,15 +52,21 @@ export type ReadMediaObjectResult = {
 };
 
 export interface MediaStorageDriver {
-  put(input: StoreMediaObjectInput): Promise<StoredMediaObject>;
+  plan(input: MediaObjectInput): PlannedMediaObject;
+  /** Stores the content under a planned key. */
+  put(storageKey: string, content: MediaObjectContent): Promise<void>;
   read(storageKey: string): Promise<ReadMediaObjectResult | null>;
+  /**
+   * Where the object goes when its access changes. A copy gets a key of its
+   * own, so two changes at once never store or delete the same object.
+   */
   planRelocation(
     storageKey: string,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ): MediaRelocationPlan;
   copyRelocation(
     plan: MediaRelocationPlan,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ): Promise<void>;
   delete(storageKey: string): Promise<void>;
 }
@@ -71,8 +82,12 @@ export class MediaStorageService implements MediaStorageDriver {
     );
   }
 
-  put(input: StoreMediaObjectInput) {
-    return this.driver.put(input);
+  plan(input: MediaObjectInput) {
+    return this.driver.plan(input);
+  }
+
+  put(storageKey: string, content: MediaObjectContent) {
+    return this.driver.put(storageKey, content);
   }
 
   read(storageKey: string) {
@@ -81,14 +96,14 @@ export class MediaStorageService implements MediaStorageDriver {
 
   planRelocation(
     storageKey: string,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ) {
     return this.driver.planRelocation(storageKey, input);
   }
 
   copyRelocation(
     plan: MediaRelocationPlan,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ) {
     return this.driver.copyRelocation(plan, input);
   }
@@ -107,26 +122,35 @@ class LocalMediaStorageDriver implements MediaStorageDriver {
     this.publicApiBaseUrl = config.publicApiBaseUrl.replace(/\/$/, "");
   }
 
-  async put(input: StoreMediaObjectInput): Promise<StoredMediaObject> {
-    await mkdir(this.uploadDir, { recursive: true });
-    const storageKey = `${input.id}${extensionForMimeType(input.mimeType)}`;
+  plan(input: MediaObjectInput): PlannedMediaObject {
+    return {
+      storageKey: `local:${input.id}${extensionForMimeType(input.mimeType)}`,
+      publicUrl: this.publicUrl(input)
+    };
+  }
+
+  async put(storageKey: string, content: MediaObjectContent): Promise<void> {
+    const fileName = localFileName(storageKey);
+    if (!fileName) {
+      throw mediaObjectUploadFailed();
+    }
     try {
-      await writeFile(join(this.uploadDir, storageKey), input.buffer);
+      await mkdir(this.uploadDir, { recursive: true });
+      await writeFile(join(this.uploadDir, fileName), content.buffer);
     } catch {
       throw mediaObjectUploadFailed();
     }
-    return {
-      storageKey: `local:${storageKey}`,
-      publicUrl:
-        input.publicAccess
-          ? `${this.publicApiBaseUrl}/media/${input.id}/content`
-          : null
-    };
+  }
+
+  private publicUrl(input: MediaObjectInput) {
+    return input.publicAccess
+      ? `${this.publicApiBaseUrl}/media/${input.id}/content`
+      : null;
   }
 
   planRelocation(
     storageKey: string,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ): MediaRelocationPlan {
     if (!localFileName(storageKey)) {
       throw mediaObjectUploadFailed();
@@ -135,9 +159,7 @@ class LocalMediaStorageDriver implements MediaStorageDriver {
       sourceStorageKey: storageKey,
       storageKey,
       requiresCopy: false,
-      publicUrl: input.publicAccess
-        ? `${this.publicApiBaseUrl}/media/${input.id}/content`
-        : null
+      publicUrl: this.publicUrl(input)
     };
   }
 
@@ -146,13 +168,13 @@ class LocalMediaStorageDriver implements MediaStorageDriver {
   async delete(storageKey: string): Promise<void> {
     const fileName = localFileName(storageKey);
     if (!fileName) {
-      throw mediaObjectUploadFailed();
+      throw mediaObjectDeleteFailed();
     }
     try {
       await unlink(join(this.uploadDir, fileName));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw mediaObjectUploadFailed();
+        throw mediaObjectDeleteFailed();
       }
     }
   }
@@ -211,32 +233,40 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
       });
   }
 
-  async put(input: StoreMediaObjectInput): Promise<StoredMediaObject> {
-    const extension = extensionForMimeType(input.mimeType);
+  plan(input: MediaObjectInput): PlannedMediaObject {
+    return this.placeAt(input, input.id);
+  }
+
+  private placeAt(input: MediaObjectInput, name: string): PlannedMediaObject {
     const prefix = input.publicAccess ? "public" : "private";
-    const storageKey = `${prefix}/${input.kind}s/${input.id}${extension}`;
     const bucket = input.publicAccess ? this.publicBucket : this.privateBucket;
+    const extension = extensionForMimeType(input.mimeType);
+    const key = `${prefix}/${input.kind}s/${name}${extension}`;
+    return {
+      storageKey: `s3:${bucket}:${key}`,
+      publicUrl: input.publicAccess ? `${this.publicBaseUrl}/${key}` : null
+    };
+  }
+
+  async put(storageKey: string, content: MediaObjectContent): Promise<void> {
+    const location = this.parseLocation(storageKey);
+    if (!location) {
+      throw mediaObjectUploadFailed();
+    }
     try {
       await this.client.send(
         new PutObjectCommand({
-          Bucket: bucket,
-          Key: storageKey,
-          Body: input.buffer,
-          ContentType: input.mimeType,
-          ContentLength: input.buffer.length,
+          Bucket: location.bucket,
+          Key: location.key,
+          Body: content.buffer,
+          ContentType: content.mimeType,
+          ContentLength: content.buffer.length,
           CacheControl: "no-store"
         })
       );
     } catch {
       throw mediaObjectUploadFailed();
     }
-    return {
-      storageKey: `s3:${bucket}:${storageKey}`,
-      publicUrl:
-        input.publicAccess
-          ? `${this.publicBaseUrl}/${storageKey}`
-          : null
-    };
   }
 
   async read(storagePath: string): Promise<ReadMediaObjectResult | null> {
@@ -270,31 +300,23 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
 
   planRelocation(
     storagePath: string,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ): MediaRelocationPlan {
     const source = this.parseLocation(storagePath);
     if (!source) {
       throw mediaObjectUploadFailed();
     }
-    const extension = extensionForMimeType(input.mimeType);
-    const prefix = input.publicAccess ? "public" : "private";
-    const targetKey = `${prefix}/${input.kind}s/${input.id}${extension}`;
-    const targetBucket = input.publicAccess
-      ? this.publicBucket
-      : this.privateBucket;
+    // Called only when the access changes, so the bucket always does.
     return {
       sourceStorageKey: storagePath,
-      storageKey: `s3:${targetBucket}:${targetKey}`,
-      requiresCopy: source.bucket !== targetBucket || source.key !== targetKey,
-      publicUrl: input.publicAccess
-        ? `${this.publicBaseUrl}/${targetKey}`
-        : null
+      ...this.placeAt(input, `${input.id}-${randomUUID()}`),
+      requiresCopy: true
     };
   }
 
   async copyRelocation(
     plan: MediaRelocationPlan,
-    input: Omit<StoreMediaObjectInput, "buffer" | "fileName">
+    input: MediaObjectInput
   ): Promise<void> {
     if (!plan.requiresCopy) return;
     const source = this.parseLocation(plan.sourceStorageKey);
@@ -319,7 +341,7 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
   async delete(storagePath: string): Promise<void> {
     const location = this.parseLocation(storagePath);
     if (!location) {
-      throw mediaObjectUploadFailed();
+      throw mediaObjectDeleteFailed();
     }
     try {
       await this.client.send(
@@ -327,7 +349,7 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
         { abortSignal: AbortSignal.timeout(objectDeleteTimeoutMs) }
       );
     } catch {
-      throw mediaObjectUploadFailed();
+      throw mediaObjectDeleteFailed();
     }
   }
 

@@ -22,6 +22,7 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import { isAsExpected } from "./media.repository.js";
 import type {
   CreateMediaAssetInput,
   ExpectedMediaPlacement,
@@ -168,12 +169,7 @@ export class InMemoryMediaRepository implements MediaRepository {
   ): Promise<MediaAsset | null> {
     return this.inTransaction(id, async (writer) => {
       const before = this.assets.get(id);
-      if (
-        !before ||
-        (expected &&
-          (before.storageKey !== expected.storageKey ||
-            before.consentStatus !== expected.consentStatus))
-      ) {
+      if (!before || (expected && !isAsExpected(before, expected))) {
         return null;
       }
       return this.applyUpdate(before, input, writer, audit);
@@ -214,13 +210,16 @@ export class InMemoryMediaRepository implements MediaRepository {
     id: string,
     input: UpdateMediaAssetRecordInput,
     lifecycle: RelocateMediaAssetLifecycle,
+    expected: ExpectedMediaPlacement,
     audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null> {
     return this.inTransaction(id, async (writer) => {
       const before = this.assets.get(id);
-      return before && this.switchObject(before, input, lifecycle)
-        ? this.applyUpdate(before, input, writer, audit)
-        : null;
+      if (!before || !isAsExpected(before, expected)) {
+        return null;
+      }
+      this.switchObject(before, input, lifecycle);
+      return this.applyUpdate(before, input, writer, audit);
     });
   }
 
@@ -229,12 +228,9 @@ export class InMemoryMediaRepository implements MediaRepository {
     asset: StoredMediaAsset,
     input: UpdateMediaAssetRecordInput,
     lifecycle: RelocateMediaAssetLifecycle
-  ): boolean {
-    if (
-      asset.storageKey !== lifecycle.sourceStorageKey ||
-      input.storageKey !== lifecycle.targetStorageKey
-    ) {
-      return false;
+  ) {
+    if (input.storageKey !== lifecycle.targetStorageKey) {
+      throw new Error("Media relocation target does not match lifecycle state.");
     }
     const bound = this.cleanupRepository.bind({
       id: lifecycle.targetCleanupTaskId,
@@ -244,15 +240,17 @@ export class InMemoryMediaRepository implements MediaRepository {
     if (!bound) {
       throw new Error("Media relocation cleanup candidate was not found.");
     }
-    this.cleanupRepository.scheduleNow(
+    const scheduled = this.cleanupRepository.scheduleNow(
       {
         mediaAssetId: asset.id,
-        storageKey: lifecycle.sourceStorageKey,
+        storageKey: asset.storageKey,
         reason: "relocated_source"
       },
       new Date()
     );
-    return true;
+    if (!scheduled) {
+      throw new Error("Media relocation source is already being deleted.");
+    }
   }
 }
 

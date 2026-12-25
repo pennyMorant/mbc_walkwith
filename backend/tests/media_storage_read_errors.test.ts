@@ -136,3 +136,53 @@ describe("local media reads", () => {
     }
   });
 });
+
+describe("media storage writes", () => {
+  const photo = {
+    id: "asset-1",
+    kind: "image" as const,
+    publicAccess: true,
+    mimeType: "image/png"
+  };
+  const failingDriver = () => {
+    const client = new S3Client({ region: "auto" });
+    client.send = () => Promise.reject(new Error("SlowDown"));
+    return new R2MediaStorageDriver(r2Config, client);
+  };
+
+  it("names a failed deletion and a failed upload for what they are", async () => {
+    const storage = failingDriver();
+    await expect(storage.delete(storageKey)).rejects.toMatchObject({
+      code: "object_delete_failed",
+      statusCode: 503,
+      retryable: true
+    });
+    await expect(
+      storage.put(storageKey, { mimeType: "image/png", buffer: Buffer.from("x") })
+    ).rejects.toMatchObject({
+      code: "object_upload_failed",
+      statusCode: 503,
+      retryable: true
+    });
+    const local = MediaStorageService.fromConfig({
+      ...testConfig,
+      mediaStorageDriver: "local"
+    });
+    await expect(local.delete("local:../outside.png")).rejects.toMatchObject({
+      code: "object_delete_failed"
+    });
+  });
+
+  it("gives each copy of a photo a key of its own", () => {
+    const storage = failingDriver();
+    const copies = [1, 2].map(() => storage.planRelocation(storageKey, photo));
+    expect(copies[0]).toMatchObject({
+      sourceStorageKey: storageKey,
+      requiresCopy: true
+    });
+    expect(copies[0]!.storageKey).toMatch(
+      /^s3:media-public:public\/images\/asset-1-[0-9a-f-]{36}\.png$/
+    );
+    expect(copies[1]!.storageKey).not.toBe(copies[0]!.storageKey);
+  });
+});

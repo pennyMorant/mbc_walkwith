@@ -27,7 +27,6 @@ export type UpdateMediaAssetRecordInput = MediaAssetUpdateRequest & {
 export type RelocateMediaAssetLifecycle = {
   targetCleanupTaskId: string;
   targetStorageKey: string;
-  sourceStorageKey: string;
 };
 
 export type MediaAssetChange = { before: MediaAsset; after: MediaAsset };
@@ -37,6 +36,16 @@ export type ExpectedMediaPlacement = {
   storageKey: string;
   consentStatus: MediaAsset["consentStatus"];
 };
+
+export function isAsExpected(
+  current: ExpectedMediaPlacement,
+  expected: ExpectedMediaPlacement
+) {
+  return (
+    current.storageKey === expected.storageKey &&
+    current.consentStatus === expected.consentStatus
+  );
+}
 
 /** Every change records its audit row in its own transaction. */
 export interface MediaRepository {
@@ -64,11 +73,12 @@ export interface MediaRepository {
     expected: ExpectedMediaPlacement | null,
     audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null>;
-  // Null when the asset does not exist or no longer has the source object.
+  // Null when the asset does not exist or is not as expected.
   relocate(
     id: string,
     input: UpdateMediaAssetRecordInput,
     lifecycle: RelocateMediaAssetLifecycle,
+    expected: ExpectedMediaPlacement,
     audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null>;
 }

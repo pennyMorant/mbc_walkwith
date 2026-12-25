@@ -57,7 +57,7 @@ GET /v1/media/:mediaId/content
 
 `storageKey` 只存在于后端 repository，不能出现在 API、SDK、Admin Web 状态或审计投影中。
 
-上传对象落盘后，后端会先持久化 `unbound_upload` 清理候选。生产 Postgres 在同一事务中
+后端先持久化 `unbound_upload` 清理候选，再存储上传对象。生产 Postgres 在同一事务中
 创建媒体元数据并撤销候选；绑定失败时立即尝试删除，删除失败则保留不含内部 object key
 的任务投影。同一上传的多个副本同时到达时，各自用自己的 key
 存储对象；只有第一个绑定，其余在事务中找到它的资产后只删除自己存储的对象。

@@ -56,6 +56,9 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
     const storage = {
       fails: false,
       service: new MediaStorageService({
+        plan: () => {
+          throw new Error("not used");
+        },
         put: () => Promise.reject(new Error("not used")),
         read: () => Promise.reject(new Error("not used")),
         planRelocation: () => {
@@ -183,7 +186,7 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
     expect((await repository.claim({ due: true }, later))?.id).toBe(upload.id);
   });
 
-  it("starts a failed deletion over when the photo returns to its key", async () => {
+  it("starts a failed deletion over when its object is scheduled again", async () => {
     const { service, repository, storage, clock, mediaId, key } = setup();
     const input = { mediaAssetId: mediaId, storageKey: key("public") };
     await service.schedule({ ...input, reason: "relocated_source" });
@@ -198,14 +201,14 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
     expect(returned).toMatchObject({ status: "pending", attempts: 0 });
     expect(await service.retryNextDue()).toBeNull();
 
-    // While the object is being deleted, the photo cannot return to it.
+    // While the object is being deleted, its task cannot start over.
     await repository.claim(
       { key: key("public"), reason: "unbound_upload" },
       clock.now
     );
     await expect(
       service.schedule({ ...input, reason: "unbound_upload" })
-    ).rejects.toMatchObject({ code: "media_cleanup_in_progress" });
+    ).rejects.toThrow("is being attempted");
   });
 
   it("claims sermon audio the same way and keeps bound audio", async () => {
@@ -238,9 +241,9 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
       repository.claim({ due: true }, clock.now),
       repository.claim({ due: true }, clock.now)
     ]);
-    expect(claims.filter(Boolean).map((task) => task!.id)).toEqual([orphan.id]);
+    expect(claims.filter(Boolean).map((task) => task!.id)).toEqual([orphan!.id]);
     expect(await repository.claim({ due: true }, clock.now)).toBeNull();
-    expect(await repository.getById(bound.id)).toBeNull();
+    expect(await repository.getById(bound!.id)).toBeNull();
     const finished = await repository.completeAttempt(
       claims.find(Boolean)!,
       { succeeded: true, error: null, nextAttemptAt: clock.now }

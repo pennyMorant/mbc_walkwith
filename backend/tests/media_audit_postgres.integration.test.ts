@@ -30,23 +30,31 @@ class FakeStorage {
   // Every key put, also of objects deleted since.
   stored: string[] = [];
   failDeletes = false;
+  // The object is stored, but its answer is lost.
+  failPuts = false;
+  beforePut: ((storageKey: string) => Promise<unknown>) | null = null;
+  private copies = 0;
   private awaitedPuts = 0;
   private releasePuts: (() => void)[] = [];
   beforeCopy: (() => Promise<unknown>) | null = null;
   service = new MediaStorageService({
-    put: async ({ id, publicAccess }) => {
-      const storageKey = objectKey(id, publicAccess);
+    plan: ({ id, publicAccess }) => ({
+      storageKey: objectKey(id, publicAccess),
+      publicUrl: publicUrl(id, publicAccess)
+    }),
+    put: async (storageKey) => {
+      await this.beforePut?.(storageKey);
       this.objects.add(storageKey);
       this.stored.push(storageKey);
       await this.arrived();
-      return { storageKey, publicUrl: publicUrl(id, publicAccess) };
+      if (this.failPuts) throw new Error("no answer from the store");
     },
     read: async () => null,
     planRelocation: (sourceStorageKey, { id, publicAccess }) => ({
       sourceStorageKey,
-      storageKey: objectKey(id, publicAccess),
+      storageKey: `${objectKey(id, publicAccess)}:${++this.copies}`,
       publicUrl: publicUrl(id, publicAccess),
-      requiresCopy: sourceStorageKey !== objectKey(id, publicAccess)
+      requiresCopy: true
     }),
     copyRelocation: async ({ sourceStorageKey, storageKey }) => {
       const beforeCopy = this.beforeCopy;
@@ -113,10 +121,10 @@ describeIfDatabase("media audits in Postgres", () => {
       cleanup
     );
     const ids = new Set<string>();
-    const put = storage.service.put.bind(storage.service);
-    vi.spyOn(storage.service, "put").mockImplementation((input) => {
+    const plan = storage.service.plan.bind(storage.service);
+    vi.spyOn(storage.service, "plan").mockImplementation((input) => {
       ids.add(input.id);
-      return put(input);
+      return plan(input);
     });
     cleanups.push(async () => {
       for (const id of ids) {
@@ -277,9 +285,10 @@ describeIfDatabase("media audits in Postgres", () => {
 
     const restricted = await restrict();
     expect(restricted).toMatchObject({ consentStatus: "restricted", url: null });
-    expect([...storage.objects]).toEqual([objectKey(asset.id, false)]);
+    expect([...storage.objects]).toEqual([`${objectKey(asset.id, false)}:2`]);
     expect((await tasks(asset.id)).sort()).toEqual([
-      "relocated_source:succeeded:1"
+      "relocated_source:succeeded:1",
+      "unbound_upload:succeeded:1"
     ]);
     const rows = await audits();
     expect(rows.map((row) => row.action)).toEqual([
@@ -317,22 +326,30 @@ describeIfDatabase("media audits in Postgres", () => {
     expect(JSON.stringify(row)).not.toContain("fake:");
   });
 
-  it("keeps a photo's consent and place in step when changes overlap", async () => {
+  it("refuses a change whose photo changed its consent meanwhile", async () => {
     const { service, upload, storage, actor } = setup();
     const { id } = await upload();
     await service.update(id, { consentStatus: "pending" }, actor);
+    const [kept] = storage.objects;
 
+    // The restriction commits while the approval copies the photo: the
+    // approval was decided without knowing of it.
     storage.beforeCopy = () =>
       service.update(id, { consentStatus: "restricted" }, actor);
-    // The restriction commits first. The approval moves the object after it,
-    // so the stored consent and place agree.
-    const approved = await service.update(
-      id,
-      { consentStatus: "approved" },
-      actor
-    );
-    expect(approved.url).toBe(publicUrl(id, true));
-    expect([...storage.objects]).toEqual([objectKey(id, true)]);
+    await expect(
+      service.update(id, { consentStatus: "approved" }, actor)
+    ).rejects.toMatchObject({ code: "media_asset_state_changed" });
+    expect([...storage.objects]).toEqual([kept]);
+    expect(await service.getById(id)).toMatchObject({
+      consentStatus: "restricted",
+      url: null
+    });
+
+    // Sent again after the restriction was read, it applies.
+    await service.update(id, { consentStatus: "approved" }, actor);
+    expect([...storage.objects]).toEqual([
+      expect.stringContaining(objectKey(id, true))
+    ]);
 
     // Two withdrawals at once: the later finds the object already moved, and
     // cleaning up after it keeps the object the photo uses now.
@@ -341,11 +358,63 @@ describeIfDatabase("media audits in Postgres", () => {
     await expect(
       service.update(id, { consentStatus: "pending" }, actor)
     ).rejects.toThrow("source object is gone");
-    expect([...storage.objects]).toEqual([objectKey(id, false)]);
+    expect([...storage.objects]).toEqual([
+      expect.stringContaining(objectKey(id, false))
+    ]);
     expect(await service.getById(id)).toMatchObject({
       consentStatus: "restricted",
       url: null
     });
+  });
+
+  it("publishes a photo while another approval of it fails", async () => {
+    const { service, upload, storage, actor } = setup();
+    const { id } = await upload();
+    await service.update(id, { consentStatus: "pending" }, actor);
+
+    // The second approval fails and cleans up while the first one copies.
+    storage.beforeCopy = async () => {
+      storage.beforeCopy = () => Promise.reject(new Error("copy failed"));
+      await expect(
+        service.update(id, { consentStatus: "approved" }, actor)
+      ).rejects.toThrow("copy failed");
+    };
+    await expect(
+      service.update(id, { consentStatus: "approved" }, actor)
+    ).resolves.toMatchObject({ consentStatus: "approved" });
+    expect([...storage.objects]).toEqual([
+      expect.stringContaining(objectKey(id, true))
+    ]);
+  });
+
+  it("schedules an upload's cleanup before it stores the object", async () => {
+    const { db, upload, storage, tasks, taskId, rows } = setup();
+    const mediaId = (key: string) => key.slice(objectKey("", true).length);
+    let before: string[] = [];
+    storage.beforePut = async (key) => {
+      before = await tasks(mediaId(key));
+    };
+    storage.failPuts = true;
+    await expect(upload()).rejects.toThrow("no answer from the store");
+    expect(before).toEqual(["unbound_upload:pending:0"]);
+    expect(storage.objects.size).toBe(0);
+
+    // An upload so slow that its cleanup ran before the object was there is
+    // not bound, and its late object is still deleted.
+    storage.failPuts = false;
+    const later = new MediaCleanupService(
+      new PostgresMediaCleanupRepository(db),
+      storage.service,
+      { record: async () => undefined, recordAll: async () => undefined },
+      () => new Date(Date.now() + 16 * 60_000)
+    );
+    storage.beforePut = async (key) => {
+      const done = await later.retry(await taskId(mediaId(key)), null);
+      expect(done?.status).toBe("succeeded");
+    };
+    await expect(upload()).rejects.toThrow("cleanup candidate was not found");
+    expect(storage.objects.size).toBe(0);
+    expect(await rows()).toEqual([]);
   });
 
   it("refuses to restrict only the row of a photo that became public", async () => {
@@ -369,6 +438,8 @@ describeIfDatabase("media audits in Postgres", () => {
     });
 
     await service.update(id, { consentStatus: "restricted" }, actor);
-    expect([...storage.objects]).toEqual([objectKey(id, false)]);
+    expect([...storage.objects]).toEqual([
+      expect.stringContaining(objectKey(id, false))
+    ]);
   });
 });

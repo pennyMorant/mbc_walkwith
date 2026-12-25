@@ -78,21 +78,6 @@ export function mediaAssetStateChanged(id: string) {
   });
 }
 
-/** The photo returns to a file that is being deleted at this moment. */
-export function mediaCleanupInProgress(id: string) {
-  return appError({
-    code: "media_cleanup_in_progress",
-    message: "The image's earlier file is still being deleted.",
-    statusCode: 409,
-    category: "state_conflict",
-    sourceLayer: "capability",
-    recoverable: true,
-    retryable: true,
-    details: { id },
-    nextAction: "retry_later"
-  });
-}
-
 export function mediaUploadBodyInvalid() {
   return appError({
     code: "media_upload_body_invalid",
@@ -139,7 +124,19 @@ export function mediaObjectUploadFailed() {
   return appError({
     code: "object_upload_failed",
     message: "Media upload failed.",
-    statusCode: 502,
+    statusCode: 503,
+    category: "external_dependency_failed",
+    sourceLayer: "external",
+    retryable: true
+  });
+}
+
+/** The store kept an object it was asked to delete. */
+export function mediaObjectDeleteFailed() {
+  return appError({
+    code: "object_delete_failed",
+    message: "Media object deletion failed.",
+    statusCode: 503,
     category: "external_dependency_failed",
     sourceLayer: "external",
     retryable: true

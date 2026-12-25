@@ -15,10 +15,7 @@ import type {
   AuditLogWriter
 } from "../audit/audit.repository.js";
 import type { MediaStorageService } from "./media-storage.service.js";
-import {
-  mediaCleanupInProgress,
-  mediaCleanupNotReady
-} from "./media.errors.js";
+import { mediaCleanupNotReady } from "./media.errors.js";
 import { mediaCleanupRetryAudit } from "./media_audit.js";
 import type {
   MediaCleanupRepository,
@@ -45,7 +42,8 @@ export class MediaCleanupService {
   async schedule(input: ScheduleMediaCleanupInput) {
     const task = await this.repository.schedule(input, this.now());
     if (!task) {
-      throw mediaCleanupInProgress(input.mediaAssetId);
+      // Every stored copy has a key of its own, so a new one has no attempt.
+      throw new Error("The object's cleanup task is being attempted.");
     }
     return task;
   }
@@ -69,6 +67,22 @@ export class MediaCleanupService {
     } catch {
       // The task is still scheduled.
     }
+  }
+
+  /**
+   * Deletes an object that was not bound, or not even stored completely.
+   * Its task starts over first: an attempt may have finished it before the
+   * object was there, and a finished task deletes nothing.
+   */
+  async discardUnbound(
+    mediaAssetId: string,
+    storageKey: string
+  ): Promise<void> {
+    const reason = "unbound_upload";
+    await this.repository
+      .schedule({ mediaAssetId, storageKey, reason }, this.now())
+      .catch(() => null);
+    await this.processBestEffort(storageKey, reason);
   }
 
   async retryNextDue(): Promise<MediaCleanupTaskRecord | null> {

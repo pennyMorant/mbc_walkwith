@@ -52,10 +52,13 @@ describe.each(uploads)("uploading $upload", ({ url, idField, audit }) => {
     const remove = MediaStorageService.prototype.delete;
     const puts = vi
       .spyOn(MediaStorageService.prototype, "put")
-      .mockImplementation(async function (this: MediaStorageService, input) {
-        const stored = await put.call(this, input);
-        objects.add(stored.storageKey);
-        return stored;
+      .mockImplementation(async function (
+        this: MediaStorageService,
+        storageKey,
+        content
+      ) {
+        await put.call(this, storageKey, content);
+        objects.add(storageKey);
       });
     vi.spyOn(MediaStorageService.prototype, "delete").mockImplementation(
       async function (this: MediaStorageService, storageKey) {

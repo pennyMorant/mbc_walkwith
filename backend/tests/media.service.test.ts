@@ -24,9 +24,8 @@ const auditLog = new InMemoryAuditRepository();
 describe("MediaService", () => {
   it("consumes the cleanup candidate when metadata binding succeeds", async () => {
     const storage = new MediaStorageService({
-      async put() {
-        return { storageKey: "local:bound.png", publicUrl: null };
-      },
+      plan: () => ({ storageKey: "local:bound.png", publicUrl: null }),
+      async put() {},
       async read() {
         return null;
       },
@@ -65,12 +64,11 @@ describe("MediaService", () => {
   it("removes a newly uploaded object when metadata persistence fails", async () => {
     const deleted: string[] = [];
     const storageDriver: MediaStorageDriver = {
-      async put() {
-        return {
+      plan: () => ({
           storageKey: "local:uncommitted.png",
           publicUrl: "http://localhost/media/uncommitted/content"
-        };
-      },
+        }),
+      async put() {},
       async read() {
         return null;
       },
@@ -140,9 +138,8 @@ describe("MediaService", () => {
   it("retains a retryable cleanup task when object deletion fails", async () => {
     let deletionShouldFail = true;
     const storage = new MediaStorageService({
-      async put() {
-        return { storageKey: "local:orphan.png", publicUrl: null };
-      },
+      plan: () => ({ storageKey: "local:orphan.png", publicUrl: null }),
+      async put() {},
       async read() {
         return null;
       },
@@ -194,6 +191,9 @@ describe("MediaService", () => {
   it("blocks active pending cleanup and permits stale recovery", async () => {
     const deleted: string[] = [];
     const storage = new MediaStorageService({
+      plan() {
+        throw new Error("not used");
+      },
       async put() {
         throw new Error("not used");
       },
@@ -246,12 +246,11 @@ describe("MediaService", () => {
     const copied: string[] = [];
     const deleted: string[] = [];
     const storage = new MediaStorageService({
-      async put(input) {
-        return {
-          storageKey: `s3:private:private/images/${input.id}.png`,
-          publicUrl: null
-        };
-      },
+      plan: (input) => ({
+        storageKey: `s3:private:private/images/${input.id}.png`,
+        publicUrl: null
+      }),
+      async put() {},
       async read() {
         return null;
       },
@@ -322,6 +321,60 @@ describe("MediaService", () => {
       attempts: 2
     });
     expect(deleted.filter((key) => key.startsWith("s3:private:"))).toHaveLength(2);
+  });
+
+  it("refuses an approval of a photo restricted while it was copied", async () => {
+    const objects = new Set<string>();
+    let whileCopying: (() => Promise<unknown>) | null = null;
+    let copies = 0;
+    const storage = new MediaStorageService({
+      plan: (input) => ({ storageKey: `private:${input.id}`, publicUrl: null }),
+      async put(storageKey) {
+        objects.add(storageKey);
+      },
+      async read() {
+        return null;
+      },
+      planRelocation: (sourceStorageKey, input) => ({
+        sourceStorageKey,
+        storageKey: `public:${input.id}:${++copies}`,
+        publicUrl: "https://media.example/synthetic.png",
+        requiresCopy: true
+      }),
+      async copyRelocation(plan) {
+        await whileCopying?.();
+        objects.add(plan.storageKey);
+      },
+      async delete(storageKey) {
+        objects.delete(storageKey);
+      }
+    });
+    const cleanupRepository = new InMemoryMediaCleanupRepository(auditLog);
+    const service = new MediaService(
+      new InMemoryMediaRepository(auditLog, cleanupRepository),
+      storage,
+      new MediaCleanupService(cleanupRepository, storage, auditLog)
+    );
+    const { id } = await service.uploadImage({
+      clientRequestId: randomUUID(),
+      buffer: onePixelPng,
+      fileName: "consent.png",
+      mimeType: "image/png",
+      kind: "image",
+      visibility: "public",
+      consentStatus: "pending",
+      altText: "",
+      caption: "",
+      copyrightSource: null
+    }, null);
+
+    whileCopying = () =>
+      service.update(id, { consentStatus: "restricted" }, null);
+    await expect(
+      service.update(id, { consentStatus: "approved" }, null)
+    ).rejects.toMatchObject({ code: "media_asset_state_changed" });
+    expect((await service.getById(id)).consentStatus).toBe("restricted");
+    expect([...objects]).toEqual([`private:${id}`]);
   });
 
   it("does not consume a cleanup candidate owned by another media asset", async () => {

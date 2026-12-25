@@ -30,6 +30,7 @@ import {
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { schedulePostgresMediaCleanup } from "./postgres_media_cleanup.repository.js";
+import { isAsExpected } from "./media.repository.js";
 import type {
   CreateMediaAssetInput,
   ExpectedMediaPlacement,
@@ -156,12 +157,7 @@ export class PostgresMediaRepository implements MediaRepository {
   ): Promise<MediaAsset | null> {
     return this.db.transaction(async (transaction) => {
       const before = await lockAsset(transaction, id);
-      if (
-        !before ||
-        (expected &&
-          (before.storageKey !== expected.storageKey ||
-            before.consentStatus !== expected.consentStatus))
-      ) {
+      if (!before || (expected && !isAsExpected(before, expected))) {
         return null;
       }
       return applyUpdate(transaction, before, input, audit);
@@ -172,6 +168,7 @@ export class PostgresMediaRepository implements MediaRepository {
     id: string,
     input: UpdateMediaAssetRecordInput,
     lifecycle: RelocateMediaAssetLifecycle,
+    expected: ExpectedMediaPlacement,
     audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null> {
     return this.db.transaction(async (transaction) => {
@@ -179,7 +176,7 @@ export class PostgresMediaRepository implements MediaRepository {
         throw new Error("Media relocation target does not match lifecycle state.");
       }
       const before = await lockAsset(transaction, id);
-      if (before?.storageKey !== lifecycle.sourceStorageKey) return null;
+      if (!before || !isAsExpected(before, expected)) return null;
       const [discarded] = await transaction
         .delete(mediaObjectCleanupTasks)
         .where(
@@ -198,7 +195,7 @@ export class PostgresMediaRepository implements MediaRepository {
         transaction,
         {
           mediaAssetId: id,
-          storageKey: lifecycle.sourceStorageKey,
+          storageKey: expected.storageKey,
           reason: "relocated_source"
         },
         new Date()

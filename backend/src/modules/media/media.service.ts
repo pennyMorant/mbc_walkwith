@@ -80,10 +80,11 @@ export class MediaService implements MediaReferenceValidator {
 
   /**
    * Stores the file, then creates its asset with the audit row in one
-   * transaction. The object exists first, under its own key and a cleanup
-   * task the transaction removes. When the transaction rolls back, or finds
-   * that a copy of this upload created the asset meanwhile, this object is
-   * deleted; the copy's object has another key.
+   * transaction. The object has its own key, whose cleanup task is there
+   * before it and is removed by the transaction. When the store fails, the
+   * transaction rolls back, or it finds that a copy of this upload created
+   * the asset meanwhile, this object is deleted; the copy's object has
+   * another key.
    */
   private async storeAndCreate(
     input: UploadMediaImageInput,
@@ -91,38 +92,32 @@ export class MediaService implements MediaReferenceValidator {
     audit: AuditLogBuilder<MediaAsset>
   ): Promise<ClientRequestResult<MediaAsset>> {
     const id = randomUUID();
-    const stored = await this.storage.put({
+    const object = {
       id,
-      kind: "image",
+      kind: "image" as const,
       publicAccess: isPubliclyAccessible(
         input.visibility,
         input.consentStatus
       ),
-      fileName: input.fileName,
-      mimeType: input.mimeType,
-      buffer: input.buffer
+      mimeType: input.mimeType
+    };
+    const planned = this.storage.plan(object);
+    const cleanupTask = await this.cleanupService.schedule({
+      mediaAssetId: id,
+      storageKey: planned.storageKey,
+      reason: "unbound_upload"
     });
-    let cleanupTask;
-    try {
-      cleanupTask = await this.cleanupService.schedule({
-        mediaAssetId: id,
-        storageKey: stored.storageKey,
-        reason: "unbound_upload"
-      });
-    } catch (error) {
-      await this.storage.delete(stored.storageKey).catch(() => undefined);
-      throw error;
-    }
     let result: ClientRequestResult<MediaAsset>;
     try {
+      await this.storage.put(planned.storageKey, input);
       result = await this.repository.create(
         {
           id,
           kind: "image",
           visibility: input.visibility,
           consentStatus: input.consentStatus,
-          storageKey: stored.storageKey,
-          url: stored.publicUrl,
+          storageKey: planned.storageKey,
+          url: planned.publicUrl,
           originalFileName: input.fileName,
           mimeType: input.mimeType,
           sizeBytes: input.buffer.length,
@@ -139,17 +134,11 @@ export class MediaService implements MediaReferenceValidator {
         audit
       );
     } catch (error) {
-      await this.cleanupService.processBestEffort(
-        stored.storageKey,
-        "unbound_upload"
-      );
+      await this.cleanupService.discardUnbound(id, planned.storageKey);
       throw error;
     }
     if (result.status === "earlier") {
-      await this.cleanupService.processBestEffort(
-        stored.storageKey,
-        "unbound_upload"
-      );
+      await this.cleanupService.discardUnbound(id, planned.storageKey);
     }
     return result;
   }
@@ -227,10 +216,8 @@ export class MediaService implements MediaReferenceValidator {
     if (!storageKey) {
       throw mediaAssetNotFound(id);
     }
-    const expected =
-      input.consentStatus === undefined
-        ? null
-        : { storageKey, consentStatus: before.consentStatus };
+    const read = { storageKey, consentStatus: before.consentStatus };
+    const expected = input.consentStatus === undefined ? null : read;
     if (wasPublic === willBePublic) {
       const asset = await this.repository.update(id, input, expected, audit);
       if (!asset) throw await this.changedOrMissing(id);
@@ -267,18 +254,9 @@ export class MediaService implements MediaReferenceValidator {
       storageKey: relocation.storageKey,
       reason: "unbound_upload"
     });
-    try {
-      await this.storage.copyRelocation(relocation, relocationInput);
-    } catch (error) {
-      await this.cleanupService.processBestEffort(
-        relocation.storageKey,
-        "unbound_upload"
-      );
-      throw error;
-    }
-
     let asset: MediaAsset | null;
     try {
+      await this.storage.copyRelocation(relocation, relocationInput);
       asset = await this.repository.relocate(
         id,
         {
@@ -288,23 +266,17 @@ export class MediaService implements MediaReferenceValidator {
         },
         {
           targetCleanupTaskId: targetCleanup.id,
-          targetStorageKey: relocation.storageKey,
-          sourceStorageKey: relocation.sourceStorageKey
+          targetStorageKey: relocation.storageKey
         },
+        read,
         audit
       );
     } catch (error) {
-      await this.cleanupService.processBestEffort(
-        relocation.storageKey,
-        "unbound_upload"
-      );
+      await this.cleanupService.discardUnbound(id, relocation.storageKey);
       throw error;
     }
     if (!asset) {
-      await this.cleanupService.processBestEffort(
-        relocation.storageKey,
-        "unbound_upload"
-      );
+      await this.cleanupService.discardUnbound(id, relocation.storageKey);
       throw await this.changedOrMissing(id);
     }
     await this.cleanupService.processBestEffort(

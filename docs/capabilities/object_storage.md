@@ -50,7 +50,9 @@ R2 object key；开发和自动化测试可以使用本地 driver，但生产启
 - 文件缺失必须返回结构化错误。
 - 删除或替换敏感文件要审计。
 - 业务 feature 必须在 canonical 数据 mutation 中登记可恢复清理记录，不能把“数据库已更新、对象删除失败”返回成虚假的整体失败。
-- 新上传对象在绑定到业务聚合前应先登记清理候选；绑定成功时由同一数据库事务撤销候选，绑定失败时保留候选供恢复。
+- 新上传对象的 key 在写入前确定，每次上传各用自己的 key（带随机 UUID，不用时间戳）；先登记清理候选，再写入对象，
+  所以中断的上传也不会留下没有清理任务的对象。绑定成功时由同一数据库事务撤销候选；写入或绑定失败时重新登记候选并立即
+  尝试删除，因为清理可能在对象写完之前就已执行过。
 - bucket 迁移必须先登记目标候选并复制，再以单一数据库事务切换 canonical key、撤销目标候选并登记旧源对象清理；不得先删除数据库仍引用的源对象。
 - 活跃绑定窗口内的 `pending` 候选禁止人工删除，只有失败任务或已到尝试时间的 `pending` 任务可重试。
 - 对象删除应具备幂等语义：目标已经不存在视为成功；provider 或路径校验失败返回结构化错误。
@@ -65,8 +67,8 @@ R2 object key；开发和自动化测试可以使用本地 driver，但生产启
 - `unbound_upload` 候选登记后 15 分钟内不自动删除。候选一旦被领取，其对象就不能再绑定：绑定事务回滚，请求失败
   可重试。
 - 领取时如果对象正在被业务数据引用，任务被移除，对象保留。
-- 图片切回以前用过的 key 时，该 key 的旧清理任务重置为新的 `unbound_upload` 候选；若该对象此刻正在被删除，
-  请求返回 `media_cleanup_in_progress`（409，可重试）。
+- 图片每次在公开和私有 bucket 之间移动都使用新的 key（`<uuid>-<随机 UUID>.<ext>`），同时进行的两次授权修改
+  不会写入或删除同一个对象。
 - Admin Web 的上传、授权修改和清理重试是显式命令意图。前端可以保留命令错误供重试，但不得据此改写对象或清理任务的 canonical 状态。
 - Admin Web 刷新失败时可继续显示最近一次成功的媒体或清理投影；该缓存只用于呈现，不得成为对象存在性、授权或删除结果的事实来源。
 - 本地存储 driver 必须把 `MEDIA_UPLOAD_DIR` 解析为明确 root；相对路径基于后端
@@ -92,12 +94,15 @@ R2 object key；开发和自动化测试可以使用本地 driver，但生产启
   storage path is never in the answer. Shared by the sermon audio and media
   drivers (`backend/src/modules/media/object_storage_read_errors.ts`).
 - `object_upload_failed`: 503 `external_dependency_failed` (retryable) when the
-  disk or object store fails to write an accepted file; 400 `validation_error`
+  disk or object store fails to write or copy an accepted file, for sermon
+  audio and media alike; 400 `validation_error`
   when the file itself is rejected (unsupported type, empty)
 - `object_download_expired`
 - `object_checksum_mismatch`
 - `object_permission_denied`
-- `object_delete_failed`
+- `object_delete_failed`: 503 `external_dependency_failed` (retryable) when the
+  disk or object store fails to delete an object; cleanup tasks record it as
+  their `lastError`
 
 Feature-specific upload adapters may map object storage validation into
 feature-owned errors such as `life_image_*`, but those errors belong in the
