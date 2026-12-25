@@ -7,6 +7,7 @@ import type { FastifyInstance } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
+import { excerpt } from "../../shared/text/cut_text.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import type { LifePostService } from "../life/life-post.service.js";
 import type { MediaService } from "../media/media.service.js";
@@ -78,6 +79,5 @@ async function listLandingEvents(
 }
 
 function eventSummary(meta: string, body: string) {
-  const value = (meta.trim() || body.trim()).replace(/\s+/g, " ");
-  return value.length > 180 ? `${value.slice(0, 177)}...` : value;
+  return excerpt(meta.trim() || body, 180);
 }

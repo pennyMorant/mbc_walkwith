@@ -65,7 +65,10 @@ import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing
 import { ObjectCleanupRetryScheduler } from "./shared/object_cleanup/object_cleanup_retry_scheduler.js";
 import type { IntervalScheduler } from "./shared/scheduling/interval_scheduler.js";
 import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-limiter.js";
-import { registerErrorHandler } from "./shared/http/error-handler.js";
+import {
+  handleFrameworkError,
+  registerErrorHandler
+} from "./shared/http/error-handler.js";
 import {
   appLoggerOptions,
   type LogStream
@@ -83,6 +86,7 @@ export async function buildApp(
   const app = Fastify({
     logger: appLoggerOptions(config.nodeEnv, options.logStream),
     requestIdHeader: "x-request-id",
+    frameworkErrors: handleFrameworkError,
     trustProxy: config.trustProxy
   });
 

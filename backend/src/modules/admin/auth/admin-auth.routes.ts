@@ -203,7 +203,12 @@ function readRefreshCookie(request: FastifyRequest): string | undefined {
   if (!match) {
     return undefined;
   }
-  return decodeURIComponent(match.slice(refreshCookieName.length + 1));
+  try {
+    return decodeURIComponent(match.slice(refreshCookieName.length + 1));
+  } catch {
+    // A cookie we did not write is no session.
+    return undefined;
+  }
 }
 
 function serializeCookie(

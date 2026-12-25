@@ -141,6 +141,20 @@ describeIfDatabase("publish notification outbox in Postgres", () => {
         expect(pushes).toHaveLength(statuses.length);
       })
   );
+
+  it.each([
+    { name: "sermon summary", prepare: publishableSermon },
+    { name: "Life post body", prepare: publishableLifePost }
+  ])("takes no half emoji from a long $name", ({ prepare }) =>
+    withFixture(async (fixture) => {
+      // One of the two has the cut inside an emoji, wherever it is.
+      for (const start of ["", "a"]) {
+        const { key, publish } = await prepare(fixture, start + "😀".repeat(100));
+        await publish();
+        expect(await messageCount(fixture, key)).toBeGreaterThan(0);
+      }
+    })
+  );
 });
 
 async function expectQueuedThenSentOnce(fixture: Fixture, key: string) {
@@ -290,7 +304,10 @@ async function cleanUp(fixture: Fixture, installationId: string) {
 }
 
 // A sermon with audio and reviewed content, sent for review.
-async function publishableSermon(fixture: Fixture): Promise<Publishable> {
+async function publishableSermon(
+  fixture: Fixture,
+  summary?: string
+): Promise<Publishable> {
   const storage = new SermonAudioStorageService({
     newStoragePath: (input) =>
       `memory:${input.sermonId}/${randomUUID()}`,
@@ -318,7 +335,8 @@ async function publishableSermon(fixture: Fixture): Promise<Publishable> {
       title: fixture.title,
       sourceLocale: "en",
       speaker: "Pastor",
-      sermonDate: "2026-07-12"
+      sermonDate: "2026-07-12",
+      ...(summary ? { summary } : {})
     },
     null
   );
@@ -360,7 +378,11 @@ async function publishableSermon(fixture: Fixture): Promise<Publishable> {
   };
 }
 
-async function publishableLifePost(fixture: Fixture): Promise<Publishable> {
+// With a longBody the notification takes its text from the post.
+async function publishableLifePost(
+  fixture: Fixture,
+  longBody?: string
+): Promise<Publishable> {
   const service = new LifePostWriteService(
     new PostgresLifePostRepository(fixture.db),
     { assertPublicImageReference: async () => undefined }
@@ -370,7 +392,7 @@ async function publishableLifePost(fixture: Fixture): Promise<Publishable> {
       clientRequestId: randomUUID(),
       type: "fellowship",
       title: fixture.title,
-      body: "Synthetic fellowship details."
+      body: longBody ?? "Synthetic fellowship details."
     }),
     null
   );
@@ -384,8 +406,9 @@ async function publishableLifePost(fixture: Fixture): Promise<Publishable> {
           visibility: "public",
           notifyApp: true,
           notification: {
-            title: "Fellowship",
-            body: "Synthetic copy.",
+            ...(longBody
+              ? {}
+              : { title: "Fellowship", body: "Synthetic copy." }),
             sourceLocale: "en"
           }
         },

@@ -215,6 +215,39 @@ describe("backend error envelope", () => {
   });
 });
 
+describe("malformed requests before a route", () => {
+  it("answers a path with a broken escape in the error envelope", async () => {
+    const { app } = await buildLoggedApp();
+    const response = await app.inject({ method: "GET", url: "/v1/groups/%zz" });
+    expect(response.statusCode).toBe(400);
+    expect(apiErrorSchema.parse(response.json()).error).toMatchObject({
+      code: "bad_request",
+      category: "validation_error"
+    });
+    await app.close();
+  });
+
+  it.each(["refresh", "logout"])(
+    "takes a refresh cookie nobody can read as none on %s",
+    async (action) => {
+      const { app } = await buildLoggedApp();
+      const send = async (headers: Record<string, string>) => {
+        const response = await app.inject({
+          method: "POST",
+          url: `/v1/admin/auth/${action}`,
+          headers
+        });
+        const { error } = response.json();
+        return [response.statusCode, error?.code];
+      };
+      const answer = await send({});
+      expect(answer[0]).toBeLessThan(500);
+      expect(await send({ cookie: "mbc_admin_refresh_token=%" })).toEqual(answer);
+      await app.close();
+    }
+  );
+});
+
 describe("error category contract", () => {
   function errorWithCategory(category: string) {
     return {

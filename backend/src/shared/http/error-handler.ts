@@ -7,7 +7,8 @@ import {
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 
-import { isInvalidDatabaseInput } from "../db/invalid_input.js";
+import { loggableError } from "../db/database_error_log.js";
+import { isRequestInputRefused } from "../db/invalid_input.js";
 import { appError, isAppError, nextActionForStatus } from "./app-error.js";
 import { pathWithoutQuery } from "./request_logging.js";
 
@@ -40,15 +41,31 @@ function handleRouteNotFound(request: FastifyRequest, reply: FastifyReply) {
   } satisfies ApiErrorEnvelope);
 }
 
+/**
+ * Answers a request Fastify refuses before it looks for a route, such as a
+ * path with a broken `%` escape: Fastify's `frameworkErrors`.
+ */
+export function handleFrameworkError(
+  error: FastifyError,
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  void handleError(error, request, reply);
+}
+
 function handleError(
   thrown: FastifyError | ZodError,
   request: FastifyRequest,
   reply: FastifyReply
 ) {
-  const error = isInvalidDatabaseInput(thrown) ? invalidInput() : thrown;
+  const error = isRequestInputRefused(thrown, request)
+    ? invalidInput()
+    : thrown;
   if (error !== thrown) {
-    // Without the driver's message, which quotes what was sent.
-    request.log.warn("request holds a value the database cannot store");
+    request.log.warn(
+      { err: loggableError(thrown) },
+      "request holds a value the database cannot store"
+    );
   }
   const requestId = request.id;
   // Request input is parsed with `parseRequest`, which throws a 400 AppError.
@@ -68,7 +85,7 @@ function handleError(
   // structured ids), but its message and details, which may hold provider or
   // driver text, only go to the error log.
   if (statusCode >= 500) {
-    request.log.error({ err: error, details }, "request failed");
+    request.log.error({ err: loggableError(error), details }, "request failed");
   }
 
   return reply.status(statusCode).send({

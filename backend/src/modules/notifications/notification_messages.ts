@@ -6,7 +6,11 @@ import type {
   Sermon
 } from "@mbc/api-contracts";
 
+import { excerpt } from "../../shared/text/cut_text.js";
 import type { PushMessage } from "./push.provider.js";
+
+/** The longest text a notification takes from the content it is about. */
+export const notificationBodyLength = 140;
 
 export function sermonPublishedMessage(sermon: Sermon): PushMessage {
   const summary = sermon.summary?.trim();
@@ -14,7 +18,7 @@ export function sermonPublishedMessage(sermon: Sermon): PushMessage {
     ? `New sermon: ${sermon.primaryReference}`
     : `New sermon: ${sermon.title}`;
   const body = summary?.length
-    ? summary.slice(0, 140)
+    ? excerpt(summary, notificationBodyLength)
     : `${sermon.title} by ${sermon.speaker}`;
 
   return {
@@ -35,7 +39,7 @@ export function lifePostPublishedMessage(
   const title = notification.title?.trim() || `Church life: ${post.title}`;
   const body =
     notification.body?.trim() ||
-    excerpt(post.body) ||
+    excerpt(post.body, notificationBodyLength) ||
     post.meta.trim() ||
     "A new church life update is available.";
 
@@ -59,8 +63,8 @@ export function weeklyBulletinPublishedMessage(
   const title = notification.title?.trim() || `Weekly bulletin: ${post.title}`;
   const body =
     notification.body?.trim() ||
-    excerpt(post.meta) ||
-    excerpt(post.body) ||
+    excerpt(post.meta, notificationBodyLength) ||
+    excerpt(post.body, notificationBodyLength) ||
     "This week's church bulletin is available.";
 
   return {
@@ -98,9 +102,4 @@ export function audienceForLifePost(post: LifePost): NotificationAudience {
 
 export function isWeeklyBulletinPost(post: Pick<LifePost, "type">) {
   return post.type === "weekly_bulletin" || post.type === "sunday";
-}
-
-function excerpt(value: string) {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  return normalized.length > 140 ? `${normalized.slice(0, 137)}...` : normalized;
 }

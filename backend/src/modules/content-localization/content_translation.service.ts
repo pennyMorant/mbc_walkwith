@@ -2,6 +2,7 @@ import type { ContentLocale, LocalizedContent, LocalizedResourceType } from "@mb
 
 import type { AiService } from "../ai/ai.service.js";
 import { isAppError } from "../../shared/http/app-error.js";
+import { characterBoundary } from "../../shared/text/cut_text.js";
 import type { ContentTranslationChunkRepository } from "./content_translation_chunk.repository.js";
 import type { ContentLocalizationService } from "./content-localization.service.js";
 
@@ -132,9 +133,12 @@ function splitText(value: string) {
       current = "";
     }
     if (paragraph.length > maximumChunkLength) {
-      for (let offset = 0; offset < paragraph.length; offset += maximumChunkLength) {
+      let offset = 0;
+      while (offset < paragraph.length) {
         if (current) chunks.push(current);
-        current = paragraph.slice(offset, offset + maximumChunkLength);
+        const end = characterBoundary(paragraph, offset + maximumChunkLength);
+        current = paragraph.slice(offset, end);
+        offset = end;
       }
     } else {
       current += paragraph;

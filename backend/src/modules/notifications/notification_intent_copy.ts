@@ -5,6 +5,8 @@ import type {
   NotificationType
 } from "@mbc/api-contracts";
 
+import { excerpt } from "../../shared/text/cut_text.js";
+import { notificationBodyLength } from "./notification_messages.js";
 import type { PushMessage } from "./push.provider.js";
 
 /** A business event's notification, before it is localized per locale. */
@@ -104,9 +106,9 @@ function notificationTitle(input: NotificationIntent, locale: ContentLocale, fie
 }
 
 function notificationBody(input: NotificationIntent, fields: Record<string, string>) {
-  if (input.type === "sermon_published") return excerpt(fields.summary ?? fields.title ?? input.body);
-  if (input.type === "life_post_published") return excerpt(fields.body ?? fields.meta ?? input.body);
-  if (input.type === "weekly_bulletin_published") return excerpt(fields.meta ?? fields.body ?? input.body);
+  if (input.type === "sermon_published") return excerpt(fields.summary ?? fields.title ?? input.body, notificationBodyLength);
+  if (input.type === "life_post_published") return excerpt(fields.body ?? fields.meta ?? input.body, notificationBodyLength);
+  if (input.type === "weekly_bulletin_published") return excerpt(fields.meta ?? fields.body ?? input.body, notificationBodyLength);
   return input.body;
 }
 
@@ -118,9 +120,4 @@ function localizedLabel(locale: ContentLocale, key: "newSermon" | "churchLife" |
     "zh-Hant": { newSermon: "新講道", churchLife: "教會生活", weeklyBulletin: "每週週報" }
   };
   return labels[locale][key];
-}
-
-function excerpt(value: string) {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  return normalized.length > 140 ? `${normalized.slice(0, 137)}...` : normalized;
 }
