@@ -13,10 +13,14 @@ import {
   newcomerProfiles
 } from "../../shared/db/schema/newcomers.js";
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
-import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type {
+  AuditLogBuilder,
+  AuditLogInput
+} from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   NewcomerCreateRecord,
+  NewcomerFollowUpAttempt,
   NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository,
   NewcomerStatus,
@@ -153,7 +157,7 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
   async createFollowUp(
     input: NewcomerFollowUpCreateInputWithAuthor,
     nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
-    audit: AuditLogBuilder<NewcomerFollowUp>
+    audit: (attempt: NewcomerFollowUpAttempt) => AuditLogInput[]
   ): Promise<NewcomerFollowUp | null> {
     const now = new Date();
     const completedAt =
@@ -162,7 +166,7 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
       // The row lock keeps the status the next one is chosen from: a change
       // made at the same time waits, or was already read here.
       const [newcomer] = await transaction
-        .select({ status: newcomerProfiles.status })
+        .select()
         .from(newcomerProfiles)
         .where(eq(newcomerProfiles.id, input.newcomerId))
         .for("update");
@@ -185,14 +189,21 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
         throw new Error("Failed to create newcomer follow-up.");
       }
       const status = nextStatus(newcomer.status);
-      if (status) {
-        await transaction
-          .update(newcomerProfiles)
-          .set({ status, updatedAt: now })
-          .where(eq(newcomerProfiles.id, input.newcomerId));
-      }
+      const [moved] = status
+        ? await transaction
+            .update(newcomerProfiles)
+            .set({ status, updatedAt: now })
+            .where(eq(newcomerProfiles.id, input.newcomerId))
+            .returning()
+        : [];
       const followUp = followUpFromRow(row);
-      await new PostgresAuditRepository(transaction).record(audit(followUp));
+      await new PostgresAuditRepository(transaction).recordAll(
+        audit({
+          followUp,
+          before: profileFromRow(newcomer),
+          after: profileFromRow(moved ?? newcomer)
+        })
+      );
       return followUp;
     });
   }

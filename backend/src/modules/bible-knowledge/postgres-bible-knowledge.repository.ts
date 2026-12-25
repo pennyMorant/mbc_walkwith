@@ -61,7 +61,7 @@ export class PostgresBibleKnowledgeRepository
   async create(
     input: BibleKnowledgeUpsertRequest,
     audit: AuditLogBuilder<BibleKnowledgeEntity> | null
-  ): Promise<BibleKnowledgeEntity> {
+  ): Promise<BibleKnowledgeEntity | null> {
     return this.db.transaction(async (transaction) => {
       const [row] = await transaction
         .insert(bibleKnowledgeEntities)
@@ -80,9 +80,10 @@ export class PostgresBibleKnowledgeRepository
           status: input.status,
           updatedAt: new Date()
         })
+        .onConflictDoNothing()
         .returning();
       if (!row) {
-        throw new Error("Failed to create Bible knowledge entity.");
+        return null;
       }
       const entity = entityFromRow(row);
       if (audit) {

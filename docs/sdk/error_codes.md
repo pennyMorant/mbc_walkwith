@@ -69,6 +69,14 @@ the guest response, and a write without a token still runs as a guest. See
   not the backend's English text, and does not report it. `AppSettings` reads
   a switch as the backend does: on only when its value is `true`.
 
+## Bible knowledge (admin)
+
+- `bible_knowledge_already_exists`: an entity with this id, locale and
+  translation exists (`409`, `state_conflict`, not retryable, `nextAction:
+  review_request`). The create changed nothing; `evidence` names the key. Edit
+  that entity, or use another id.
+- `bible_knowledge_not_found`: the entity to edit or delete no longer exists.
+
 ## Form submission ids
 
 - A create a client may send again after a lost answer names the submission

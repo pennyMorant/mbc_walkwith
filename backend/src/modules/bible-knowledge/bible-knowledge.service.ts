@@ -4,7 +4,10 @@ import type {
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
 
-import { bibleKnowledgeNotFound } from "./bible-knowledge-errors.js";
+import {
+  bibleKnowledgeAlreadyExists,
+  bibleKnowledgeNotFound
+} from "./bible-knowledge-errors.js";
 import type {
   BibleKnowledgeKey,
   BibleKnowledgeRepository
@@ -23,10 +26,17 @@ export class BibleKnowledgeService {
     return this.repository.list(query);
   }
 
-  create(input: BibleKnowledgeUpsertRequest, actorAdminUserId: string | null) {
-    return this.repository.create(input, (entity) =>
-      bibleKnowledgeCreateAudit(actorAdminUserId, entity)
+  async create(
+    input: BibleKnowledgeUpsertRequest,
+    actorAdminUserId: string | null
+  ) {
+    const entity = await this.repository.create(input, (created) =>
+      bibleKnowledgeCreateAudit(actorAdminUserId, created)
     );
+    if (!entity) {
+      throw bibleKnowledgeAlreadyExists(errorKey(input));
+    }
+    return entity;
   }
 
   async update(
@@ -55,9 +65,9 @@ export class BibleKnowledgeService {
 }
 
 function notFound(key: BibleKnowledgeKey) {
-  return bibleKnowledgeNotFound({
-    entityId: key.id,
-    locale: key.locale,
-    translationId: key.translationId
-  });
+  return bibleKnowledgeNotFound(errorKey(key));
+}
+
+function errorKey({ id, locale, translationId }: BibleKnowledgeKey) {
+  return { entityId: id, locale, translationId };
 }

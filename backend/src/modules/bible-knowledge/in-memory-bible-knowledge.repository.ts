@@ -72,7 +72,11 @@ export class InMemoryBibleKnowledgeRepository
   async create(
     input: BibleKnowledgeUpsertRequest,
     audit: AuditLogBuilder<BibleKnowledgeEntity> | null
-  ): Promise<BibleKnowledgeEntity> {
+  ): Promise<BibleKnowledgeEntity | null> {
+    // The Postgres primary key.
+    if (this.entities.has(entityKey(input))) {
+      return null;
+    }
     const entity = entityFromInput(input);
     return this.auditedChange(input, async (writer) => {
       this.entities.set(entityKey(input), entity);

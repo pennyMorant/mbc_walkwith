@@ -1,10 +1,16 @@
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  readingPlanAssignments,
+  readingPlans
+} from "../src/shared/db/schema/reading_plans.js";
 import {
   contentFixture,
   contentRows,
   readingDay,
   testDatabaseUrl,
+  waitForBlockedSession,
   whileFirstIsOpen,
   type ContentFixture
 } from "./content_postgres_test_support.js";
@@ -35,6 +41,23 @@ describeIfDatabase("overlapping content changes in Postgres", () => {
     const id = await plan();
     await plans.upsertDay(id, readingDay, adminId);
     return id;
+  };
+
+  // A published one-day plan someone has open, and the write of its day.
+  const openPlan = async (fixture: ContentFixture) => {
+    const { plans, adminId } = fixture;
+    const planId = await readyPlan(fixture);
+    await plans.updatePlan(planId, { status: "published" }, adminId);
+    const assignment = await plans.selfAssign(planId, viewer);
+    const [day] = await plans.listAdminDays(planId);
+    const complete = () =>
+      plans.updateDayProgress(assignment.id, day!.id, viewer, {
+        status: "completed",
+        note: ""
+      });
+    const current = async () =>
+      (await plans.getAssignmentDetail(assignment.id, viewer)).assignment;
+    return { planId, assignment, complete, current };
   };
 
   it("keeps a newcomer status set while a follow-up is saved", () =>
@@ -91,6 +114,70 @@ describeIfDatabase("overlapping content changes in Postgres", () => {
       expect((await contentRows(fixture)).days[0]!.title).toBe("Day 1");
     }));
 
+  it("saves no progress on a plan that is being paused", () =>
+    withFixture(async (fixture) => {
+      const { plans, adminId } = fixture;
+      const { planId, complete, current } = await openPlan(fixture);
+      const [paused, progressed] = await whileFirstIsOpen(
+        fixture,
+        () => plans.updatePlan(planId, { status: "paused" }, adminId),
+        complete
+      );
+      expect(paused.status).toBe("fulfilled");
+      expect(progressed).toMatchObject({
+        reason: { code: "reading_plan_progress_closed" }
+      });
+      expect(await current()).toMatchObject({
+        status: "not_started",
+        progress: []
+      });
+    }));
+
+  it("saves no progress on an assignment that is being abandoned", () =>
+    withFixture(async (fixture) => {
+      const { db } = fixture;
+      const { assignment, complete, current } = await openPlan(fixture);
+      // Abandoning writes no audit row to hold it open at, so its
+      // transaction is written out here.
+      const { settled } = await db.transaction(async (transaction) => {
+        await transaction
+          .update(readingPlanAssignments)
+          .set({ status: "abandoned", endedAt: new Date() })
+          .where(eq(readingPlanAssignments.id, assignment.id));
+        const settled = Promise.allSettled([complete()]);
+        await waitForBlockedSession(fixture);
+        // Wrapped, so the commit does not wait for the progress it blocks.
+        return { settled };
+      });
+      expect((await settled)[0]).toMatchObject({
+        reason: { code: "reading_plan_progress_closed" }
+      });
+      expect(await current()).toMatchObject({
+        status: "abandoned",
+        progress: []
+      });
+    }));
+
+  it("saves progress while the plan is being assigned to someone else", () =>
+    withFixture(async (fixture) => {
+      const { planId, complete, current } = await openPlan(fixture);
+      // The lock an open assignment holds on its plan.
+      await fixture.db.transaction(async (transaction) => {
+        await transaction
+          .select()
+          .from(readingPlans)
+          .where(eq(readingPlans.id, planId))
+          .for("share");
+        await Promise.race([
+          complete(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("progress waited")), 3000)
+          )
+        ]);
+      });
+      expect((await current()).status).toBe("completed");
+    }));
+
   it("keeps both of two edits to a Bible knowledge entry", () =>
     withFixture(async (fixture) => {
       const { knowledge, entityKey, adminId } = fixture;
@@ -109,6 +196,21 @@ describeIfDatabase("overlapping content changes in Postgres", () => {
           (afterJson as { summary: string }).summary === "Second edit"
       );
       expect(second!.beforeJson).toMatchObject({ name: "First edit" });
+    }));
+
+  it("creates a Bible knowledge entry once when two admins create it", () =>
+    withFixture(async (fixture) => {
+      const [first, second] = await whileFirstIsOpen(
+        fixture,
+        fixture.entity,
+        fixture.entity
+      );
+      expect(first.status).toBe("fulfilled");
+      expect(second).toMatchObject({
+        reason: { code: "bible_knowledge_already_exists", statusCode: 409 }
+      });
+      expect((await contentRows(fixture)).entities).toHaveLength(1);
+      expect(await fixture.audits()).toHaveLength(1);
     }));
 
   it("saves no response to a guide that is being withdrawn", () =>

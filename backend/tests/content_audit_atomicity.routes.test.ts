@@ -352,6 +352,103 @@ describe("content audit atomicity", () => {
     }
   );
 
+  it("audits a newcomer's move to contacted beside the follow-up, all or none", async () => {
+    const harness = await buildTestApp();
+    try {
+      const { app } = harness;
+      const { accessToken } = await login(app);
+      const inject = (call: Call) => request(app, accessToken, call);
+      const id = await newcomer(async (call) => (await inject(call)).json().data);
+      const followUp: Call = {
+        method: "POST",
+        url: `/v1/admin/newcomers/${id}/follow-ups`,
+        payload: { note: secret, status: "completed" }
+      };
+      const moves = async () => {
+        const audits = await inject({
+          method: "GET",
+          url: `/v1/admin/audit-logs?resourceType=newcomer&resourceId=${id}&limit=20`
+        });
+        return expectResponseData(
+          audits,
+          auditLogListResponseSchema,
+          "newcomer audit"
+        ).items.filter((row) => row.action === "newcomer.update");
+      };
+      const status = async () =>
+        (await inject({ method: "GET", url: `/v1/admin/newcomers/${id}` })).json()
+          .data.status;
+
+      // The second row fails: the first must not stay.
+      const record = InMemoryAuditRepository.prototype.record;
+      let writes = 0;
+      const auditWrite = vi
+        .spyOn(InMemoryAuditRepository.prototype, "record")
+        .mockImplementation(async function (
+          this: InMemoryAuditRepository,
+          row
+        ) {
+          writes += 1;
+          if (writes === 2) {
+            throw new Error("audit store unavailable");
+          }
+          return record.call(this, row);
+        });
+      expect((await inject(followUp)).statusCode).toBe(500);
+      auditWrite.mockRestore();
+      expect(await status()).toBe("new");
+      expect(await moves()).toEqual([]);
+
+      expect((await inject(followUp)).statusCode).toBe(200);
+      expect(await status()).toBe("contacted");
+      // Another completed follow-up moves nothing, and audits no move.
+      expect((await inject(followUp)).statusCode).toBe(200);
+      const rows = await moves();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        beforeJson: { status: "new" },
+        afterJson: { status: "contacted" }
+      });
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("refuses a Bible knowledge entry whose key is taken", async () => {
+    const harness = await buildTestApp();
+    try {
+      const { app } = harness;
+      const { accessToken } = await login(app);
+      const inject = (call: Call) => request(app, accessToken, call);
+      const list = async () =>
+        (await inject({ method: "GET", url: entityReads()[0]! })).json().data;
+      const before = await list();
+      const refused = await inject({
+        method: "POST",
+        url: "/v1/admin/bible-knowledge",
+        payload: {
+          ...before.items.find((item: { id: string }) => item.id === "jesus"),
+          name: "Overwritten"
+        }
+      });
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error).toMatchObject({
+        code: "bible_knowledge_already_exists",
+        category: "state_conflict",
+        retryable: false,
+        evidence: { entityId: "jesus", locale: "en", translationId: "web" }
+      });
+      expect(await list()).toEqual(before);
+      const audits = await inject({
+        method: "GET",
+        url: "/v1/admin/audit-logs?resourceType=bible_knowledge&limit=20"
+      });
+      expect(audits.json().data.items).toEqual([]);
+    } finally {
+      await harness.close();
+    }
+  });
+
   it("audits nothing when someone already has the plan open", async () => {
     const harness = await buildTestApp();
     try {

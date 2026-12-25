@@ -17,7 +17,7 @@ import type {
   NewcomerStatus
 } from "./newcomer.repository.js";
 import {
-  newcomerFollowUpAudit,
+  newcomerFollowUpAudits,
   newcomerSubmitAudit,
   newcomerUpdateAudit
 } from "./newcomer_audit.js";
@@ -82,7 +82,7 @@ export class NewcomerService {
   /**
    * An admin's follow-up, audited in its transaction. A completed one moves
    * a newcomer nobody had contacted yet to contacted in the same
-   * transaction.
+   * transaction, with an audit row of its own.
    */
   async createFollowUp(
     newcomerId: string,
@@ -100,7 +100,7 @@ export class NewcomerService {
         authorName: actor?.name ?? ""
       },
       (current) => statusAfterFollowUp(input.status, current),
-      (created) => newcomerFollowUpAudit(actorAdminUserId, created)
+      (attempt) => newcomerFollowUpAudits(actorAdminUserId, attempt)
     );
     if (!followUp) {
       throw newcomerNotFound(newcomerId);

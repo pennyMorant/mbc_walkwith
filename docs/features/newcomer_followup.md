@@ -119,7 +119,8 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
   `newcomer.follow_up.create` 相同。
 - 跟进与状态：保存跟进和随之的状态推进（`completed` 跟进把 `new`/`assigned` 推进到
   `contacted`）在同一事务内完成，并锁定新朋友资料行：不会只保存跟进，也不会覆盖同时
-  做出的状态修改。
+  做出的状态修改。推进了状态时另写一行 `newcomer.update` 审计（含前后快照），两行一起
+  写入或都不写。
 - 提交幂等：访客没有账号，`clientRequestId` 单独唯一（`client_request_id` 的唯一
   索引，UUID v4 无法猜到），连同全部字段（含安装的 external user id）的哈希存在资料
   行上。创建事务内先取这个 id 的 advisory lock 再查找已有资料。同一 ID 和内容重发得到第一次的答复（ID、所送姓名、状态 `new`、创建时间），

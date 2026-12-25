@@ -10,7 +10,10 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
-import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type {
+  AuditLogBuilder,
+  AuditLogInput
+} from "../audit/audit.repository.js";
 
 export interface NewcomerRepository {
   list(query: NewcomerListQuery): Promise<NewcomerProfile[]>;
@@ -32,12 +35,12 @@ export interface NewcomerRepository {
   ): Promise<NewcomerProfile | null>;
   listFollowUps(newcomerId: string): Promise<NewcomerFollowUp[]>;
   // Saves the follow-up, moves the profile to the status nextStatus gives
-  // for its current one (null keeps it) and records the audit row, all in one
+  // for its current one (null keeps it) and records the audit rows, all in one
   // transaction with the profile locked. Null when the profile is unknown.
   createFollowUp(
     input: NewcomerFollowUpCreateInputWithAuthor,
     nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
-    audit: AuditLogBuilder<NewcomerFollowUp>
+    audit: (attempt: NewcomerFollowUpAttempt) => AuditLogInput[]
   ): Promise<NewcomerFollowUp | null>;
 }
 
@@ -47,6 +50,11 @@ export type NewcomerStatus = NewcomerProfile["status"];
 export type NewcomerUpdateAttempt = {
   before: NewcomerProfile;
   after: NewcomerProfile;
+};
+
+/** A follow-up, and its newcomer before and after it was saved. */
+export type NewcomerFollowUpAttempt = NewcomerUpdateAttempt & {
+  followUp: NewcomerFollowUp;
 };
 
 /**

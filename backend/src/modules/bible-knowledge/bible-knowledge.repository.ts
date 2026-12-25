@@ -27,10 +27,11 @@ export type BibleKnowledgeUpdateAttempt = {
 export interface BibleKnowledgeRepository {
   list(query: BibleKnowledgeListQuery): Promise<BibleKnowledgeEntity[]>;
   getByKey(key: BibleKnowledgeKey): Promise<BibleKnowledgeEntity | null>;
+  /** Null when the key is taken: that entity stays, and nothing is audited. */
   create(
     input: BibleKnowledgeUpsertRequest,
     audit: AuditLogBuilder<BibleKnowledgeEntity> | null
-  ): Promise<BibleKnowledgeEntity>;
+  ): Promise<BibleKnowledgeEntity | null>;
   update(
     key: BibleKnowledgeKey,
     input: BibleKnowledgeUpdateRequest,

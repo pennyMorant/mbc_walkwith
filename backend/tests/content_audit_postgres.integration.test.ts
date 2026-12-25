@@ -14,6 +14,8 @@ const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
 
 type AuditedChange = {
   action: string;
+  // The row written with it for what else the change moved.
+  alsoAudits?: string;
   // Makes what the change needs and returns its id.
   prepare: (fixture: ContentFixture) => Promise<string>;
   run: (fixture: ContentFixture, id: string) => Promise<unknown>;
@@ -39,6 +41,7 @@ const auditedChanges: AuditedChange[] = [
   {
     // Also moves the newcomer from new to contacted.
     action: "newcomer.follow_up.create",
+    alsoAudits: "newcomer.update",
     prepare: ({ newcomer }) => newcomer(),
     run: ({ newcomers, adminId }, id) =>
       newcomers.createFollowUp(
@@ -153,7 +156,7 @@ describeIfDatabase("content audits in Postgres", () => {
 
   it.each(auditedChanges)(
     "rolls $action back with its failed audit and audits the retry once",
-    async ({ action, prepare, run }) => {
+    async ({ action, alsoAudits, prepare, run }) => {
       const fixture = await contentFixture();
       try {
         const id = await prepare(fixture);
@@ -173,8 +176,13 @@ describeIfDatabase("content audits in Postgres", () => {
         await run(fixture, id);
         expect(await contentRows(fixture)).not.toEqual(rowsBefore);
         const audits = await fixture.audits();
-        expect(audits).toHaveLength(auditsBefore.length + 1);
-        expect(audits.filter((row) => row.action === action)).toHaveLength(1);
+        expect(audits.map((row) => row.action).sort()).toEqual(
+          [
+            ...auditsBefore.map((row) => row.action),
+            action,
+            ...(alsoAudits ? [alsoAudits] : [])
+          ].sort()
+        );
         expect(JSON.stringify(audits)).not.toContain(privateText);
       } finally {
         await fixture.cleanUp();

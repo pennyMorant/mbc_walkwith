@@ -300,13 +300,30 @@ export async function contentRows({ db, tag, sermonId, entityKey }: ContentFixtu
   };
 }
 
+/** Waits until one of the fixture's own sessions waits for a lock. */
+export async function waitForBlockedSession({
+  db,
+  applicationName
+}: ContentFixture) {
+  await vi.waitFor(
+    async () => {
+      const waiting = await db.execute(sql`
+        select 1 from pg_stat_activity
+        where application_name = ${applicationName}
+          and wait_event_type = 'Lock'`);
+      expect(waiting.rows).toHaveLength(1);
+    },
+    { timeout: 4000, interval: 20 }
+  );
+}
+
 /**
  * Runs second while first, which audits its change, holds its transaction
  * open at the audit write. Second must wait for a lock first holds; first
  * then commits and both finish.
  */
 export async function whileFirstIsOpen<A, B>(
-  { db, applicationName }: ContentFixture,
+  fixture: ContentFixture,
   first: () => Promise<A>,
   second: () => Promise<B>
 ) {
@@ -331,16 +348,7 @@ export async function whileFirstIsOpen<A, B>(
   const secondRun = second();
   const settled = Promise.allSettled([firstRun, secondRun]);
   try {
-    await vi.waitFor(
-      async () => {
-        const waiting = await db.execute(sql`
-          select 1 from pg_stat_activity
-          where application_name = ${applicationName}
-            and wait_event_type = 'Lock'`);
-        expect(waiting.rows).toHaveLength(1);
-      },
-      { timeout: 4000, interval: 20 }
-    );
+    await waitForBlockedSession(fixture);
   } finally {
     release();
     await settled;

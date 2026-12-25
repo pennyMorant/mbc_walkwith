@@ -321,7 +321,7 @@ export class InMemoryReadingPlanRepository
         completedAt: assignment.completedAt,
         endedAt: assignment.endedAt
       },
-      durationDays: plan.durationDays,
+      durationDays: assignment.planDurationDays,
       completedDayCount: this.completedDayCountForAssignment(assignmentId),
       now
     });

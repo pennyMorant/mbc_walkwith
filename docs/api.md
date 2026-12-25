@@ -1732,7 +1732,9 @@ Auth: admin with `newcomers:read` or `newcomers:manage`.
 
 Admin can assign a follow-up owner, update status, link a member user id, set
 the next follow-up time, and create follow-up notes. Follow-up note bodies are
-admin-only and audit payloads store only `hasNote`.
+admin-only and audit payloads store only `hasNote`. A completed follow-up moves
+a `new` or `assigned` newcomer to `contacted` in the same transaction, audited
+as its own `newcomer.update`.
 
 Newcomer PATCH requests must contain at least one field. Non-completed follow-up
 records require `plannedAt` and reject `completedAt`; completed records receive

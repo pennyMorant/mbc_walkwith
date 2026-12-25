@@ -48,6 +48,27 @@ describe("reading plan repository concurrency guards", () => {
       (await repository.getAssignmentById(assignment.id))?.progress
     ).toEqual([]);
   });
+
+  it("completes an assignment at the length it was assigned with", async () => {
+    const { repository, plan, day, assignment } = await assignedPlan();
+    // The service refuses this; the assignment's own length must still rule.
+    await repository.updatePlan(
+      plan.id,
+      { durationDays: 2 },
+      () => undefined,
+      (updated) => readingPlanAudit(null, "reading_plan.update", updated)
+    );
+
+    await repository.upsertDayProgress(assignment.id, day.id, {
+      status: "completed",
+      note: ""
+    });
+
+    expect(await repository.getAssignmentById(assignment.id)).toMatchObject({
+      status: "completed",
+      planDurationDays: 1
+    });
+  });
 });
 
 async function assignedPlan() {
@@ -88,5 +109,5 @@ async function assignedPlan() {
     () => undefined,
     null
   );
-  return { repository, day: day!, assignment: assignment! };
+  return { repository, plan, day: day!, assignment: assignment! };
 }

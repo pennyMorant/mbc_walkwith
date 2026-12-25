@@ -55,7 +55,11 @@ try {
       );
       updated += 1;
     } else {
-      await repository.create(row, null);
+      if (!(await repository.create(row, null))) {
+        throw new Error(
+          `Bible knowledge entity ${row.id} (${row.locale}) was created by someone else during the import. Run it again.`
+        );
+      }
       created += 1;
     }
   }

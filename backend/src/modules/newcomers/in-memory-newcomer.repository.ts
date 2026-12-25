@@ -10,6 +10,7 @@ import type { ClientRequestResult } from "../../shared/idempotency/client_reques
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
   AuditLogBuilder,
+  AuditLogInput,
   AuditLogWriter
 } from "../audit/audit.repository.js";
 import {
@@ -18,6 +19,7 @@ import {
 } from "../audit/deferred_audit_writer.js";
 import type {
   NewcomerCreateRecord,
+  NewcomerFollowUpAttempt,
   NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository,
   NewcomerStatus,
@@ -133,7 +135,7 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
   async createFollowUp(
     input: NewcomerFollowUpCreateInputWithAuthor,
     nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
-    audit: AuditLogBuilder<NewcomerFollowUp>
+    audit: (attempt: NewcomerFollowUpAttempt) => AuditLogInput[]
   ): Promise<NewcomerFollowUp | null> {
     const newcomer = this.newcomers.get(input.newcomerId);
     if (!newcomer) {
@@ -155,10 +157,9 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
     return this.auditedChange(input.newcomerId, async (writer) => {
       this.followUps.set(followUp.id, followUp);
       const status = nextStatus(newcomer.status);
-      if (status) {
-        this.newcomers.set(newcomer.id, { ...newcomer, status, updatedAt: now });
-      }
-      await writer.record(audit(followUp));
+      const after = status ? { ...newcomer, status, updatedAt: now } : newcomer;
+      this.newcomers.set(newcomer.id, after);
+      await writer.recordAll(audit({ followUp, before: newcomer, after }));
       return followUp;
     });
   }
