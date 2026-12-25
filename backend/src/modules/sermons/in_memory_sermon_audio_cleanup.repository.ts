@@ -10,6 +10,10 @@ import {
   isCleanupClaimable,
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -73,12 +77,14 @@ export class InMemorySermonAudioCleanupRepository
 
   async list(
     query: SermonAudioCleanupListQuery
-  ): Promise<SermonAudioCleanupTask[]> {
-    return [...this.tasks.values()]
-      .filter((task) => !query.status || task.status === query.status)
-      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-      .slice(0, query.limit)
-      .map(toPublicSermonAudioCleanupTask);
+  ): Promise<ListPage<SermonAudioCleanupTask>> {
+    return pageAfterListCursor(
+      [...this.tasks.values()]
+        .filter((task) => !query.status || task.status === query.status)
+        .map(toPublicSermonAudioCleanupTask),
+      (task) => ({ at: task.updatedAt, id: task.id }),
+      query
+    );
   }
 
   async getById(id: string): Promise<SermonAudioCleanupTaskRecord | null> {

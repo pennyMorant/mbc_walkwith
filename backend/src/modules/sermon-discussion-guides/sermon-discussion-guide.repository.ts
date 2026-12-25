@@ -8,6 +8,7 @@ import type {
   SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type SermonDiscussionViewer = {
@@ -30,7 +31,7 @@ export class SermonDiscussionPublicGuideConflictError extends Error {
 export interface SermonDiscussionGuideRepository {
   listGuides(
     query: SermonDiscussionGuideListQuery
-  ): Promise<SermonDiscussionGuide[]>;
+  ): Promise<ListPage<SermonDiscussionGuide>>;
   getGuideById(id: string): Promise<SermonDiscussionGuide | null>;
   getPublishedGuideBySermonId(
     sermonId: string
@@ -46,7 +47,7 @@ export interface SermonDiscussionGuideRepository {
   ): Promise<SermonDiscussionGuide | null>;
   listResponses(
     query: SermonDiscussionResponseListQuery
-  ): Promise<SermonDiscussionResponse[]>;
+  ): Promise<ListPage<SermonDiscussionResponse>>;
   // Runs validate, which throws the refusal, on the guide as it is locked
   // while the response is saved. Null when there is no such guide.
   createResponse(

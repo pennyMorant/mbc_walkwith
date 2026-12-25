@@ -8,6 +8,10 @@ import {
   isCleanupClaimed,
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -80,11 +84,16 @@ export class InMemoryMediaCleanupRepository
     return task;
   }
 
-  async list(query: MediaCleanupListQuery): Promise<MediaCleanupTaskRecord[]> {
-    return [...this.tasks.values()]
-      .filter((task) => !query.status || task.status === query.status)
-      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-      .slice(0, query.limit);
+  async list(
+    query: MediaCleanupListQuery
+  ): Promise<ListPage<MediaCleanupTaskRecord>> {
+    return pageAfterListCursor(
+      [...this.tasks.values()].filter(
+        (task) => !query.status || task.status === query.status
+      ),
+      (task) => ({ at: task.updatedAt, id: task.id }),
+      query
+    );
   }
 
   async getById(id: string): Promise<MediaCleanupTaskRecord | null> {

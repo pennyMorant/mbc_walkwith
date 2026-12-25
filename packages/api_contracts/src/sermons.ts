@@ -1,7 +1,7 @@
 import { contentStatuses } from "@mbc/shared-types";
 import { z } from "zod";
 import { contentLocaleSchema } from "./content_localization.js";
-import { listCursorSchema } from "./list_cursor.js";
+import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
 
 export const sermonStatusSchema = z.enum(contentStatuses);
 export const sermonDateSchema = z.string().date();
@@ -232,11 +232,13 @@ export const sermonAudioCleanupTaskSchema = z.object({
 
 export const sermonAudioCleanupListQuerySchema = z.object({
   status: sermonAudioCleanupStatusSchema.optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(100).default(50)
 });
 
 export const sermonAudioCleanupListResponseSchema = z.object({
-  items: z.array(sermonAudioCleanupTaskSchema)
+  items: z.array(sermonAudioCleanupTaskSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type SermonStatus = z.infer<typeof sermonStatusSchema>;
@@ -266,6 +268,9 @@ export type SermonAudioCleanupTask = z.infer<
 >;
 export type SermonAudioCleanupListQuery = z.infer<
   typeof sermonAudioCleanupListQuerySchema
+>;
+export type SermonAudioCleanupListResponse = z.infer<
+  typeof sermonAudioCleanupListResponseSchema
 >;
 export type SermonListQuery = z.infer<typeof sermonListQuerySchema>;
 export type SermonRecommendationQuery = z.infer<

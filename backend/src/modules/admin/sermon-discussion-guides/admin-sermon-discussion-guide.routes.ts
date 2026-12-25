@@ -8,7 +8,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { SermonDiscussionGuideService } from "../../sermon-discussion-guides/sermon-discussion-guide.service.js";
 
@@ -33,7 +33,8 @@ export async function registerAdminSermonDiscussionGuideRoutes(
         sermonDiscussionGuideListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listGuides(query) });
+      const page = await service.listGuides(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -82,7 +83,8 @@ export async function registerAdminSermonDiscussionGuideRoutes(
         guideId: params.guideId,
         status: "shared_with_group"
       });
-      return ok({ items: await service.listResponses(query) });
+      const page = await service.listResponses(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

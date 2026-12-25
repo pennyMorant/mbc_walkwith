@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const mediaAssetKindSchema = z.enum([
   "image",
   "audio",
@@ -39,11 +41,13 @@ export const mediaAssetListQuerySchema = z.object({
   kind: mediaAssetKindSchema.optional(),
   visibility: mediaVisibilitySchema.optional(),
   consentStatus: mediaConsentStatusSchema.optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50)
 });
 
 export const mediaAssetListResponseSchema = z.object({
-  items: z.array(mediaAssetSchema)
+  items: z.array(mediaAssetSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const mediaUsageSourceSchema = z.enum([
@@ -96,11 +100,13 @@ export const mediaCleanupTaskSchema = z.object({
 
 export const mediaCleanupListQuerySchema = z.object({
   status: mediaCleanupStatusSchema.optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50)
 });
 
 export const mediaCleanupListResponseSchema = z.object({
-  items: z.array(mediaCleanupTaskSchema)
+  items: z.array(mediaCleanupTaskSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const mediaAssetUploadMetadataSchema = z.object({
@@ -142,6 +148,9 @@ export type MediaCleanupReason = z.infer<typeof mediaCleanupReasonSchema>;
 export type MediaCleanupTask = z.infer<typeof mediaCleanupTaskSchema>;
 export type MediaCleanupListQuery = z.infer<
   typeof mediaCleanupListQuerySchema
+>;
+export type MediaCleanupListResponse = z.infer<
+  typeof mediaCleanupListResponseSchema
 >;
 export type MediaAssetUploadMetadata = z.infer<
   typeof mediaAssetUploadMetadataSchema

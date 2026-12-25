@@ -9,6 +9,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -33,25 +37,27 @@ export class InMemorySermonDiscussionGuideRepository
 
   async listGuides(
     query: SermonDiscussionGuideListQuery
-  ): Promise<SermonDiscussionGuide[]> {
+  ): Promise<ListPage<SermonDiscussionGuide>> {
     const needle = query.query?.trim().toLowerCase();
-    return [...this.guides.values()]
-      .filter((guide) => {
-        if (query.sermonId && guide.sermonId !== query.sermonId) {
-          return false;
-        }
-        if (query.status && guide.status !== query.status) {
-          return false;
-        }
-        if (query.audienceType && guide.audienceType !== query.audienceType) {
-          return false;
-        }
-        return needle
-          ? `${guide.title} ${guide.summary}`.toLowerCase().includes(needle)
-          : true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    const guides = [...this.guides.values()].filter((guide) => {
+      if (query.sermonId && guide.sermonId !== query.sermonId) {
+        return false;
+      }
+      if (query.status && guide.status !== query.status) {
+        return false;
+      }
+      if (query.audienceType && guide.audienceType !== query.audienceType) {
+        return false;
+      }
+      return needle
+        ? `${guide.title} ${guide.summary}`.toLowerCase().includes(needle)
+        : true;
+    });
+    return pageAfterListCursor(
+      guides,
+      (guide) => ({ at: guide.updatedAt, id: guide.id }),
+      query
+    );
   }
 
   async getGuideById(id: string): Promise<SermonDiscussionGuide | null> {
@@ -151,22 +157,24 @@ export class InMemorySermonDiscussionGuideRepository
 
   async listResponses(
     query: SermonDiscussionResponseListQuery
-  ): Promise<SermonDiscussionResponse[]> {
-    return [...this.responses.values()]
-      .filter((response) => {
-        if (query.guideId && response.guideId !== query.guideId) {
-          return false;
-        }
-        if (query.status && response.status !== query.status) {
-          return false;
-        }
-        if (query.userType && response.userType !== query.userType) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+  ): Promise<ListPage<SermonDiscussionResponse>> {
+    const responses = [...this.responses.values()].filter((response) => {
+      if (query.guideId && response.guideId !== query.guideId) {
+        return false;
+      }
+      if (query.status && response.status !== query.status) {
+        return false;
+      }
+      if (query.userType && response.userType !== query.userType) {
+        return false;
+      }
+      return true;
+    });
+    return pageAfterListCursor(
+      responses,
+      (response) => ({ at: response.updatedAt, id: response.id }),
+      query
+    );
   }
 
   async createResponse(

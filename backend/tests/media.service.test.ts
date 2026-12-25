@@ -56,7 +56,7 @@ describe("MediaService", () => {
       copyrightSource: null
     }, null);
 
-    expect(await cleanupService.list({ limit: 50 })).toEqual([]);
+    expect((await cleanupService.list({ limit: 50 })).items).toEqual([]);
   });
 
   it("removes a newly uploaded object when metadata persistence fails", async () => {
@@ -95,7 +95,7 @@ describe("MediaService", () => {
         return null;
       },
       async list() {
-        return [];
+        return { items: [], nextCursor: null };
       },
       async update() {
         return null;
@@ -168,7 +168,9 @@ describe("MediaService", () => {
       }, null)
     ).rejects.toThrow("database unavailable");
 
-    const [failed] = await cleanupService.list({ status: "failed", limit: 50 });
+    const {
+      items: [failed]
+    } = await cleanupService.list({ status: "failed", limit: 50 });
     expect(failed).toMatchObject({
       reason: "unbound_upload",
       status: "failed",
@@ -216,7 +218,7 @@ describe("MediaService", () => {
       code: "media_cleanup_not_ready"
     });
     expect(deleted).toEqual([]);
-    expect((await activeService.list({ limit: 50 }))[0]?.retryable).toBe(false);
+    expect((await activeService.list({ limit: 50 })).items[0]?.retryable).toBe(false);
 
     const staleService = new MediaCleanupService(
       repository,
@@ -224,7 +226,7 @@ describe("MediaService", () => {
       auditLog,
       () => new Date(new Date(task.createdAt).getTime() + 16 * 60_000)
     );
-    expect((await staleService.list({ limit: 50 }))[0]?.retryable).toBe(true);
+    expect((await staleService.list({ limit: 50 })).items[0]?.retryable).toBe(true);
     await expect(staleService.retry(task.id, null)).resolves.toMatchObject({
       status: "succeeded"
     });
@@ -288,7 +290,9 @@ describe("MediaService", () => {
     }, null);
     expect(approved.url).toContain("https://media.example/public/images/");
     expect(copied).toHaveLength(1);
-    const [failed] = await cleanupService.list({ status: "failed", limit: 50 });
+    const {
+      items: [failed]
+    } = await cleanupService.list({ status: "failed", limit: 50 });
     expect(failed).toMatchObject({
       mediaAssetId: uploaded.id,
       reason: "relocated_source",
@@ -363,7 +367,7 @@ function failingMediaRepository(): MediaRepository {
       return null;
     },
     async list() {
-      return [];
+      return { items: [], nextCursor: null };
     },
     async update() {
       return null;

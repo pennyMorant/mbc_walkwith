@@ -5,6 +5,7 @@ import type {
 import { and, desc, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { sermonAudioCleanupTasks, sermons } from "../../shared/db/schema/sermons.js";
 import {
   cleanupClaimEnd,
@@ -12,6 +13,11 @@ import {
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
 import { claimPostgresCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -43,16 +49,33 @@ export class PostgresSermonAudioCleanupRepository
 
   async list(
     query: SermonAudioCleanupListQuery
-  ): Promise<SermonAudioCleanupTask[]> {
+  ): Promise<ListPage<SermonAudioCleanupTask>> {
     const rows = await this.db
       .select()
       .from(sermonAudioCleanupTasks)
       .where(
-        query.status ? eq(sermonAudioCleanupTasks.status, query.status) : undefined
+        and(
+          query.status
+            ? eq(sermonAudioCleanupTasks.status, query.status)
+            : undefined,
+          afterListCursor(
+            sermonAudioCleanupTasks.updatedAt,
+            sermonAudioCleanupTasks.id,
+            query.cursor ? decodeListCursor(query.cursor) : null
+          )
+        )
       )
-      .orderBy(desc(sermonAudioCleanupTasks.updatedAt))
-      .limit(query.limit);
-    return rows.map((row) => toPublicSermonAudioCleanupTask(toRecord(row)));
+      .orderBy(
+        desc(sermonAudioCleanupTasks.updatedAt),
+        desc(sermonAudioCleanupTasks.id)
+      )
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      (row) => toPublicSermonAudioCleanupTask(toRecord(row))
+    );
   }
 
   async getById(id: string): Promise<SermonAudioCleanupTaskRecord | null> {

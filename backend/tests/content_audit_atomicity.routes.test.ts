@@ -507,7 +507,9 @@ describe("content audit atomicity", () => {
         sermonDiscussionResponseHideAudit(null, hidden)
       );
     const statuses = async () =>
-      (await guides.listResponses({ limit: 10 })).map((item) => item.status);
+      (await guides.listResponses({ limit: 10 })).items.map(
+        (item) => item.status
+      );
 
     vi.spyOn(audit, "recordAll").mockRejectedValueOnce(
       new Error("audit store unavailable")

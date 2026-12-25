@@ -9,7 +9,7 @@ import type {
   CleanupClaimTarget,
   CleanupTaskSchedule
 } from "../../shared/object_cleanup/object_cleanup_task.js";
-
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type MediaCleanupTaskRecord = Omit<MediaCleanupTask, "retryable"> &
@@ -31,7 +31,7 @@ export interface MediaCleanupRepository {
     input: ScheduleMediaCleanupInput,
     now: Date
   ): Promise<MediaCleanupTaskRecord | null>;
-  list(query: MediaCleanupListQuery): Promise<MediaCleanupTaskRecord[]>;
+  list(query: MediaCleanupListQuery): Promise<ListPage<MediaCleanupTaskRecord>>;
   getById(id: string): Promise<MediaCleanupTaskRecord | null>;
   // Null when no such task can be claimed. A task whose object is in use is
   // removed instead of claimed.

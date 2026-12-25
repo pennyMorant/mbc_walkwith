@@ -16,6 +16,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -48,25 +52,27 @@ export class InMemoryReadingPlanRepository
 
   constructor(private readonly audit: AuditLogWriter) {}
 
-  async listPlans(query: ReadingPlanListQuery): Promise<ReadingPlan[]> {
+  async listPlans(query: ReadingPlanListQuery): Promise<ListPage<ReadingPlan>> {
     const needle = query.query?.trim().toLowerCase();
-    return [...this.plans.values()]
-      .filter((plan) => {
-        if (query.status && plan.status !== query.status) {
-          return false;
-        }
-        if (query.visibility && plan.visibility !== query.visibility) {
-          return false;
-        }
-        if (query.locale && plan.locale !== query.locale) {
-          return false;
-        }
-        return needle
-          ? `${plan.title} ${plan.description}`.toLowerCase().includes(needle)
-          : true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    const plans = [...this.plans.values()].filter((plan) => {
+      if (query.status && plan.status !== query.status) {
+        return false;
+      }
+      if (query.visibility && plan.visibility !== query.visibility) {
+        return false;
+      }
+      if (query.locale && plan.locale !== query.locale) {
+        return false;
+      }
+      return needle
+        ? `${plan.title} ${plan.description}`.toLowerCase().includes(needle)
+        : true;
+    });
+    return pageAfterListCursor(
+      plans,
+      (plan) => ({ at: plan.updatedAt, id: plan.id }),
+      query
+    );
   }
 
   async getPlanById(id: string): Promise<ReadingPlan | null> {
@@ -158,8 +164,8 @@ export class InMemoryReadingPlanRepository
 
   async listAssignments(
     query: ReadingPlanAssignmentListQuery
-  ): Promise<ReadingPlanAssignment[]> {
-    return [...this.assignments.values()]
+  ): Promise<ReadingPlanAssignmentPage> {
+    const assignments = [...this.assignments.values()]
       .map((assignment) => this.withProgress(assignment))
       .filter((assignment) => {
         if (query.planId && assignment.planId !== query.planId) {
@@ -175,9 +181,12 @@ export class InMemoryReadingPlanRepository
           return false;
         }
         return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+      });
+    return pageAfterListCursor(
+      assignments,
+      (assignment) => ({ at: assignment.updatedAt, id: assignment.id }),
+      query
+    );
   }
 
   async listAssignmentsForViewer(

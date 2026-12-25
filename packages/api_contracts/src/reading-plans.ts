@@ -3,7 +3,8 @@ import { z } from "zod";
 import {
   isCanonicalIsoTime,
   listCursorIdPattern,
-  listCursorTimePattern
+  listCursorTimePattern,
+  uuidListCursorSchema
 } from "./list_cursor.js";
 
 export const readingPlanStatusSchema = z.enum([
@@ -147,6 +148,7 @@ export const readingPlanAssignmentStatusUpdateRequestSchema = z.object({
 });
 
 export const readingPlanListQuerySchema = z.object({
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
   status: readingPlanStatusSchema.optional(),
   visibility: readingPlanVisibilitySchema.optional(),
@@ -155,6 +157,7 @@ export const readingPlanListQuerySchema = z.object({
 });
 
 export const readingPlanAssignmentListQuerySchema = z.object({
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
   planId: z.string().uuid().optional(),
   userType: readingPlanUserTypeSchema.optional(),
@@ -195,7 +198,8 @@ export const readingPlanMyAssignmentListQuerySchema = z.object({
 });
 
 export const readingPlanListResponseSchema = z.object({
-  items: z.array(readingPlanSchema)
+  items: z.array(readingPlanSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const readingPlanDayListResponseSchema = z.object({
@@ -264,4 +268,10 @@ export type ReadingPlanMyAssignmentListQuery = z.infer<
 >;
 export type ReadingPlanAssignmentDetail = z.infer<
   typeof readingPlanAssignmentDetailSchema
+>;
+export type ReadingPlanListResponse = z.infer<
+  typeof readingPlanListResponseSchema
+>;
+export type ReadingPlanAssignmentListResponse = z.infer<
+  typeof readingPlanAssignmentListResponseSchema
 >;

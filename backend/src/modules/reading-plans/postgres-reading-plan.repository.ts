@@ -19,10 +19,16 @@ import type {
   AppDbOrTransaction,
   AppTransaction
 } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   readingPlanDays,
   readingPlans
 } from "../../shared/db/schema/reading_plans.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -45,7 +51,7 @@ export class PostgresReadingPlanRepository
     this.assignments = new PostgresReadingPlanAssignmentStore(db);
   }
 
-  async listPlans(query: ReadingPlanListQuery): Promise<ReadingPlan[]> {
+  async listPlans(query: ReadingPlanListQuery): Promise<ListPage<ReadingPlan>> {
     const filters = [
       query.status ? eq(readingPlans.status, query.status) : undefined,
       query.visibility
@@ -57,15 +63,25 @@ export class PostgresReadingPlanRepository
             ilike(readingPlans.title, `%${query.query}%`),
             ilike(readingPlans.description, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        readingPlans.updatedAt,
+        readingPlans.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(readingPlans)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(readingPlans.updatedAt))
-      .limit(query.limit);
-    return rows.map(planFromRow);
+      .orderBy(desc(readingPlans.updatedAt), desc(readingPlans.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      planFromRow
+    );
   }
 
   async getPlanById(id: string): Promise<ReadingPlan | null> {
@@ -224,7 +240,7 @@ export class PostgresReadingPlanRepository
 
   listAssignments(
     query: ReadingPlanAssignmentListQuery
-  ): Promise<ReadingPlanAssignment[]> {
+  ): Promise<ReadingPlanAssignmentPage> {
     return this.assignments.listAssignments(query);
   }
 

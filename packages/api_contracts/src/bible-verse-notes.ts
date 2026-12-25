@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const bibleVerseNoteAuthorTypeSchema = z.enum(["member", "external"]);
 export const bibleVerseNoteStatusSchema = z.enum([
   "published",
@@ -33,6 +35,7 @@ export const adminBibleVerseNoteSchema = bibleVerseNoteSchema.extend({
 
 export const bibleVerseNoteListQuerySchema = z.object({
   verseId: z.string().trim().min(3).max(40),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(100).default(50)
 });
 
@@ -41,6 +44,7 @@ export const adminBibleVerseNoteListQuerySchema = z.object({
   verseId: z.string().trim().min(3).max(40).optional(),
   status: bibleVerseNoteStatusSchema.optional(),
   authorType: bibleVerseNoteAuthorTypeSchema.optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(100)
 });
 
@@ -62,11 +66,13 @@ export const adminBibleVerseNoteHideRequestSchema = z.object({
 });
 
 export const bibleVerseNoteListResponseSchema = z.object({
-  items: z.array(bibleVerseNoteSchema)
+  items: z.array(bibleVerseNoteSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const adminBibleVerseNoteListResponseSchema = z.object({
-  items: z.array(adminBibleVerseNoteSchema)
+  items: z.array(adminBibleVerseNoteSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type BibleVerseNoteAuthorType = z.infer<
@@ -77,6 +83,12 @@ export type BibleVerseNote = z.infer<typeof bibleVerseNoteSchema>;
 export type AdminBibleVerseNote = z.infer<typeof adminBibleVerseNoteSchema>;
 export type BibleVerseNoteListQuery = z.infer<
   typeof bibleVerseNoteListQuerySchema
+>;
+export type BibleVerseNoteListResponse = z.infer<
+  typeof bibleVerseNoteListResponseSchema
+>;
+export type AdminBibleVerseNoteListResponse = z.infer<
+  typeof adminBibleVerseNoteListResponseSchema
 >;
 export type AdminBibleVerseNoteListQuery = z.infer<
   typeof adminBibleVerseNoteListQuerySchema
