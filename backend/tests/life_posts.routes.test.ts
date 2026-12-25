@@ -4,6 +4,7 @@ import {
   deletedResponseSchema,
   lifeImageUploadResponseSchema,
   lifePostSchema,
+  publicLifePostListResponseSchema,
   publicLifePostSchema
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
@@ -208,9 +209,9 @@ describe("life post routes", () => {
     expect(publicBefore.statusCode).toBe(200);
     const beforePosts = expectResponseData(
       publicBefore,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "public life post list before publish"
-    );
+    ).items;
     expect(
       beforePosts.map((post: { id: string }) => post.id)
     ).not.toContain(postId);
@@ -239,9 +240,9 @@ describe("life post routes", () => {
     expect(publicAfter.statusCode).toBe(200);
     const afterPosts = expectResponseData(
       publicAfter,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "public life post list after publish"
-    );
+    ).items;
     expect(
       afterPosts.map((post: { id: string }) => post.id)
     ).toContain(postId);
@@ -259,9 +260,9 @@ describe("life post routes", () => {
     expect(publicInRange.statusCode).toBe(200);
     const inRangePosts = expectResponseData(
       publicInRange,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "public life post list in range"
-    );
+    ).items;
     expect(inRangePosts.map((post: { id: string }) => post.id)).toContain(
       postId
     );
@@ -273,9 +274,9 @@ describe("life post routes", () => {
     expect(publicOutsideRange.statusCode).toBe(200);
     const outsideRangePosts = expectResponseData(
       publicOutsideRange,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "public life post list outside range"
-    );
+    ).items;
     expect(
       outsideRangePosts.map((post: { id: string }) => post.id)
     ).not.toContain(postId);
@@ -287,9 +288,9 @@ describe("life post routes", () => {
     expect(publicTouchingStart.statusCode).toBe(200);
     const touchingStartPosts = expectResponseData(
       publicTouchingStart,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "public life post list touching range start"
-    );
+    ).items;
     expect(
       touchingStartPosts.map((post: { id: string }) => post.id)
     ).not.toContain(postId);
@@ -462,9 +463,9 @@ describe("life post routes", () => {
     expect(memberLifePosts.statusCode).toBe(200);
     const memberPosts = expectResponseData(
       memberLifePosts,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "member life post list"
-    );
+    ).items;
     expect(
       memberPosts.map((post: { id: string }) => post.id)
     ).toContain(memberOnlyPostId);
@@ -513,9 +514,9 @@ describe("life post routes", () => {
     expect(memberLifePostsAfterRead.statusCode).toBe(200);
     const memberPostsAfterRead = expectResponseData(
       memberLifePostsAfterRead,
-      publicLifePostSchema.array(),
+      publicLifePostListResponseSchema,
       "member life post list after read"
-    );
+    ).items;
     expect(
       memberPostsAfterRead.find(
         (post: { id: string }) => post.id === memberOnlyPostId

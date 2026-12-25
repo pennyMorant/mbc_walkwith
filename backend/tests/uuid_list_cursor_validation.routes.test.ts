@@ -18,7 +18,18 @@ describe("list cursors naming a time that does not exist", () => {
         email: `cursor-${randomUUID()}@example.com`,
         displayName: "Synthetic Cursor Member"
       });
-      const lists: { url: string; query?: string; token: string }[] = [
+      const lists: {
+        url: string;
+        query?: string;
+        token: string;
+        before?: string;
+      }[] = [
+        // Their cursor names the priority and the start before that time.
+        ...[
+          { url: "/v1/life/posts", token: member.accessToken },
+          { url: "/v1/member/life/posts", token: member.accessToken },
+          { url: "/v1/admin/life-posts", token: accessToken }
+        ].map((list) => ({ ...list, before: "0~none~" })),
         { url: "/v1/admin/audit-logs", token: accessToken },
         { url: "/v1/admin/notifications/deliveries", token: accessToken },
         { url: "/v1/me/event-registrations", token: member.accessToken },
@@ -47,8 +58,10 @@ describe("list cursors naming a time that does not exist", () => {
         "2031-03-02T24:00:00.000Z",
         "2031-13-02T00:00:00.000Z"
       ]) {
-        const cursor = encodeURIComponent(`${time}~${randomUUID()}`);
         for (const list of lists) {
+          const cursor = encodeURIComponent(
+            `${list.before ?? ""}${time}~${randomUUID()}`
+          );
           const response = await app.inject({
             method: "GET",
             url: `${list.url}?${list.query ?? ""}cursor=${cursor}`,
@@ -66,7 +79,7 @@ describe("list cursors naming a time that does not exist", () => {
       for (const list of lists) {
         const response = await app.inject({
           method: "GET",
-          url: `${list.url}?${list.query ?? ""}cursor=${encodeURIComponent(`2031-03-02T00:00:00.000Z~${randomUUID()}`)}`,
+          url: `${list.url}?${list.query ?? ""}cursor=${encodeURIComponent(`${list.before ?? ""}2031-03-02T00:00:00.000Z~${randomUUID()}`)}`,
           headers: { authorization: `Bearer ${list.token}` }
         });
         expect(response.statusCode, list.url).toBe(200);

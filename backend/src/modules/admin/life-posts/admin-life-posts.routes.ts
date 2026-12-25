@@ -9,7 +9,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { appError, isAppError } from "../../../shared/http/app-error.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
@@ -103,7 +103,8 @@ export async function registerAdminLifePostRoutes(
     { preHandler: permissionPreHandler("life_posts:read") },
     async (request) => {
       const query = parseRequest(lifePostListQuerySchema, request.query);
-      return ok({ items: await service.list(query) });
+      const page = await service.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

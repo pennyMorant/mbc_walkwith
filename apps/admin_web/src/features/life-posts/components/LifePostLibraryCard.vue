@@ -4,6 +4,8 @@ import type { LifePost } from "@mbc/api-contracts";
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
@@ -28,6 +30,7 @@ defineProps<{
   filters: LifePostLibraryFilterForm;
   filterState: AdminFilterBarState;
   posts: LifePost[];
+  pages: ListPages;
   pending: boolean;
   error: unknown;
   refreshError: unknown;
@@ -51,7 +54,7 @@ const { t } = useI18n();
     <v-card>
       <LifePostLibraryFilters class="pa-4" :filters="filters" :filter-state="filterState">
         <template #meta>
-          <AdminShownCount :count="posts.length" />
+          <AdminShownCount :count="posts.length" :more="pages.more" />
         </template>
       </LifePostLibraryFilters>
       <v-divider />
@@ -149,6 +152,7 @@ const { t } = useI18n();
             </div>
           </template>
         </AdminResponsiveTable>
+        <AdminLoadMore :pages="pages" />
       </AdminDataState>
     </v-card>
   </AdminSection>

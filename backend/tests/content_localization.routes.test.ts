@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { aiManagementOverviewSchema, auditLogListResponseSchema, publicLifePostSchema } from "@mbc/api-contracts";
+import { aiManagementOverviewSchema, auditLogListResponseSchema, publicLifePostListResponseSchema } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
@@ -26,7 +26,7 @@ describe("content localization routes", () => {
     expect(translated.statusCode).toBe(200);
     const publicResponse = await app.inject({ method: "GET", url: "/v1/life/posts", headers: { "accept-language": "es-MX" } });
     expect(publicResponse.statusCode).toBe(200);
-    const localized = expectResponseData(publicResponse, publicLifePostSchema.array(), "localized public life posts");
+    const localized = expectResponseData(publicResponse, publicLifePostListResponseSchema, "localized public life posts").items;
     expect(localized.find((item) => item.id === post.id)).toMatchObject({ title: "Noche de oración", body: "Únase a nosotros para orar.", meta: "Miércoles" });
     await harness.close();
   });

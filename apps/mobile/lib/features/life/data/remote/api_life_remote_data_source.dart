@@ -1,4 +1,5 @@
 import '../../../../core/api/api_client.dart';
+import '../../../../core/api/list_pages.dart';
 import '../../domain/life_post.dart';
 import '../../domain/life_post_list_request.dart';
 import '../dto/life_post_dto.dart';
@@ -16,35 +17,31 @@ class ApiLifeRemoteDataSource extends LifeRemoteDataSource {
     LifePostListRequest request = const LifePostListRequest(),
   }) async {
     if (request.loadAll) {
-      final posts = <LifePostDto>[];
-      var offset = request.offset;
-      while (true) {
-        final page = await _fetchLifePostPage(
-          accessToken: accessToken,
-          request: request.page(offset),
-        );
-        posts.addAll(page);
-        if (page.length < request.limit) return posts;
-        offset += page.length;
-      }
+      return readEveryListPage(
+        fetchPage: (cursor) => _fetchLifePostPage(accessToken, request, cursor),
+        readItems: _readLifePostPage,
+        idOf: (post) => post.id,
+      );
     }
-    return _fetchLifePostPage(accessToken: accessToken, request: request);
+    return _readLifePostPage(
+      await _fetchLifePostPage(accessToken, request, null),
+    );
   }
 
-  Future<List<LifePostDto>> _fetchLifePostPage({
+  Future<Map<String, Object?>> _fetchLifePostPage(
     String? accessToken,
-    required LifePostListRequest request,
-  }) async {
-    final query = Uri(queryParameters: request.toQueryParameters()).query;
-    final querySuffix = query.isEmpty ? '' : '?$query';
-    final path = accessToken == null
-        ? '/life/posts$querySuffix'
-        : '/member/life/posts$querySuffix';
-    final response = accessToken == null
-        ? await apiClient.getJsonMap(path)
-        : await apiClient.getJsonMapWithBearer(path, accessToken);
-    final data = response['data'];
-    return readLifePostObjectList(data).map(LifePostDto.fromJson).toList();
+    LifePostListRequest request,
+    String? cursor,
+  ) {
+    final query = Uri(
+      queryParameters: {...request.toQueryParameters(), 'cursor': ?cursor},
+    ).query;
+    return accessToken == null
+        ? apiClient.getJsonMap('/life/posts?$query')
+        : apiClient.getJsonMapWithBearer(
+            '/member/life/posts?$query',
+            accessToken,
+          );
   }
 
   @override
@@ -222,6 +219,16 @@ class ApiLifeRemoteDataSource extends LifeRemoteDataSource {
     }
     return checkedIn;
   }
+}
+
+List<LifePostDto> _readLifePostPage(Map<String, Object?> response) {
+  final data = response['data'];
+  if (data is! Map<String, Object?>) {
+    throw const FormatException('Life post list data must be an object.');
+  }
+  return readLifePostObjectList(data['items'])
+      .map(LifePostDto.fromJson)
+      .toList();
 }
 
 /// A check-in the App reports as done must be one the response shows: the

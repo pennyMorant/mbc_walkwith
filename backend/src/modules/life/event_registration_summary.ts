@@ -1,34 +1,10 @@
 import type {
   EventRegistration,
   EventRegistrationUpdateRequest,
-  LifePost,
-  LifePostSort
+  LifePost
 } from "@mbc/api-contracts";
 
 import type { EventRegistrationStore } from "./event_registration.repository.js";
-import {
-  compareLifePosts,
-  compareLifePostsByStartAsc
-} from "./in_memory_life_post_ordering.js";
-
-/**
- * [posts] once each in the list order of [sort], the repository list's
- * order, which ends with the id so no two posts tie: the member list merges
- * the public and members-only lists this way and then takes its page, so
- * each page is a slice of the same order.
- */
-export function dedupeAndSortLifePosts(
-  posts: LifePost[],
-  sort: LifePostSort | undefined
-) {
-  const byId = new Map<string, LifePost>();
-  for (const post of posts) {
-    byId.set(post.id, post);
-  }
-  return [...byId.values()].sort(
-    sort === "starts_at_asc" ? compareLifePostsByStartAsc : compareLifePosts
-  );
-}
 
 /**
  * The post with its registration summary: the active party count read from

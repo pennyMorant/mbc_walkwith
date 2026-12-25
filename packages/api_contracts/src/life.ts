@@ -7,8 +7,13 @@ import { z } from "zod";
 
 import { capacityInputSchema } from "./capacity.js";
 import { contentLocaleSchema } from "./content_localization.js";
-import { uuidListCursorSchema } from "./list_cursor.js";
-import { sortValueSchema } from "./sort.js";
+import {
+  isCanonicalIsoTime,
+  listCursorIdPattern,
+  listCursorTimePattern,
+  uuidListCursorSchema
+} from "./list_cursor.js";
+import { maxSortValue, sortValueSchema } from "./sort.js";
 
 export const lifePostVisibilitySchema = z.enum(visibilityLevels);
 export const lifePostStatusSchema = z.enum(lifePostStatuses);
@@ -87,10 +92,36 @@ export const lifePostSortSchema = z.enum([
   "starts_at_asc"
 ]);
 
+/**
+ * The cursor of a Life post list, which sorts by more than one time:
+ * `<sort>~<startsAt or none>~<updatedAt>~<id>` of the last post of the page
+ * before, for either `sort` order. Clients pass it back unchanged and never
+ * build one.
+ */
+export const lifePostListCursorSchema = z
+  .string()
+  .trim()
+  .regex(
+    new RegExp(
+      `^\\d{1,10}~(?:none|${listCursorTimePattern})~${listCursorTimePattern}~${listCursorIdPattern}$`
+    )
+  )
+  .refine(
+    (value) => {
+      const [sort, startsAt, updatedAt] = value.split("~");
+      return (
+        Number(sort) <= maxSortValue &&
+        (startsAt === "none" || isCanonicalIsoTime(startsAt!)) &&
+        isCanonicalIsoTime(updatedAt!)
+      );
+    },
+    { message: "The cursor names no place in the list." }
+  );
+
 export const lifePostListQuerySchema = z
   .object({
     limit: z.coerce.number().int().positive().max(100).default(20),
-    offset: z.coerce.number().int().nonnegative().default(0),
+    cursor: lifePostListCursorSchema.optional(),
     visibility: lifePostVisibilitySchema.optional(),
     status: lifePostStatusSchema.optional(),
     query: z.string().trim().optional(),
@@ -268,7 +299,14 @@ export const eventCheckInCodeCheckInResponseSchema = z.object({
 });
 
 export const lifePostListResponseSchema = z.object({
-  items: z.array(lifePostSchema)
+  items: z.array(lifePostSchema),
+  nextCursor: z.string().nullable()
+});
+
+/** `GET /v1/life/posts` and `GET /v1/member/life/posts`. */
+export const publicLifePostListResponseSchema = z.object({
+  items: z.array(publicLifePostSchema),
+  nextCursor: z.string().nullable()
 });
 
 /**

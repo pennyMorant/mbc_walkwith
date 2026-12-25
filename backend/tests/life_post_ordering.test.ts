@@ -34,19 +34,17 @@ describe("life post ordering", () => {
 
     const included = await repository.list({
       limit: 20,
-      offset: 0,
       from: "2099-08-01T00:00:00.000Z",
       to: "2099-09-01T00:00:00.000Z"
     });
     const excluded = await repository.list({
       limit: 20,
-      offset: 0,
       from: "2099-07-01T00:00:00.000Z",
       to: "2099-08-01T00:00:00.000Z"
     });
 
-    expect(included.map((item) => item.id)).toContain(post.id);
-    expect(excluded.map((item) => item.id)).not.toContain(post.id);
+    expect(included.items.map((item) => item.id)).toContain(post.id);
+    expect(excluded.items.map((item) => item.id)).not.toContain(post.id);
   });
 
   it("selects the nearest upcoming posts before applying the limit", async () => {
@@ -82,7 +80,6 @@ describe("life post ordering", () => {
 
     const listed = await repository.list({
       limit: 12,
-      offset: 0,
       type: "announcement",
       visibility: "private",
       status: "draft",
@@ -90,9 +87,9 @@ describe("life post ordering", () => {
       from: "2099-07-01T00:00:00.000Z"
     });
 
-    expect(listed.map((post) => post.id)).toEqual(
+    expect(listed.items.map((post) => post.id)).toEqual(
       created.slice(0, 12).map((post) => post.id)
     );
-    expect(listed.map((post) => post.id)).not.toContain(created[12]?.id);
+    expect(listed.items.map((post) => post.id)).not.toContain(created[12]?.id);
   });
 });

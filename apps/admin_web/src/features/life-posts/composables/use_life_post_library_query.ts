@@ -1,14 +1,14 @@
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import type { QueryClient } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
 import { listLifePosts } from "@/core/api/life_posts";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createLifePostLibraryFilterForm,
   lifePostLibraryFilterSnapshot,
-  sameLifePostLibraryFilters,
-  type LifePostLibraryFilterSnapshot
+  sameLifePostLibraryFilters
 } from "../life_post_library_models";
 
 type LifePostLibraryQueryClient = Pick<QueryClient, "invalidateQueries">;
@@ -26,16 +26,15 @@ export function useLifePostLibraryQuery(
   });
   const appliedFilters = filterState.applied;
 
-  const postsQuery = useQuery({
-    queryKey: ["life-posts", appliedFilters],
-    queryFn: ({ queryKey }) =>
-      listLifePosts({
-        ...(queryKey[1] as LifePostLibraryFilterSnapshot),
-        limit: 50
-      })
+  const {
+    query: postsQuery,
+    rows: posts,
+    pages
+  } = usePagedListQuery({
+    queryKey: () => ["life-posts", appliedFilters.value] as const,
+    readPage: ([, filterSnapshot], cursor) =>
+      listLifePosts({ ...filterSnapshot, limit: 50, cursor })
   });
-
-  const posts = computed(() => postsQuery.data.value ?? []);
   const initialError = computed(() =>
     postsQuery.data.value === undefined ? postsQuery.error.value : null
   );
@@ -56,6 +55,7 @@ export function useLifePostLibraryQuery(
     appliedFilters,
     postsQuery,
     posts,
+    pages,
     initialError,
     refreshError,
     refreshList

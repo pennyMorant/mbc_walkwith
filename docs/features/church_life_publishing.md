@@ -76,7 +76,8 @@ to the backend; the App requests assignments only after the group projection
 confirms active membership and renders the assignment title and due date inside
 the group detail surface.
 
-Life list reads use stable `limit` and `offset` pages. The App drains all pages
+Life list reads page by `limit` and `cursor`, and the admin library loads
+further pages with the shared load-more control. The App drains all pages
 for selected-month feeds and member registration history, so a high-content
 month cannot silently hide later records. Ordinary compact surfaces may still
 request a bounded page deliberately.

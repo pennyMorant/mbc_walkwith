@@ -566,7 +566,8 @@ Rules:
   by a name, ascending, uses `textListCursorSchema` (`<text>~<id>`, each
   percent-encoded) with `shared/pagination/text_list_cursor.ts`; names compare
   by byte (`collate "C"`), so memory and Postgres agree. A list with
-  more sort keys encodes all of them (`GET /v1/me/reading-plans`).
+  more sort keys encodes all of them (`GET /v1/me/reading-plans`,
+  `GET /v1/life/posts`).
 - The in-memory repository orders, filters, and encodes exactly as the
   Postgres one; tests walk every page with `limit` 1 and 2 over rows that
   share their sort time and check each row appears once, in order.
@@ -604,8 +605,10 @@ and `GET /v1/admin/serving/check-ins` (update time, id),
 `GET /v1/admin/groups/:groupId/attendance` (meeting date, id),
 `GET /v1/me/serving-assignments`, `GET /v1/admin/serving/assignments`,
 `GET /v1/me/serving-availability` and `GET /v1/admin/serving/availability`
-(start time, id, oldest first). Offset lists: `GET /v1/life/posts`, `GET /v1/member/life/posts`,
-`GET /v1/admin/life-posts`, `GET /v1/admin/life-posts/:postId/registrations`.
+(start time, id, oldest first), `GET /v1/life/posts`,
+`GET /v1/member/life/posts` and `GET /v1/admin/life-posts` (priority, start
+time, update time, id; with `sort=starts_at_asc` the start time first). Offset
+list: `GET /v1/admin/life-posts/:postId/registrations`.
 Every other list returns one capped page.
 
 ## 12. Idempotency

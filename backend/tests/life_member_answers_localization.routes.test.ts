@@ -3,6 +3,7 @@ import {
   eventCheckInCodeCheckInResponseSchema,
   eventCheckInCodeSchema,
   lifePostSchema,
+  publicLifePostListResponseSchema,
   publicLifePostSchema
 } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -116,10 +117,9 @@ describe("member Life answers", () => {
         headers
       });
       expect(
-        publicLifePostSchema
-          .array()
+        publicLifePostListResponseSchema
           .parse(list.json().data)
-          .find((post) => post.id === postId)?.title
+          .items.find((post) => post.id === postId)?.title
       ).toBe("Comida de la iglesia");
       expect(adminReads).not.toHaveBeenCalled();
     } finally {

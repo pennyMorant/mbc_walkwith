@@ -2,8 +2,8 @@ import {
   lifePostListQuerySchema,
   lifePostSchema,
   lifeLatestBulletinQuerySchema,
-  type LifePostListQuery,
-  publicLifePostSchema
+  publicLifePostSchema,
+  type LifePost
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +11,7 @@ import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.re
 import { ContentLocalizationService } from "../src/modules/content-localization/content-localization.service.js";
 import { InMemoryContentLocalizationRepository } from "../src/modules/content-localization/in-memory-content-localization.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
+import type { LifePostListFilter } from "../src/modules/life/life-post.repository.js";
 import { selectLatestBulletin } from "../src/modules/life/life_latest_bulletin.js";
 import { LifePostService } from "../src/modules/life/life-post.service.js";
 import type { MediaService } from "../src/modules/media/media.service.js";
@@ -98,20 +99,26 @@ describe("latest life bulletin selection", () => {
 });
 
 class BulletinProbeRepository extends InMemoryLifePostRepository {
-  readonly queries: LifePostListQuery[] = [];
+  readonly queries: LifePostListFilter[] = [];
 
-  override async list(query: LifePostListQuery) {
+  override async list(query: LifePostListFilter) {
     this.queries.push(query);
     if (query.type === "weekly_bulletin") {
-      return [storedPost({ id: "weekly-bulletin", type: "weekly_bulletin" })];
+      return page([storedPost({ id: "weekly-bulletin", type: "weekly_bulletin" })]);
     }
     if (query.type === "sunday") {
-      return [];
+      return page([]);
     }
-    return Array.from({ length: query.limit }, (_, index) =>
-      storedPost({ id: `event-${index}`, type: "event", sort: 100 })
+    return page(
+      Array.from({ length: query.limit }, (_, index) =>
+        storedPost({ id: `event-${index}`, type: "event", sort: 100 })
+      )
     );
   }
+}
+
+function page(items: LifePost[]) {
+  return { items, nextCursor: null };
 }
 
 function post(input: {

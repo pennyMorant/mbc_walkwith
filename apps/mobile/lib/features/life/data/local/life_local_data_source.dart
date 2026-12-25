@@ -25,8 +25,7 @@ class LifeLocalDataSource {
     final posts = await query.get();
     final matches = posts
         .map(_postFromRow)
-        .where((post) => _matchesRequest(post, request))
-        .skip(request.offset);
+        .where((post) => _matchesRequest(post, request));
     return (request.loadAll ? matches : matches.take(request.limit)).toList(
       growable: false,
     );

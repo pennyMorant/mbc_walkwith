@@ -1383,23 +1383,25 @@ means that no public guide is available.
 ### 7.1 List Life Posts
 
 ```text
-GET /v1/life/posts?limit=20&offset=0&visibility=&type=&query=&sort=&from=&to=
+GET /v1/life/posts?limit=20&cursor=&visibility=&type=&query=&sort=&from=&to=
 ```
 
 Member-aware lists use the same query contract:
 
 ```text
-GET /v1/member/life/posts?limit=20&offset=0&type=&query=&sort=&from=&to=
+GET /v1/member/life/posts?limit=20&cursor=&type=&query=&sort=&from=&to=
 ```
 
 `from` and `to` are optional ISO 8601 UTC timestamps. Public and member life
 lists return posts that touch the requested half-open range `[from, to)`.
 
-These are offset lists. The default order is priority (`sort`) descending,
-then start time descending (no start last), then `updatedAt` descending,
-then id; `sort=starts_at_asc` puts the start time first, ascending. The
-member list merges the public and members-only posts in that same order
-before it takes the `offset` page, so each page is a slice of one order.
+These lists, and `GET /v1/admin/life-posts`, page by `cursor`: pass the
+answer's `nextCursor` back unchanged with the same filters and `sort`; it is
+null on the last page and a malformed one is a 400. The default order is
+priority (`sort`) descending, then start time descending (no start last),
+then `updatedAt` descending, then id; `sort=starts_at_asc` puts the start
+time first, ascending. The member list reads the public and members-only
+posts as one list in that order.
 The mobile Life tab uses the current natural week for the weekly tab and the
 selected month for the other life tabs.
 
@@ -1407,23 +1409,27 @@ Response:
 
 ```json
 {
-  "data": [
-    {
-      "id": "d027d3e8-44d4-4566-8cd4-bc7c30a5cc9e",
-      "type": "announcement",
-      "title": "本周主日崇拜安排",
-      "body": "主日崇拜上午 10:00 开始。",
-      "meta": "周日 10:00 AM",
-      "iconName": "church",
-      "startsAt": "2026-05-10T17:00:00Z",
-      "endsAt": null,
-      "visibility": "public",
-      "imageMediaId": null,
-      "imageUrl": null,
-      "sort": 50,
-      "updatedAt": "2026-05-09T17:00:00Z"
-    }
-  ]
+  "data": {
+    "items": [
+      {
+        "id": "d027d3e8-44d4-4566-8cd4-bc7c30a5cc9e",
+        "type": "announcement",
+        "title": "本周主日崇拜安排",
+        "body": "主日崇拜上午 10:00 开始。",
+        "meta": "周日 10:00 AM",
+        "iconName": "church",
+        "startsAt": "2026-05-10T17:00:00Z",
+        "endsAt": null,
+        "visibility": "public",
+        "imageMediaId": null,
+        "imageUrl": null,
+        "sort": 50,
+        "updatedAt": "2026-05-09T17:00:00Z"
+      }
+    ],
+    "nextCursor": null
+  },
+  "meta": { "pagination": { "limit": 20, "nextCursor": null } }
 }
 ```
 

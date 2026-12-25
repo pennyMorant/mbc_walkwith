@@ -117,21 +117,21 @@ Rules:
 - `type` is a closed contract enum owned by `@mbc/shared-types`; DTO parsing
   rejects unknown values and presentation maps tabs from `type` only. Titles,
   translations, and icon names must never be used to infer business category.
-- `getLifePosts` accepts `LifePostListRequest` for `limit`, `offset`, `query`,
+- `getLifePosts` accepts `LifePostListRequest` for `limit`, `query`,
   `from`, and `to`; tabs filter by `type` locally, so the request has no type
   filter. App UI should pass structured
   requests instead of building route query strings in widgets. Month feeds and
   member registration history set `loadAll`, causing the remote data source to
-  request stable offset pages until the backend returns a partial page. The
+  follow `nextCursor` with the shared `readEveryListPage` until it is null. The
   backend orders every page by one total order (ending with the post id), and
-  the member list merges public and members-only posts in that order, so
-  offset pages neither repeat nor skip a post.
+  the member list reads public and members-only posts as one list in that
+  order, so pages neither repeat nor skip a post.
 - A completed `loadAll` response without a search replaces the offline Life
   cache for its own period: a cached post of that period it lacks was deleted,
   unpublished or moved, so it goes. Other periods stay, so week and month
   feeds remain available offline, and a guest's answer never removes cached
   members-only posts. Bounded and searched pages only upsert.
-  Local fallback applies the same `offset` and `loadAll` semantics as remote
+  Local fallback applies the same `limit` and `loadAll` semantics as remote
   reads.
 - Life weekly tab requests the current natural week. Other Life tabs request
   the selected month. The App requests the Sunday/weekly hero through

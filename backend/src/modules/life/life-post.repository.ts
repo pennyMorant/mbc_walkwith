@@ -3,13 +3,15 @@ import type {
   LifePostListQuery,
   LifePostStatus,
   LifePostUpdateRequest,
-  LifePostUpsertRequest
+  LifePostUpsertRequest,
+  LifePostVisibility
 } from "@mbc/api-contracts";
 
 import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
@@ -20,7 +22,7 @@ export type LifePostSummary = Pick<
 >;
 
 export interface LifePostRepository extends EventRegistrationRepository {
-  list(query: LifePostListQuery): Promise<LifePost[]>;
+  list(query: LifePostListFilter): Promise<ListPage<LifePost>>;
   searchSummaries(query: string, limit: number): Promise<LifePostSummary[]>;
   listRecentlyUpdatedSummaries(limit: number): Promise<LifePostSummary[]>;
   countPosts(): Promise<number>;
@@ -60,6 +62,14 @@ export interface LifePostRepository extends EventRegistrationRepository {
   ): Promise<LifePostReadState[]>;
   markRead(lifePostId: string, userId: string): Promise<LifePostReadState>;
 }
+
+/** A list query whose posts may be of more than one visibility. */
+export type LifePostListFilter = Omit<LifePostListQuery, "visibility"> & {
+  visibility?:
+    | LifePostVisibility
+    | readonly LifePostVisibility[]
+    | undefined;
+};
 
 export type LifePostMutationOptions = {
   expectedRevision: number;

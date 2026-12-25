@@ -8,6 +8,7 @@ import { ref } from "vue";
 import { useAuditLogQuery } from "../src/features/audit/composables/use_audit_log_query";
 import { useCareListQuery } from "../src/features/care/composables/use_care_list_query";
 import { usePagedListQuery } from "../src/core/query/use_paged_list_query";
+import { useLifePostLibraryQuery } from "../src/features/life-posts/composables/use_life_post_library_query";
 import { useNotificationDeliveryQuery } from "../src/features/notifications/composables/use_notification_delivery_query";
 import { useSermonLibraryQuery } from "../src/features/sermons/composables/use_sermon_library_query";
 
@@ -43,6 +44,17 @@ const lists: Record<string, { path: string; open: (client: QueryClient) => Runni
           };
         }
       });
+      return {
+        more: () => list.pages.more,
+        fetching: () => list.pages.loading,
+        loadMore: list.pages.load
+      };
+    }
+  },
+  "the Life library": {
+    path: "/life-posts",
+    open: (client) => {
+      const list = useLifePostLibraryQuery(client);
       return {
         more: () => list.pages.more,
         fetching: () => list.pages.loading,

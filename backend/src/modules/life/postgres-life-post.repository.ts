@@ -4,7 +4,6 @@ import type {
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
   LifePost,
-  LifePostListQuery,
   LifePostStatus,
   LifePostUpdateRequest,
   LifePostUpsertRequest,
@@ -17,6 +16,7 @@ import {
   eq,
   gt,
   gte,
+  inArray,
   isNull,
   lt,
   or,
@@ -31,6 +31,7 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
@@ -47,11 +48,21 @@ import type { LifePostRepository } from "./life-post.repository.js";
 import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 import type {
   EventParticipationSummary,
+  LifePostListFilter,
   LifePostSummary,
   LifePostMutationOptions,
   LifePostReadState
 } from "./life-post.repository.js";
 import { PostgresEventRegistrationRepository } from "./postgres_event_registration.repository.js";
+import {
+  decodeLifePostListCursor,
+  encodeLifePostListCursor,
+  lifePostListKey
+} from "./life_post_list_page.js";
+import {
+  afterLifePostListCursor,
+  lifePostListOrder
+} from "./postgres_life_post_list_filter.js";
 import { PostgresLifePostReadStore } from "./postgres_life_post_read_store.js";
 import { PostgresLifePostSummaryQueries } from "./postgres_life_post_summary_queries.js";
 import {
@@ -71,10 +82,10 @@ export class PostgresLifePostRepository implements LifePostRepository {
     this.summaries = new PostgresLifePostSummaryQueries(db);
   }
 
-  async list(query: LifePostListQuery): Promise<LifePost[]> {
+  async list(query: LifePostListFilter): Promise<ListPage<LifePost>> {
     const filters = [
       query.visibility
-        ? eq(publicPosts.visibility, query.visibility)
+        ? inArray(publicPosts.visibility, [query.visibility].flat())
         : undefined,
       query.status ? eq(publicPosts.status, query.status) : undefined,
       query.type ? eq(publicPosts.type, query.type) : undefined,
@@ -102,30 +113,25 @@ export class PostgresLifePostRepository implements LifePostRepository {
             containsText(publicPosts.title, query.query),
             containsText(publicPosts.body, query.query)
           )
+        : undefined,
+      query.cursor
+        ? afterLifePostListCursor(
+            decodeLifePostListCursor(query.cursor),
+            query.sort
+          )
         : undefined
     ].filter((filter) => filter !== undefined);
-    const ordering =
-      query.sort === "starts_at_asc"
-        ? [
-            sql`${publicPosts.startsAt} asc nulls last`,
-            desc(publicPosts.sort),
-            desc(publicPosts.updatedAt),
-            asc(publicPosts.id)
-          ]
-        : [
-            desc(publicPosts.sort),
-            sql`${publicPosts.startsAt} desc nulls last`,
-            desc(publicPosts.updatedAt),
-            asc(publicPosts.id)
-          ];
     const rows = await this.db
       .select()
       .from(publicPosts)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(...ordering)
-      .limit(query.limit)
-      .offset(query.offset);
-    return rows.map(postFromRow);
+      .orderBy(...lifePostListOrder(query.sort))
+      .limit(query.limit + 1);
+    const last = rows.length > query.limit ? rows[query.limit - 1]! : null;
+    return {
+      items: rows.slice(0, query.limit).map(postFromRow),
+      nextCursor: last && encodeLifePostListCursor(lifePostListKey(last))
+    };
   }
 
   countPosts(): Promise<number> {

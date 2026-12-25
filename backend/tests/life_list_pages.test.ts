@@ -31,17 +31,39 @@ const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
 const execFileAsync = promisify(execFile);
 const backendRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-// Public and members-only posts, each list's earliest events first. The
-// member list merges both lists and takes its page; with sort=starts_at_asc
-// it merged them by priority instead, so each page was a slice of another
-// order and pages repeated some posts and skipped others.
-const posts: { startsAt: string; visibility: LifePostVisibility }[] = [
-  { startsAt: "2031-03-01T18:00:00.000Z", visibility: "public" },
-  { startsAt: "2031-03-02T18:00:00.000Z", visibility: "members" },
-  { startsAt: "2031-03-03T18:00:00.000Z", visibility: "public" },
-  { startsAt: "2031-03-04T18:00:00.000Z", visibility: "members" },
-  { startsAt: "2031-03-05T18:00:00.000Z", visibility: "members" }
+type Fixture = {
+  name: string;
+  startsAt: string | null;
+  sort: number;
+  visibility: LifePostVisibility;
+};
+
+// Posts for everyone and for members that tie on priority, on start, on
+// having none, and (the twins) on everything but the id.
+const posts: Fixture[] = [
+  { name: "first", startsAt: "2031-03-01T18:00:00.000Z", sort: 0, visibility: "public" },
+  { name: "pinned", startsAt: "2031-03-02T18:00:00.000Z", sort: 5, visibility: "members" },
+  { name: "second", startsAt: "2031-03-02T18:00:00.000Z", sort: 0, visibility: "public" },
+  { name: "pinned undated", startsAt: null, sort: 5, visibility: "public" },
+  { name: "twin", startsAt: null, sort: 0, visibility: "members" },
+  { name: "twin", startsAt: null, sort: 0, visibility: "public" }
 ];
+const orders: [LifePostSort | undefined, string[]][] = [
+  [undefined, ["pinned", "pinned undated", "second", "first", "twin", "twin"]],
+  ["starts_at_asc", ["first", "pinned", "second", "pinned undated", "twin", "twin"]]
+];
+
+describe("a Life list cursor", () => {
+  it.each([
+    "20",
+    "0~none~2031-02-31T10:00:00.000Z~a",
+    "0~soon~2031-02-01T10:00:00.000Z~a",
+    "2147483648~none~2031-02-01T10:00:00.000Z~a",
+    "0~none~2031-02-01T10:00:00.000Z~"
+  ])("refuses %s", (cursor) => {
+    expect(lifePostListQuerySchema.safeParse({ cursor }).success).toBe(false);
+  });
+});
 
 describe("Life list pages in memory", () => {
   afterEach(() => {
@@ -54,9 +76,12 @@ describe("Life list pages in memory", () => {
       testNotificationOutbox()
     );
     const token = `synthetic-${randomUUID()}`;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2031-02-01T10:00:00.000Z"));
     for (const post of posts) {
       await createTestLifePost(repository, postInput(token, post));
     }
+    vi.useRealTimers();
 
     await expectMemberPagesOnce(repository, token);
   });
@@ -105,6 +130,10 @@ describeIfDatabase("Life list pages in Postgres", () => {
       for (const post of posts) {
         ids.push((await createTestLifePost(repository, postInput(token, post))).id);
       }
+      await db
+        .update(publicPosts)
+        .set({ updatedAt: new Date("2031-02-01T10:00:00.000Z") })
+        .where(inArray(publicPosts.id, ids));
       await expectMemberPagesOnce(repository, token);
     } finally {
       await db.delete(publicPosts).where(inArray(publicPosts.id, ids));
@@ -140,28 +169,32 @@ async function expectMemberPagesOnce(repository: LifePostRepository, token: stri
     { findPublicByIds: async () => new Map() } as unknown as MediaService,
     new ContentLocalizationService(new InMemoryContentLocalizationRepository(new InMemoryAuditRepository()))
   );
-  const list = async (sort: LifePostSort | undefined, limit: number, offset: number) =>
-    (
-      await service.listForMember(
-        lifePostListQuerySchema.parse({ query: token, sort, limit, offset }),
-        undefined,
-        "en"
-      )
-    ).map((post) => post.startsAt);
+  const list = (sort: LifePostSort | undefined, limit: number, cursor?: string) =>
+    service.listForMember(
+      lifePostListQuerySchema.parse({ query: token, sort, limit, cursor }),
+      undefined,
+      "en"
+    );
 
-  const ascending = posts.map((post) => post.startsAt);
-  for (const [sort, expected] of [
-    ["starts_at_asc", ascending],
-    [undefined, [...ascending].reverse()]
-  ] as const) {
-    expect(await list(sort, 100, 0), `${sort} whole list`).toEqual(expected);
-    for (const limit of [1, 2]) {
-      const seen: (string | null | undefined)[] = [];
-      for (let offset = 0; offset < posts.length + limit; offset += limit) {
-        seen.push(...(await list(sort, limit, offset)));
-      }
-      expect(seen, `${sort} limit ${limit}`).toEqual(expected);
+  for (const [sort, names] of orders) {
+    const whole = await list(sort, 100);
+    expect(whole.nextCursor).toBeNull();
+    expect(whole.items.map((post) => post.meta), `${sort} whole list`).toEqual(names);
+    const ids = whole.items.map((post) => post.id);
+    expect(ids.slice(-2)).toEqual(ids.slice(-2).sort());
+    for (const limit of [1, 2, posts.length]) {
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page = await list(sort, limit, cursor ?? undefined);
+        seen.push(...page.items.map((post) => post.id));
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(seen, `${sort} limit ${limit}`).toEqual(ids);
     }
+    // A cursor whose id is no uuid still gives a page.
+    const cursor = "0~none~2031-02-01T10:00:00.000Z~life-1";
+    expect((await list(sort, 100, cursor)).nextCursor).toBeNull();
   }
 }
 
@@ -190,11 +223,13 @@ async function expectRegistrationPagesOnce(
 
 function postInput(
   token: string,
-  post: { startsAt: string; visibility: LifePostVisibility }
+  post: Fixture
 ) {
   return lifePostUpsertRequestSchema.parse({
     type: "fellowship",
-    title: `${token} ${post.startsAt}`,
+    title: `${token} ${post.name}`,
+    meta: post.name,
+    sort: post.sort,
     body: "Synthetic Life list fixture.",
     startsAt: post.startsAt,
     visibility: post.visibility,

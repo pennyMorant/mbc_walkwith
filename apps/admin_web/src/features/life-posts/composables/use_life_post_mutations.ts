@@ -285,7 +285,12 @@ export function useLifePostMutations(input: Input) {
       input.showSavedPost(post, intent.sent);
     });
     // Opened again from the old list meanwhile, it still shows the old post.
-    if (input.drawer.value && input.selectedPost.value?.id === post.id) {
+    const shown = input.selectedPost.value;
+    if (
+      input.drawer.value &&
+      shown?.id === post.id &&
+      shown.revision <= post.revision
+    ) {
       input.showSavedPost(post, intent.sent);
     }
   }

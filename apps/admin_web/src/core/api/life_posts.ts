@@ -29,6 +29,7 @@ import {
   type LifePostCreateRequest,
   type LifePostPublishRequest,
   type LifePostListQuery,
+  type LifePostListResponse,
   type LifePostUpdateRequest
 } from "@mbc/api-contracts";
 
@@ -49,18 +50,17 @@ export type EventRegistrationFilters = QueryWithSelectAll<
 
 export async function listLifePosts(
   filters: LifePostListFilters = {}
-): Promise<LifePost[]> {
+): Promise<LifePostListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "query", filters.query);
   appendParam(params, "visibility", filters.visibility);
   appendParam(params, "status", filters.status);
-  return (
-    await apiClient.getData(
-      `/admin/life-posts?${params.toString()}`,
-      lifePostListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/life-posts?${params.toString()}`,
+    lifePostListResponseSchema
+  );
 }
 
 export async function getLifePost(postId: string): Promise<LifePost> {

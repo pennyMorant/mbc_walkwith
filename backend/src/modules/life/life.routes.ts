@@ -35,12 +35,11 @@ export async function registerLifeRoutes(
 
   app.get("/v1/life/posts", async (request) => {
     const query = parseRequest(lifePostListQuerySchema, request.query);
-    return ok(
-      await service.listPublic(
-        { ...query, visibility: "public", status: "published" },
-        requestLocale(request)
-      )
+    const page = await service.listPublic(
+      { ...query, visibility: "public", status: "published" },
+      requestLocale(request)
     );
+    return ok(page, listMeta(query.limit, page.nextCursor));
   });
 
   app.get("/v1/life/bulletin/latest", async (request) => {
@@ -65,13 +64,12 @@ export async function registerLifeRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const query = parseRequest(lifePostListQuerySchema, request.query);
-      return ok(
-        await service.listForMember(
-          query,
-          request.member!.id,
-          requestLocale(request)
-        )
+      const page = await service.listForMember(
+        query,
+        request.member!.id,
+        requestLocale(request)
       );
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

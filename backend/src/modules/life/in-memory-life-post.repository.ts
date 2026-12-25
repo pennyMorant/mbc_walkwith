@@ -4,7 +4,6 @@ import type {
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
   LifePost,
-  LifePostListQuery,
   LifePostStatus,
   LifePostUpdateRequest,
   LifePostUpsertRequest,
@@ -15,6 +14,7 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
@@ -44,16 +44,14 @@ import { seedLifePosts } from "./in_memory_life_post_seed.js";
 import type { LifePostRepository } from "./life-post.repository.js";
 import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 import type {
+  LifePostListFilter,
   LifePostSummary,
   LifePostMutationOptions,
   LifePostReadState
 } from "./life-post.repository.js";
 import { lifePostRegistrationSummary } from "./life_post_registration_summary.js";
-import {
-  compareLifePosts,
-  compareLifePostsByStartAsc,
-  postTouchesRange
-} from "./in_memory_life_post_ordering.js";
+import { postTouchesRange } from "./in_memory_life_post_range.js";
+import { pageLifePosts } from "./life_post_list_page.js";
 
 export class InMemoryLifePostRepository implements LifePostRepository {
   private posts = new Map<string, LifePost>(
@@ -76,29 +74,24 @@ export class InMemoryLifePostRepository implements LifePostRepository {
     );
   }
 
-  async list(query: LifePostListQuery): Promise<LifePost[]> {
-    return [...this.posts.values()]
-      .filter((post) => {
-        if (query.visibility && post.visibility !== query.visibility) {
-          return false;
-        }
-        if (query.status && post.status !== query.status) {
-          return false;
-        }
-        if (query.type && post.type !== query.type) {
-          return false;
-        }
-        if (!postTouchesRange(post, query.from, query.to)) {
-          return false;
-        }
-        return matchesSearch([post.type, post.title, post.body], query.query);
-      })
-      .sort(
-        query.sort === "starts_at_asc"
-          ? compareLifePostsByStartAsc
-          : compareLifePosts
-      )
-      .slice(query.offset, query.offset + query.limit);
+  async list(query: LifePostListFilter): Promise<ListPage<LifePost>> {
+    const visibilities = query.visibility ? [query.visibility].flat() : null;
+    const posts = [...this.posts.values()].filter((post) => {
+      if (visibilities && !visibilities.includes(post.visibility)) {
+        return false;
+      }
+      if (query.status && post.status !== query.status) {
+        return false;
+      }
+      if (query.type && post.type !== query.type) {
+        return false;
+      }
+      if (!postTouchesRange(post, query.from, query.to)) {
+        return false;
+      }
+      return matchesSearch([post.type, post.title, post.body], query.query);
+    });
+    return pageLifePosts(posts, query);
   }
 
   async countPosts(): Promise<number> {
@@ -110,7 +103,7 @@ export class InMemoryLifePostRepository implements LifePostRepository {
   }
 
   async searchSummaries(query: string, limit: number): Promise<LifePostSummary[]> {
-    return (await this.list({ query, limit, offset: 0 })).map(toLifePostSummary);
+    return (await this.list({ query, limit })).items.map(toLifePostSummary);
   }
 
   async listRecentlyUpdatedSummaries(limit: number): Promise<LifePostSummary[]> {

@@ -172,7 +172,7 @@ void main() {
     },
   );
 
-  test('local life pagination honors offset and loadAll', () async {
+  test('local life lists honor limit and loadAll', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);
     final local = LifeLocalDataSource(database: database);
@@ -183,13 +183,13 @@ void main() {
     ]);
 
     final page = await local.fetchLifePosts(
-      request: const LifePostListRequest(limit: 1, offset: 1),
+      request: const LifePostListRequest(limit: 1),
     );
     final all = await local.fetchLifePosts(
       request: const LifePostListRequest(limit: 1, loadAll: true),
     );
 
-    expect(page.single.id, 'second');
+    expect(page.single.id, 'first');
     expect(all.map((post) => post.id), ['first', 'second', 'third']);
   });
 

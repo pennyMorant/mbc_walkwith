@@ -56,7 +56,7 @@ describe("life post library query state", () => {
       ).text()
     ]);
 
-    expect(query).toContain('queryKey: ["life-posts", appliedFilters]');
+    expect(query).toContain('queryKey: () => ["life-posts", appliedFilters.value]');
     expect(query).toContain("postsQuery.data.value !== undefined");
     expect(query).toContain("useAdminFilters({");
     expect(query).toContain('searchKeys: ["query"]');
@@ -72,6 +72,8 @@ describe("life post library query state", () => {
     expect(filters).toContain("<template #search>");
     expect(filters).toContain("<AdminFilterSelect");
     expect(filters).not.toContain("<v-form");
+    expect(card).toContain(':more="pages.more"');
+    expect(card).toContain('<AdminLoadMore :pages="pages" />');
     expect(card).toContain("AdminResponsiveTable");
     expect(card).toContain('<template #desktop>');
     expect(card).toContain('<template #mobile>');

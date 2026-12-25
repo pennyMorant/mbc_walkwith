@@ -8,6 +8,8 @@ import 'package:mbc_walkwith/features/bible/data/bible_notes_repository.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_people_repository.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_places_repository.dart';
 import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
+import 'package:mbc_walkwith/features/life/data/remote/api_life_remote_data_source.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 
 const _at = '2031-03-02T10:00:00.000Z';
@@ -35,6 +37,25 @@ void main() {
 
     expect(plans.map((plan) => plan.id), ['a', 'b', 'c']);
     backend.expectEachRequest('/reading-plans', {'status': 'published'});
+  });
+
+  test('a period of Life posts is read whole, a bounded list once', () async {
+    final backend = _PagedBackend((_, id) => _lifePost(id));
+    final life = ApiLifeRemoteDataSource(apiClient: backend.client);
+    final from = DateTime.utc(2031, 3);
+    final all = await life.fetchLifePosts(
+      accessToken: 'member-token',
+      request: LifePostListRequest(limit: 100, loadAll: true, from: from),
+    );
+    expect(all.map((post) => post.id), ['a', 'b', 'c']);
+    backend.expectEachRequest('/member/life/posts', {
+      'from': from.toIso8601String(),
+    });
+
+    backend.requests.clear();
+    final bounded = await life.fetchLifePosts();
+    expect(bounded.map((post) => post.id), ['a', 'b']);
+    expect(backend.requests.single.path, '/life/posts');
   });
 
   test('every Bible person and place is read', () async {
@@ -82,9 +103,8 @@ void main() {
   test('a failed page fails the list with the API error', () async {
     final backend = _PagedBackend(_giving, failSecondPage: true);
     await expectLater(
-      ApiGivingRepository(
-        apiClient: backend.client,
-      ).fetchMemberOverview(_session),
+      ApiGivingRepository(apiClient: backend.client)
+          .fetchMemberOverview(_session),
       throwsA(isA<ApiError>()),
     );
   });
@@ -189,6 +209,23 @@ Map<String, Object?> _note(String id) => {
   'authorDisplayName': 'Synthetic Reader',
   'isMine': false,
   'createdAt': _at,
+  'updatedAt': _at,
+};
+
+Map<String, Object?> _lifePost(String id) => {
+  'id': id,
+  'type': 'fellowship',
+  'title': 'Synthetic post',
+  'body': '',
+  'meta': '',
+  'iconName': 'groups',
+  'visibility': 'public',
+  'status': 'published',
+  'sort': 0,
+  'registrationEnabled': false,
+  'registrationAllowCancellation': true,
+  'registrationMaxPartySize': 1,
+  'registrationSummary': {'enabled': false, 'registeredCount': 0},
   'updatedAt': _at,
 };
 

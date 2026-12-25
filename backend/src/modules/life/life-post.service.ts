@@ -16,10 +16,7 @@ import type {
   MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 
-import {
-  dedupeAndSortLifePosts,
-  withEventRegistrationSummary
-} from "./event_registration_summary.js";
+import { withEventRegistrationSummary } from "./event_registration_summary.js";
 import { LifeEventAttendanceService } from "./life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "./life_event_registration.service.js";
 import type { LifePostMutationContext } from "./life_post_mutation_policy.js";
@@ -33,7 +30,10 @@ import {
   selectLatestBulletin
 } from "./life_latest_bulletin.js";
 import { LifePostWriteService } from "./life_post_write.service.js";
-import type { LifePostRepository } from "./life-post.repository.js";
+import type {
+  LifePostListFilter,
+  LifePostRepository
+} from "./life-post.repository.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import type { MediaService } from "../media/media.service.js";
 
@@ -60,10 +60,16 @@ export class LifePostService {
     this.eventAttendanceService = new LifeEventAttendanceService(repository);
   }
 
-  async list(query: LifePostListQuery) {
-    return this.withMedia(
-      await this.withRegistrationSummaries(this.repository.list(query))
-    );
+  async list(query: LifePostListFilter, userId?: string) {
+    const page = await this.repository.list(query);
+    return {
+      items: await this.withMedia(
+        await Promise.all(
+          page.items.map((post) => this.withRegistrationSummary(post, userId))
+        )
+      ),
+      nextCursor: page.nextCursor
+    };
   }
 
   searchSummaries(query: string, limit: number) {
@@ -75,7 +81,11 @@ export class LifePostService {
   }
 
   async listPublic(query: LifePostListQuery, locale: ContentLocale) {
-    return this.forReaders(await this.list(query), locale);
+    const page = await this.list(query);
+    return {
+      items: await this.forReaders(page.items, locale),
+      nextCursor: page.nextCursor
+    };
   }
 
   countPosts() {
@@ -95,11 +105,15 @@ export class LifePostService {
     userId: string | undefined,
     locale: ContentLocale
   ) {
-    return withLifePostReadStates(
-      this.repository,
-      await this.forReaders(await this.listMemberPosts(query, userId), locale),
-      userId
-    );
+    const page = await this.listMemberPosts(query, userId);
+    return {
+      items: await withLifePostReadStates(
+        this.repository,
+        await this.forReaders(page.items, locale),
+        userId
+      ),
+      nextCursor: page.nextCursor
+    };
   }
 
   /**
@@ -142,13 +156,12 @@ export class LifePostService {
           ...query,
           type,
           limit: 100,
-          offset: 0,
           visibility: "public",
           status: "published"
         })
       )
     );
-    const latest = selectLatestBulletin(posts.flat());
+    const latest = selectLatestBulletin(posts.flatMap((page) => page.items));
     return latest ? this.forReader(latest, locale) : null;
   }
 
@@ -159,10 +172,10 @@ export class LifePostService {
   ) {
     const posts = await Promise.all(
       bulletinTypes.map((type) =>
-        this.listMemberPosts({ ...query, type, limit: 100, offset: 0 }, userId)
+        this.listMemberPosts({ ...query, type, limit: 100 }, userId)
       )
     );
-    const latest = selectLatestBulletin(posts.flat());
+    const latest = selectLatestBulletin(posts.flatMap((page) => page.items));
     return latest
       ? withLifePostReadState(
           this.repository,
@@ -172,33 +185,12 @@ export class LifePostService {
       : null;
   }
 
-  private async listMemberPosts(query: LifePostListQuery, userId?: string) {
-    const [publicPosts, memberPosts] = await Promise.all([
-      this.repository.list({
-        ...query,
-        offset: 0,
-        limit: query.offset + query.limit,
-        visibility: "public",
-        status: "published"
-      }),
-      this.repository.list({
-        ...query,
-        offset: 0,
-        limit: query.offset + query.limit,
-        visibility: "members",
-        status: "published"
-      })
-    ]);
-    const posts = await this.withRegistrationSummaries(
-      Promise.resolve(
-        dedupeAndSortLifePosts(
-          [...publicPosts, ...memberPosts],
-          query.sort
-        ).slice(query.offset, query.offset + query.limit)
-      ),
+  /** What members read: published posts for everyone and for members. */
+  private listMemberPosts(query: LifePostListQuery, userId?: string) {
+    return this.list(
+      { ...query, visibility: ["public", "members"], status: "published" },
       userId
     );
-    return this.withMedia(posts);
   }
 
   async getById(id: string) {
@@ -426,16 +418,6 @@ export class LifePostService {
 
   exportRegistrationsCsv(lifePostId: string) {
     return this.eventRegistrationService.exportRegistrationsCsv(lifePostId);
-  }
-
-  private async withRegistrationSummaries<T extends LifePost>(
-    postsPromise: Promise<T[]>,
-    userId?: string
-  ): Promise<T[]> {
-    const posts = await postsPromise;
-    return Promise.all(
-      posts.map((post) => this.withRegistrationSummary(post, userId))
-    );
   }
 
   private async withRegistrationSummary<T extends LifePost>(

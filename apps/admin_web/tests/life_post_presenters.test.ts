@@ -217,6 +217,7 @@ function renderLibrary(width: number) {
         clear: () => {}
       },
       posts: [sunday, retreat],
+      pages: { more: true, loading: false, load() {} },
       pending: false,
       error: null,
       refreshError: null,

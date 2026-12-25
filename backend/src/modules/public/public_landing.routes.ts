@@ -44,9 +44,8 @@ async function listLandingEvents(
   contentLocalizationService: ContentLocalizationService,
   locale: SupportedLocale
 ): Promise<PublicLandingEvent[]> {
-  const posts = await lifePostService.list({
+  const { items: posts } = await lifePostService.list({
     limit: 100,
-    offset: 0,
     type: "event",
     sort: "starts_at_asc",
     from: new Date().toISOString(),

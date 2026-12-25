@@ -105,6 +105,7 @@ const {
   registrationCreateDialog,
   checkInCodeDialog,
   postsQuery,
+  postPages,
   registrationsQuery,
   createMutation,
   updateMutation,
@@ -201,6 +202,7 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
     <LifePostLibraryCard
       :filters="filters"
       :posts="posts"
+      :pages="postPages"
       :pending="postsQuery.isPending.value"
       :error="postsError"
       :refresh-error="postsRefreshError"
