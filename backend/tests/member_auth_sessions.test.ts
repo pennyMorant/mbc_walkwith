@@ -3,49 +3,27 @@ import { memberCreateRequestSchema } from "@mbc/api-contracts";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
-import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
-import type { MemberAuthRepository } from "../src/modules/members/auth/member-auth.repository.js";
-import { MemberAuthService } from "../src/modules/members/auth/member-auth.service.js";
-import { PostgresMemberAuthRepository } from "../src/modules/members/auth/postgres-member-auth.repository.js";
-import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
-import type { MemberRepository } from "../src/modules/members/member.repository.js";
-import { PostgresMemberRepository } from "../src/modules/members/postgres-member.repository.js";
-import { InMemorySettingsRepository } from "../src/modules/settings/in-memory-settings.repository.js";
-import { SettingsService } from "../src/modules/settings/settings.service.js";
 import { createManagedDb } from "../src/shared/db/client.js";
 import {
   memberLoginCodes,
   memberSessions,
   users
 } from "../src/shared/db/schema/members.js";
-import { testConfig } from "./route_test_harness.js";
+import {
+  authTestDevice as device,
+  inMemoryMemberAuth,
+  inPostgresMemberAuth,
+  memberAuthModes,
+  testDatabaseUrl,
+  type MemberAuthSetup
+} from "./member_auth_test_harness.js";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const oldPassword = "OldPass123!";
 const newPassword = "NewPass123!";
-// Both devices of a member at home look the same to the backend.
-const device = { ipAddress: "203.0.113.7", userAgent: "Dart/3.9 (dart:io)" };
 const minute = 60_000;
 
-type Mail = { email: string; code: string };
-
-type Setup = {
-  auth: MemberAuthRepository;
-  members: MemberRepository;
-  service: MemberAuthService;
-  settings: InMemorySettingsRepository;
-  mails: Mail[];
-  close: () => Promise<void>;
-};
-
-const modes: [string, () => Setup][] = [["in memory", inMemory]];
-if (testDatabaseUrl) {
-  modes.push(["in Postgres", inPostgres]);
-}
-
-describe.each(modes)("member sessions and password resets %s", (_, create) => {
-  let setup: Setup;
+describe.each(memberAuthModes)("member sessions and password resets %s", (_, create) => {
+  let setup: MemberAuthSetup;
   let email: string;
 
   beforeEach(() => {
@@ -347,7 +325,7 @@ describe.each(modes)("member sessions and password resets %s", (_, create) => {
 it("deletes expired sessions and codes in memory, and keeps the others", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
   try {
-    const { auth, service } = inMemory();
+    const { auth, service } = inMemoryMemberAuth();
     const now = Date.now();
     await auth.createLoginCode(loginCode("expired", now + 10 * minute));
     await auth.createLoginCode(loginCode("counted", now + 90 * minute));
@@ -364,7 +342,7 @@ it.runIf(testDatabaseUrl)(
   "deletes expired sessions and codes in Postgres, and keeps the others",
   async () => {
     const { db, close } = createManagedDb(testDatabaseUrl!);
-    const { service, auth, members, close: closeSetup } = inPostgres();
+    const { service, auth, members, close: closeSetup } = inPostgresMemberAuth();
     const email = `auth-cleanup-${randomUUID()}@example.com`;
     try {
       const member = await members.create(
@@ -424,53 +402,4 @@ function loginCode(id: string, expiresAt: number) {
     createdAt: new Date(expiresAt - 10 * minute),
     expiresAt: new Date(expiresAt)
   };
-}
-
-function inMemory(): Setup {
-  const audit = new InMemoryAuditRepository();
-  const members = new InMemoryMemberRepository(audit);
-  return createSetup(
-    new InMemoryMemberAuthRepository(members, audit),
-    members,
-    async () => undefined
-  );
-}
-
-function inPostgres(): Setup {
-  const { db, close } = createManagedDb(testDatabaseUrl!);
-  const members = new PostgresMemberRepository(db);
-  return createSetup(new PostgresMemberAuthRepository(db, members), members, close);
-}
-
-/** The Google sign-in of a test answers for the email given as its token. */
-function createSetup(
-  auth: MemberAuthRepository,
-  members: MemberRepository,
-  close: () => Promise<void>
-): Setup {
-  const settings = new InMemorySettingsRepository(
-    new InMemoryAuditRepository()
-  );
-  const mails: Mail[] = [];
-  const service = new MemberAuthService(
-    testConfig,
-    auth,
-    new SettingsService(settings, {
-      assertPublicImageReference: async () => undefined
-    }),
-    {
-      sendVerificationCode: async ({ email, code }) => {
-        mails.push({ email, code });
-      }
-    },
-    {
-      verifyIdToken: async (email) => ({
-        provider: "google",
-        providerSubject: `google-${email}`,
-        email,
-        displayName: "Synthetic Owner"
-      })
-    }
-  );
-  return { auth, members, service, settings, mails, close };
 }

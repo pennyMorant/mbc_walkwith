@@ -64,7 +64,6 @@ import { ServingService } from "./modules/serving/serving.service.js";
 import { FeatureSwitches } from "./modules/settings/feature_switches.js";
 import { SettingsService } from "./modules/settings/settings.service.js";
 import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing_media_usage.provider.js";
-import { loggableError } from "./shared/db/database_error_log.js";
 import { ObjectCleanupRetryScheduler } from "./shared/object_cleanup/object_cleanup_retry_scheduler.js";
 import type { IntervalScheduler } from "./shared/scheduling/interval_scheduler.js";
 import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-limiter.js";

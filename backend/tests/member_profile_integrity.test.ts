@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
+import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import { MemberService } from "../src/modules/members/member.service.js";
 import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
 import { isPostgresMemberEmailConflict } from "../src/modules/members/postgres_member_errors.js";
@@ -33,7 +34,11 @@ describe("member profile integrity", () => {
   it("serializes verification attempts before accepting a valid code", async () => {
     const audit = new InMemoryAuditRepository();
     const members = new InMemoryMemberRepository(audit);
-    const repository = new InMemoryMemberAuthRepository(members, audit);
+    const repository = new InMemoryMemberAuthRepository(
+      members,
+      audit,
+      new InMemoryPushRepository(members)
+    );
     const challengeId = "parallel-verification-challenge";
     const email = "parallel-verification@example.com";
     await repository.createLoginCode({

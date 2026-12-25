@@ -135,19 +135,17 @@ export function createAppRepositories(
   const sermonDiscussionGuideRepository = db
     ? new PostgresSermonDiscussionGuideRepository(db)
     : new InMemorySermonDiscussionGuideRepository(auditRepository);
-  const memberAuthRepository = db
-    ? new PostgresMemberAuthRepository(db, memberRepository)
-    : new InMemoryMemberAuthRepository(memberRepository, auditRepository);
   const {
     sermonRepository,
     sermonAudioCleanupRepository,
     lifePostRepository,
     prayerRepository,
+    memberAuthRepository,
     pushRepository,
     notificationDeliveryRepository,
     notificationInboxRepository
   } = db
-    ? publishingRepositories(db)
+    ? publishingRepositories(db, memberRepository)
     : inMemoryPublishingRepositories(
         auditRepository,
         memberRepository,
@@ -189,9 +187,17 @@ export function createAppRepositories(
 
 // The repositories of changes that queue notifications, and the notification
 // repositories they queue them in. A Postgres change writes its notification
-// in its own transaction (the outbox).
-function publishingRepositories(db: AppDb) {
+// in its own transaction (the outbox), and a password reset unlinks the
+// member's push devices in its own.
+function publishingRepositories(
+  db: AppDb,
+  memberRepository: MemberRepository
+) {
   return {
+    memberAuthRepository: new PostgresMemberAuthRepository(
+      db,
+      memberRepository
+    ),
     sermonRepository: new PostgresSermonRepository(db),
     sermonAudioCleanupRepository: new PostgresSermonAudioCleanupRepository(db),
     lifePostRepository: new PostgresLifePostRepository(db),
@@ -205,7 +211,8 @@ function publishingRepositories(db: AppDb) {
 }
 
 // In memory, a change queues its notification in the shared notification
-// stores and takes it back when the change or its audit fails.
+// stores and takes it back when the change or its audit fails; the member
+// sign-in unlinks devices in the same push store.
 function inMemoryPublishingRepositories(
   auditRepository: AuditLogWriter,
   memberRepository: MemberRepository,
@@ -228,6 +235,11 @@ function inMemoryPublishingRepositories(
     prayerRepository: new InMemoryPrayerRepository(
       auditRepository,
       notifications.notificationOutbox
+    ),
+    memberAuthRepository: new InMemoryMemberAuthRepository(
+      memberRepository,
+      auditRepository,
+      notifications.pushRepository
     ),
     pushRepository: notifications.pushRepository,
     notificationDeliveryRepository:

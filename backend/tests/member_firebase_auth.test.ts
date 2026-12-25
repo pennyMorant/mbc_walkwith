@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
+import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import type {
   FirebaseIdentityVerifier,
   VerifiedFirebaseIdentity
@@ -150,7 +151,11 @@ function createService(
   const members = new InMemoryMemberRepository(auditRepository);
   return new MemberAuthService(
     testConfig,
-    new InMemoryMemberAuthRepository(members, auditRepository),
+    new InMemoryMemberAuthRepository(
+      members,
+      auditRepository,
+      new InMemoryPushRepository(members)
+    ),
     new SettingsService(settingsRepository, {
       assertPublicImageReference: async () => undefined
     }),

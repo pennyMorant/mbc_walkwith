@@ -4,6 +4,7 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import { rememberEntries } from "../audit/deferred_audit_writer.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import type {
   NotificationPreferenceKey,
@@ -13,6 +14,7 @@ import type {
   UpsertGuestPushDeviceInput,
   UpsertMemberPushDeviceInput
 } from "./push.repository.js";
+import { keepsGuestDevice } from "./push_device_unlinking.js";
 
 type DeviceRecord = MemberPushDevice & {
   userId: string | null;
@@ -106,6 +108,34 @@ export class InMemoryPushRepository implements PushRepository {
       updatedAt: now
     });
     return true;
+  }
+
+  /** Returns the rollback, for the change it is part of. */
+  async unlinkMemberDevices(userId: string): Promise<() => void> {
+    const own = [...this.devices.values()].filter(
+      (device) => device.userId === userId
+    );
+    const installations = new Set(own.map((device) => device.installationId));
+    const rollback = rememberEntries(this.devices, (device) =>
+      installations.has(device.installationId)
+    );
+    const updatedAt = new Date().toISOString();
+    for (const device of own) {
+      const guest = [...this.devices.values()].find(
+        (entry) =>
+          entry.userId === null &&
+          entry.installationId === device.installationId
+      );
+      if (keepsGuestDevice(device, guest)) {
+        this.devices.delete(device.id);
+        continue;
+      }
+      if (guest) {
+        this.devices.delete(guest.id);
+      }
+      this.devices.set(device.id, { ...device, userId: null, updatedAt });
+    }
+    return rollback;
   }
 
   async revokeGuestDevice(installationId: string): Promise<boolean> {

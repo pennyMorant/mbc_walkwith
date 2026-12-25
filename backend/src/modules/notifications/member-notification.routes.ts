@@ -136,7 +136,7 @@ export async function registerMemberNotificationRoutes(
   app.put(
     "/v1/member/devices/push-token",
     { preHandler: memberPreHandler },
-    async (request) => {
+    async (request, reply) => {
       const body = parseRequest(
         upsertMemberPushDeviceRequestSchema,
         request.body
@@ -145,6 +145,17 @@ export async function registerMemberNotificationRoutes(
         request.member!.id,
         body
       );
+      try {
+        // A session a password reset ended meanwhile would otherwise leave
+        // this device registered for the member after the others were unlinked.
+        await memberPreHandler(request, reply);
+      } catch (error) {
+        await notificationService.revokeMemberDevice(
+          request.member!.id,
+          body.installationId
+        );
+        throw error;
+      }
       return ok({
         accepted: true,
         device

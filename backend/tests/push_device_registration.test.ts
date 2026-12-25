@@ -34,7 +34,7 @@ const modes = [
 
 afterAll(() => database?.close());
 
-describe.each(modes)("push device registration $mode", ({ members, push }) => {
+describe.each(modes)("push device registration $mode", ({ mode, members, push }) => {
   let userId = "";
 
   beforeAll(async () => {
@@ -113,4 +113,27 @@ describe.each(modes)("push device registration $mode", ({ members, push }) => {
     await push.upsertMemberDevice({ ...device(installationId, tokens[1]), userId });
     expect(await targets(installationId)).toEqual([[userId, tokens[1]]]);
   });
+
+  it.runIf(mode === "in Postgres")(
+    "unlinks a member's device while a guest registers its installation",
+    async () => {
+      const installationId = randomUUID();
+      const guestToken = randomUUID();
+      await push.upsertMemberDevice({
+        ...device(installationId, randomUUID()),
+        userId
+      });
+      let unlinked: Promise<unknown> = Promise.resolve();
+      await database!.db.transaction(async (transaction) => {
+        await new PostgresPushRepository(transaction).upsertGuestDevice(
+          device(installationId, guestToken)
+        );
+        // Does not see the guest's row and waits for it to commit.
+        unlinked = push.unlinkMemberDevices(userId);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      await unlinked;
+      expect(await targets(installationId)).toEqual([[null, guestToken]]);
+    }
+  );
 });

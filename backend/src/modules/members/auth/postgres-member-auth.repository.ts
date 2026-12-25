@@ -10,6 +10,7 @@ import {
 } from "../../../shared/db/schema/members.js";
 import type { AuditLogBuilder } from "../../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../../audit/postgres-audit.repository.js";
+import { PostgresPushRepository } from "../../notifications/postgres-push.repository.js";
 import type {
   MemberCreateInput,
   MemberRepository
@@ -157,6 +158,9 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
                 isNull(memberSessions.revokedAt)
               )
             );
+          await new PostgresPushRepository(transaction).unlinkMemberDevices(
+            userId
+          );
         }
       } else {
         if (!input.newMember) {
@@ -347,6 +351,9 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         .update(memberSessions)
         .set({ revokedAt: input.completedAt })
         .where(eq(memberSessions.userId, user.id));
+      await new PostgresPushRepository(transaction).unlinkMemberDevices(
+        user.id
+      );
       await transaction
         .update(memberLoginCodes)
         .set({ consumedAt: input.completedAt })

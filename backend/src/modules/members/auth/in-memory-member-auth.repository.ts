@@ -8,6 +8,7 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../../audit/deferred_audit_writer.js";
+import type { InMemoryPushRepository } from "../../notifications/in-memory-push.repository.js";
 import type {
   MemberCreateInput,
   MemberRepository
@@ -55,7 +56,8 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
 
   constructor(
     private readonly memberRepository: MemberRepository,
-    private readonly audit: AuditLogWriter
+    private readonly audit: AuditLogWriter,
+    private readonly devices: Pick<InMemoryPushRepository, "unlinkMemberDevices">
   ) {}
 
   findMemberByEmail(email: string): Promise<MemberProfile | null> {
@@ -133,7 +135,9 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
           this.audit,
           async (writer) => {
             this.linkIdentity(identityKey, existing.id, input);
-            const passwordCleared = this.claimEmail(existing);
+            const claimed = await this.claimEmail(existing);
+            rollbacks.push(claimed.relinkDevices);
+            const { passwordCleared } = claimed;
             await writer.record(
               audit({
                 memberId: existing.id,
@@ -257,6 +261,7 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
       this.credentials.set(member.id, input.passwordHash);
       this.verifiedEmails.set(member.id, member.email);
       this.revokeSessionsOf(member.id, input.completedAt);
+      await this.devices.unlinkMemberDevices(member.id);
       code.consumedAt = input.completedAt;
       return { status: "completed" };
     });
@@ -362,15 +367,21 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
 
   /**
    * Records that the member's email is proved. Unless it was before, the
-   * password and the sessions go; returns whether there was a password.
+   * password and the sessions go, and the devices are the member's no more;
+   * returns whether there was a password.
    */
-  private claimEmail(member: MemberProfile): boolean {
+  private async claimEmail(
+    member: MemberProfile
+  ): Promise<{ passwordCleared: boolean; relinkDevices: () => void }> {
     if (this.verifiedEmails.get(member.id) === member.email) {
-      return false;
+      return { passwordCleared: false, relinkDevices: () => undefined };
     }
     this.verifiedEmails.set(member.id, member.email);
     this.revokeSessionsOf(member.id, new Date());
-    return this.credentials.delete(member.id);
+    return {
+      passwordCleared: this.credentials.delete(member.id),
+      relinkDevices: await this.devices.unlinkMemberDevices(member.id)
+    };
   }
 
   private revokeSessionsOf(userId: string, revokedAt: Date) {

@@ -41,6 +41,12 @@ export interface PushRepository {
   upsertMemberDevice(input: UpsertMemberPushDeviceInput): Promise<MemberPushDevice>;
   upsertGuestDevice(input: UpsertGuestPushDeviceInput): Promise<MemberPushDevice>;
   revokeMemberDevice(userId: string, installationId: string): Promise<boolean>;
+  /**
+   * Turns the devices registered for the member into guest devices, so they
+   * get public pushes only. A device registers for its member again with the
+   * next sign-in on it.
+   */
+  unlinkMemberDevices(userId: string): Promise<unknown>;
   revokeGuestDevice(installationId: string): Promise<boolean>;
   revokeMemberDeviceByToken(pushToken: string): Promise<boolean>;
   listActiveTargets(query: PushTargetQuery): Promise<PushDeliveryTarget[]>;

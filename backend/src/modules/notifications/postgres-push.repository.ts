@@ -16,6 +16,7 @@ import type {
   UpsertMemberPushDeviceInput
 } from "./push.repository.js";
 import { isPostgresPushDeviceConflict } from "./postgres_notification_errors.js";
+import { keepsGuestDevice } from "./push_device_unlinking.js";
 
 export class PostgresPushRepository implements PushRepository {
   // A transaction reads as the caller's change does (the notification outbox).
@@ -53,12 +54,20 @@ export class PostgresPushRepository implements PushRepository {
    * one and the one its token was registered on since. The user's own is
    * kept and the other removed. Both are locked first, in id order, so two
    * registrations of a device do not wait for each other; a sign-out or a
-   * token cleanup locks one row only.
+   * token cleanup locks one row only. The member is locked before both, as
+   * by a password reset that unlinks their devices.
    */
   private persistDevice(
     input: UpsertGuestPushDeviceInput & { userId: string | null }
   ): Promise<MemberPushDevice> {
     return this.db.transaction(async (transaction) => {
+      if (input.userId !== null) {
+        await transaction
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, input.userId))
+          .for("key share");
+      }
       const now = new Date();
       const values = {
         userId: input.userId,
@@ -137,6 +146,72 @@ export class PostgresPushRepository implements PushRepository {
       )
       .returning({ id: memberDeviceTokens.id });
     return updated.length > 0;
+  }
+
+  /**
+   * Part of the caller's transaction, which has locked the member. When a
+   * guest registers one of the installations in between, the devices are
+   * deleted instead, so no registration can make the caller's change fail.
+   */
+  async unlinkMemberDevices(userId: string): Promise<void> {
+    try {
+      await this.unlinkDevices(userId);
+    } catch (error) {
+      if (!isPostgresPushDeviceConflict(error)) {
+        throw error;
+      }
+      await this.db
+        .delete(memberDeviceTokens)
+        .where(eq(memberDeviceTokens.userId, userId));
+    }
+  }
+
+  private unlinkDevices(userId: string): Promise<void> {
+    return this.db.transaction(async (transaction) => {
+      const rows = await transaction
+        .select()
+        .from(memberDeviceTokens)
+        .where(
+          or(
+            eq(memberDeviceTokens.userId, userId),
+            and(
+              isNull(memberDeviceTokens.userId),
+              inArray(
+                memberDeviceTokens.installationId,
+                transaction
+                  .select({ id: memberDeviceTokens.installationId })
+                  .from(memberDeviceTokens)
+                  .where(eq(memberDeviceTokens.userId, userId))
+              )
+            )
+          )
+        )
+        .orderBy(memberDeviceTokens.id)
+        .for("update");
+      const unlinked: string[] = [];
+      const replaced: string[] = [];
+      for (const device of rows.filter((row) => row.userId === userId)) {
+        const guest = rows.find(
+          (row) =>
+            row.userId === null && row.installationId === device.installationId
+        );
+        if (keepsGuestDevice(device, guest)) {
+          replaced.push(device.id);
+          continue;
+        }
+        unlinked.push(device.id);
+        if (guest) {
+          replaced.push(guest.id);
+        }
+      }
+      await transaction
+        .delete(memberDeviceTokens)
+        .where(inArray(memberDeviceTokens.id, replaced));
+      await transaction
+        .update(memberDeviceTokens)
+        .set({ userId: null, updatedAt: new Date() })
+        .where(inArray(memberDeviceTokens.id, unlinked));
+    });
   }
 
   async revokeGuestDevice(installationId: string): Promise<boolean> {
