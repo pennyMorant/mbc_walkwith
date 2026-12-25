@@ -145,6 +145,16 @@ metadata_json
 created_at
 ```
 
+A list or export audit row says whether there was a search and how long it
+was, never the text, and holds no amounts. Reading audit rows needs
+`audit:read`; the before/after detail of a row about money or people also
+needs the permission to read that record (`giving:read` for giving), and is
+`null` without it.
+
+The error log keeps a database error's code, table, column, constraint and
+statement parameter, never the refused value or the row
+(`backend/src/shared/db/database_error_log.ts`).
+
 ## 6. Giving Security
 
 Rules:

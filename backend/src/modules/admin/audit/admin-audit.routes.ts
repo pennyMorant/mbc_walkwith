@@ -25,7 +25,7 @@ export async function registerAdminAuditRoutes(
     { preHandler: permissionPreHandler("audit:read") },
     async (request) => {
       const query = parseRequest(auditLogListQuerySchema, request.query);
-      const result = await auditService.list(query);
+      const result = await auditService.list(query, request.adminUser!.role);
       return ok(
         { items: result.logs, nextCursor: result.nextCursor },
         listMeta(query.limit, result.nextCursor)

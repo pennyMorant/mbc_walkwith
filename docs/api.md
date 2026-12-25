@@ -2759,7 +2759,12 @@ The response contains `items` and `nextCursor`. Pagination is ordered by
 the previous page, naming its last record. Clients must not construct a cursor
 from a timestamp or infer that the first 50 records are the complete audit
 history. A malformed cursor, or one naming a time that does not exist, is
-`400 validation_failed`.
+`400 validation_failed`. `action` matches any part of an action's code, its
+characters literally.
+
+It requires `audit:read`. `beforeJson` and `afterJson` of a row about money or
+people are `null` unless the admin may also read that kind of record
+(`giving:read` for giving rows, `care:read` for care rows and so on).
 
 Audit log should include:
 

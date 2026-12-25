@@ -17,6 +17,7 @@ import { appError } from "../../../shared/http/app-error.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { GivingService } from "../../giving/giving.service.js";
+import { givingReadAuditFilters } from "../../giving/giving_audit.js";
 import { toGivingStatementView } from "../../giving/giving_statement_projection.js";
 import {
   fundParamsSchema,
@@ -31,7 +32,8 @@ type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 /**
  * Admin giving routes. Fund and statement changes are audited by the service
  * in their transaction; reads and exports are audited here before the answer,
- * so a failed audit returns no data.
+ * so a failed audit returns no data. Those rows hold no amounts: who read what
+ * is in the filters and the record's id.
  */
 export async function registerAdminGivingRoutes(
   app: FastifyInstance,
@@ -51,7 +53,7 @@ export async function registerAdminGivingRoutes(
         resourceType: "giving_fund",
         resourceId: "list",
         afterJson: {
-          query,
+          ...givingReadAuditFilters(query),
           count: funds.length
         }
       });
@@ -98,7 +100,7 @@ export async function registerAdminGivingRoutes(
         resourceType: "payment_provider_event",
         resourceId: "list",
         afterJson: {
-          query,
+          ...givingReadAuditFilters(query),
           count: page.items.length
         }
       });
@@ -117,10 +119,7 @@ export async function registerAdminGivingRoutes(
         action: "giving.reconciliation.view",
         resourceType: "giving_reconciliation",
         resourceId: `${summary.provider ?? "all"}:${summary.year}`,
-        afterJson: {
-          query,
-          summary
-        }
+        afterJson: givingReadAuditFilters(query)
       });
       return ok(summary);
     }
@@ -138,9 +137,8 @@ export async function registerAdminGivingRoutes(
         resourceType: "giving_transaction",
         resourceId: "list",
         afterJson: {
-          query,
-          count: response.items.length,
-          summary: response.summary
+          ...givingReadAuditFilters(query),
+          count: response.items.length
         }
       });
       return ok(response, listMeta(query.limit, response.nextCursor));
@@ -174,8 +172,6 @@ export async function registerAdminGivingRoutes(
         resourceType: "giving_transaction",
         resourceId: transaction.id,
         afterJson: {
-          amountCents: transaction.amountCents,
-          currency: transaction.currency,
           category: transaction.category,
           status: transaction.status,
           givenAt: transaction.givenAt
@@ -197,7 +193,7 @@ export async function registerAdminGivingRoutes(
         resourceType: "giving_statement",
         resourceId: "list",
         afterJson: {
-          query,
+          ...givingReadAuditFilters(query),
           count: page.items.length
         }
       });
@@ -237,7 +233,6 @@ export async function registerAdminGivingRoutes(
         resourceId: statement.id,
         afterJson: {
           taxYear: statement.taxYear,
-          totalAmountCents: statement.totalAmountCents,
           status: statement.status,
           hasPdfObjectKey: Boolean(statement.pdfObjectKey)
         }
@@ -321,7 +316,7 @@ export async function registerAdminGivingRoutes(
         resourceType: "giving_transaction",
         resourceId: "export",
         afterJson: {
-          query,
+          ...givingReadAuditFilters(query),
           filename,
           byteLength: Buffer.byteLength(csv, "utf8")
         }

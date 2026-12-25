@@ -1,7 +1,8 @@
 import type { AuditLog, AuditLogListQuery } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, lt, or } from "drizzle-orm";
+import { and, desc, eq, like, lt, or } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
+import { containsText } from "../../shared/db/contains_text.js";
 import { auditLogs } from "../../shared/db/schema/audit.js";
 import {
   decodeAuditCursor,
@@ -42,7 +43,7 @@ export class PostgresAuditRepository implements AuditRepository {
     const cursor = query.cursor ? decodeAuditCursor(query.cursor) : null;
     const filters = [
       query.actorUserId ? eq(auditLogs.actorUserId, query.actorUserId) : undefined,
-      query.action ? ilike(auditLogs.action, `%${query.action}%`) : undefined,
+      query.action ? containsText(auditLogs.action, query.action) : undefined,
       query.resourceType
         ? eq(auditLogs.resourceType, query.resourceType)
         : undefined,
@@ -88,7 +89,7 @@ export class PostgresAuditRepository implements AuditRepository {
     const rows = await this.db
       .select()
       .from(auditLogs)
-      .where(ilike(auditLogs.action, "ai.%"))
+      .where(like(auditLogs.action, "ai.%"))
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id));
     return rows.map((row) => ({ id: row.id, actorUserId: row.actorUserId, action: row.action, resourceType: row.resourceType, resourceId: row.resourceId, beforeJson: row.beforeJson ?? null, afterJson: row.afterJson ?? null, createdAt: row.createdAt.toISOString() }));
   }

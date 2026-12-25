@@ -31,7 +31,7 @@ export function memberRegistrationAudit(
 /**
  * The audit row for an offline registration an admin created. The service
  * writes it inside the registration lock, so it commits with the
- * registration.
+ * registration. It names the attendee by the registration's id only.
  */
 export function adminRegistrationCreateAudit(
   adminUserId: string | null,
@@ -44,7 +44,6 @@ export function adminRegistrationCreateAudit(
     resourceId: registration.id,
     afterJson: {
       lifePostId: registration.lifePostId,
-      attendeeName: registration.attendeeName,
       partySize: registration.partySize
     }
   };

@@ -53,3 +53,18 @@ export function givingStatementGenerateAudit(
     }
   };
 }
+
+/**
+ * The filters of a list or export for its audit row: whether there was a
+ * search, never the text, which is often a donor's name or email.
+ */
+export function givingReadAuditFilters(
+  query: Record<string, string | number | undefined>
+) {
+  const { query: search, cursor: _cursor, ...filters } = query;
+  return {
+    ...filters,
+    hasQuery: Boolean(search),
+    queryLength: String(search ?? "").length
+  };
+}
