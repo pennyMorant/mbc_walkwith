@@ -39,7 +39,6 @@ void main() {
     final service = AnnualStatementFileService(
       temporaryDirectoryProvider: () async => tempDirectory,
     );
-    // Opened in another app minutes ago, so not stale by age.
     final earlier = File(
       '${tempDirectory.path}/mbc-giving-statement-giving-statement-2024.pdf',
     )..writeAsBytesSync([1]);
@@ -77,14 +76,24 @@ void main() {
     final service = AnnualStatementFileService(
       temporaryDirectoryProvider: () async => tempDirectory,
     );
-    final opened = await service.writePdf(_export2025);
+    final written = await service.writePdf(_export2025);
     final unrelated = File('${tempDirectory.path}/other.pdf')
+      ..writeAsBytesSync([3]);
+
+    // share_plus shares its own copy on Android.
+    final shareCopies = Directory('${tempDirectory.path}/share_plus')
+      ..createSync();
+    final sharedCopy = File('${shareCopies.path}/${written.filename}')
+      ..writeAsBytesSync([37, 80, 68, 70]);
+    final otherShare = File('${shareCopies.path}/other.pdf')
       ..writeAsBytesSync([3]);
 
     await service.deleteAllPdfFiles();
 
-    expect(File(opened.path).existsSync(), isFalse);
+    expect(File(written.path).existsSync(), isFalse);
+    expect(sharedCopy.existsSync(), isFalse);
     expect(unrelated.existsSync(), isTrue);
+    expect(otherShare.existsSync(), isTrue);
   });
 
   test(

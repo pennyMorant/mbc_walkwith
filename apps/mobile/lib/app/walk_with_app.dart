@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../shared/utils/session_retry.dart';
 import '../core/identity/member_app_locale.dart';
 import '../core/settings/app_text_scale_provider.dart';
+import '../features/giving/application/giving_statement_cleanup.dart';
 import '../features/notifications/application/notification_opener.dart';
 import '../features/notifications/application/notification_permission_controller.dart';
 import '../features/notifications/application/push_notifications_controller.dart';
@@ -48,6 +49,7 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       // its listener misses the sign-ins and sign-outs it sends for.
       ref.listenManual(readingPlanCheckinSyncProvider, (_, _) {});
       ref.listenManual(memberAppLocaleSyncProvider, (_, _) {});
+      ref.listenManual(givingStatementCleanupProvider, (_, _) {});
       _rescheduleReminder();
     });
   }

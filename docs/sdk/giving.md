@@ -13,8 +13,9 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   opened, and hands the Checkout return to confirmation polling)
 - Confirmation polling: `apps/mobile/lib/features/giving/application/giving_confirmation_polling.dart`
 - Statement export action: `apps/mobile/lib/features/giving/application/giving_statement_actions.dart`
-  (fetches the export, saves or shares its PDF, and deletes statement PDFs
-  on sign-out)
+  (fetches the export, shares its PDF, and deletes statement PDFs)
+- Statement cleanup: `apps/mobile/lib/features/giving/application/giving_statement_cleanup.dart`
+  (deletes statement PDFs when the App's account changes)
 - Statement files: `apps/mobile/lib/features/giving/data/annual_statement_file_service.dart`
 - Checkout card: `apps/mobile/lib/features/giving/presentation/widgets/giving_checkout_card.dart`
 - History page: `apps/mobile/lib/features/giving/presentation/giving_history_page.dart`
@@ -61,20 +62,27 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   sends donor fields gets a `400`.
 - `GivingStatementActions.fetchExport` resolves the member with
   `requireCurrentMember`; the export is shown only in the sheet that asked
-  for it. The annual statements page runs one export at a time: while one
+  for it. An export that arrives after another member signed in, or nobody
+  is, fails with `MemberSignInRequired`, and an open sheet closes when the
+  account changes. The annual statements page runs one export at a time: while one
   loads or its sheet shows, the other statements' previews are disabled,
   so two exports never run together or stack their sheets.
 - Annual statement PDF generation and sharing must be explicit user actions.
-- Statement PDFs live only in the App's temporary directory, and at most one
-  stays there: writing a PDF deletes every earlier statement PDF, sharing
-  deletes its file when the share sheet returns, and
-  `MemberSignOutCoordinator` calls
-  `GivingStatementActions.deleteDeviceStatementFiles` after the session ends
-  (also when ending it failed) to delete them all. A PDF opened in another
-  app is kept until then, because that app may still be reading it. The
-  cleanup never fails sign-out; an unexpected failure is reported without
-  the file path. A session the backend ends (expiry) does not run the
-  coordinator; the next export or sign-out deletes the file.
+- The PDF leaves the App only through the system share sheet, which can also
+  save it (Files on iOS). The App does not open it in another app: the
+  platforms do not open a `file:` link to its private directory.
+- Statement PDFs live only in the App's temporary directory. Sharing deletes
+  its file when the share sheet returns. On Android share_plus shares a copy
+  of its own in `share_plus/` there, which stays because the receiving app
+  may still be reading it. Writing a new PDF deletes every earlier statement
+  PDF, that copy included.
+- `givingStatementCleanupProvider`, which `WalkWithApp` listens to, deletes
+  them all when `localAccountKeyProvider` settles on another account, however
+  the member's session ended (sign-out, a rejected token, a password reset,
+  another member signing in), and when the App starts as a guest. A share
+  under way during the change deletes them again when it ends. An unexpected
+  failure is reported without the file path, and the next export or account
+  change tries again.
 - Annual statement exports come from the backend statement service's exact,
   unpaginated confirmed-gift query. A `statement_stale` response requires
   regeneration; clients must not combine an old total with new transaction data.

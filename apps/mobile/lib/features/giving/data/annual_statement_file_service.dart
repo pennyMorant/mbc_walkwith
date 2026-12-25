@@ -15,10 +15,10 @@ final annualStatementFileServiceProvider = Provider<AnnualStatementFileService>(
 /// Writes annual statement PDFs to the temporary directory for one export
 /// and deletes them again.
 ///
-/// At most one statement PDF stays on the device: a new PDF replaces every
-/// earlier one, sharing deletes its file when the share sheet returns, and
-/// sign-out deletes them all. A PDF opened in another app stays until then,
-/// because that app may still be reading it.
+/// Sharing deletes its file when the share sheet returns. On Android
+/// share_plus shares a copy of its own, which stays because the receiving
+/// app may still be reading it; a new PDF and a change of the App's account
+/// delete that copy with every other statement PDF.
 class AnnualStatementFileService {
   AnnualStatementFileService({
     AnnualStatementDirectoryProvider? temporaryDirectoryProvider,
@@ -26,6 +26,10 @@ class AnnualStatementFileService {
            temporaryDirectoryProvider ?? getTemporaryDirectory;
 
   static const _filenamePrefix = 'mbc-giving-statement-';
+
+  /// Where share_plus copies shared files on Android, under the temporary
+  /// directory (`shareCacheFolder` in its `Share.kt`).
+  static const _shareCopiesFolder = 'share_plus';
 
   final AnnualStatementDirectoryProvider _temporaryDirectoryProvider;
 
@@ -42,35 +46,45 @@ class AnnualStatementFileService {
     final filename = _pdfFilename(export.filename);
     final file = File('${directory.path}${Platform.pathSeparator}$filename');
     await file.writeAsBytes(base64Decode(pdfBase64), flush: true);
-    return AnnualStatementPdfFile(
-      path: file.path,
-      uri: file.uri,
-      filename: filename,
-    );
+    return AnnualStatementPdfFile(path: file.path, filename: filename);
   }
 
-  /// Deletes every statement PDF this App left in the temporary directory.
+  /// Deletes every statement PDF left on the device, shared copies included.
   Future<void> deleteAllPdfFiles() async {
     await _deleteStatementPdfs(await _temporaryDirectoryProvider());
   }
 
-  Future<void> _deleteStatementPdfs(Directory directory) async {
-    if (!directory.existsSync()) {
-      return;
-    }
-    await for (final entity in directory.list(followLinks: false)) {
-      if (entity is File && _isStatementPdf(entity)) {
-        await entity.delete();
+  Future<void> _deleteStatementPdfs(Directory temporaryDirectory) async {
+    final shareCopies = Directory(
+      '${temporaryDirectory.path}${Platform.pathSeparator}$_shareCopiesFolder',
+    );
+    for (final directory in [temporaryDirectory, shareCopies]) {
+      if (!directory.existsSync()) {
+        continue;
       }
+      await for (final entity in directory.list(followLinks: false)) {
+        if (entity is File && _isStatementPdf(entity)) {
+          await _deleteIfExists(entity);
+        }
+      }
+    }
+  }
+
+  /// A file already gone is fine: a share that ends while the account
+  /// changes deletes its file too.
+  Future<void> _deleteIfExists(File file) async {
+    try {
+      await file.delete();
+    } on PathNotFoundException {
+      return;
     }
   }
 
   Future<void> deletePdfFile(AnnualStatementPdfFile pdfFile) async {
     final file = File(pdfFile.path);
-    if (!file.existsSync() || !_isStatementPdf(file)) {
-      return;
+    if (_isStatementPdf(file)) {
+      await _deleteIfExists(file);
     }
-    await file.delete();
   }
 
   bool _isStatementPdf(File file) {
@@ -100,13 +114,8 @@ class AnnualStatementFileService {
 }
 
 class AnnualStatementPdfFile {
-  const AnnualStatementPdfFile({
-    required this.path,
-    required this.uri,
-    required this.filename,
-  });
+  const AnnualStatementPdfFile({required this.path, required this.filename});
 
   final String path;
-  final Uri uri;
   final String filename;
 }

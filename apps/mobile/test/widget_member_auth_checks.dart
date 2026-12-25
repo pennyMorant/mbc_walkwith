@@ -1,6 +1,23 @@
 part of 'widget_test.dart';
 
 void registerMemberAuthWidgetChecks() {
+  testWidgets('the App follows account changes to delete statement PDFs', (
+    tester,
+  ) async {
+    var followed = false;
+    final harness = await _testApp(
+      providerOverrides: [
+        givingStatementCleanupProvider.overrideWith((ref) => followed = true),
+      ],
+    );
+    addTearDown(harness.close);
+
+    await tester.pumpWidget(harness.widget);
+    await _pumpUntilFound(tester, find.text('Bible'));
+
+    expect(followed, isTrue);
+  });
+
   testWidgets(
     'member sign-in renders unified email and password flow on a small screen',
     (tester) async {

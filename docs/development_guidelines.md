@@ -517,8 +517,8 @@ about a listed edge nothing uses:
 - `bible/` → `sermons/`: the reader lists the sermons on a chapter.
 - `reading_plans/` → `notifications/`: the reminder follows the one
   notification permission owner.
-- `member_auth/` → `giving/`, `notifications/`: sign-out removes statement
-  files and the device's push registration.
+- `member_auth/` → `notifications/`: sign-out removes the device's push
+  registration.
 - `study/` → `bible/`, `reading_plans/`: the Study tab.
 - `life/` → `care/`, `courses/`, `groups/`, `newcomers/`, `prayer/`,
   `serving/`: the Life tab.

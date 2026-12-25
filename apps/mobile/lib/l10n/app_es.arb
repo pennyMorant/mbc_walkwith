@@ -940,22 +940,11 @@
   "annualStatementPreviewAction": "Vista previa",
   "annualStatementCopyCsvAction": "Copiar CSV",
   "annualStatementCopiedMessage": "CSV copiado.",
-  "annualStatementSavePdfAction": "Guardar PDF",
   "annualStatementSharePdfAction": "Compartir PDF",
   "annualStatementSharePdfText": "Comprobante anual de ofrendas",
   "annualStatementPdfSharedMessage": "PDF compartido.",
   "annualStatementLoadError": "No se pudieron cargar los comprobantes anuales. Inténtalo de nuevo.",
   "annualStatementActionError": "No se pudo completar la acción del comprobante anual. Inténtalo de nuevo.",
-  "annualStatementPdfOpenedMessage": "PDF abierto.",
-  "annualStatementPdfSavedMessage": "PDF guardado en {path}.",
-  "@annualStatementPdfSavedMessage": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "copyPathAction": "Copiar ruta",
   "annualStatementExportTitle": "Exportar comprobante",
   "annualStatementStatusPendingLabel": "Pendiente",
   "annualStatementStatusReadyLabel": "Listo",

@@ -940,22 +940,11 @@
   "annualStatementPreviewAction": "Preview CSV",
   "annualStatementCopyCsvAction": "Copy CSV",
   "annualStatementCopiedMessage": "Statement CSV copied.",
-  "annualStatementSavePdfAction": "Save PDF",
   "annualStatementSharePdfAction": "Share PDF",
   "annualStatementSharePdfText": "Annual giving statement",
   "annualStatementPdfSharedMessage": "Statement PDF shared.",
   "annualStatementLoadError": "Annual statements could not be loaded. Please try again.",
   "annualStatementActionError": "The annual statement action could not be completed. Please try again.",
-  "annualStatementPdfOpenedMessage": "Statement PDF saved and opened.",
-  "annualStatementPdfSavedMessage": "Statement PDF saved to {path}.",
-  "@annualStatementPdfSavedMessage": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "copyPathAction": "Copy path",
   "annualStatementExportTitle": "Statement export",
   "annualStatementStatusPendingLabel": "Pending",
   "annualStatementStatusReadyLabel": "Ready",

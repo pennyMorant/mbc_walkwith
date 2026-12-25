@@ -2145,9 +2145,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get annualStatementCopiedMessage => 'Statement CSV copied.';
 
   @override
-  String get annualStatementSavePdfAction => 'Save PDF';
-
-  @override
   String get annualStatementSharePdfAction => 'Share PDF';
 
   @override
@@ -2163,18 +2160,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get annualStatementActionError =>
       'The annual statement action could not be completed. Please try again.';
-
-  @override
-  String get annualStatementPdfOpenedMessage =>
-      'Statement PDF saved and opened.';
-
-  @override
-  String annualStatementPdfSavedMessage(String path) {
-    return 'Statement PDF saved to $path.';
-  }
-
-  @override
-  String get copyPathAction => 'Copy path';
 
   @override
   String get annualStatementExportTitle => 'Statement export';

@@ -56,9 +56,8 @@ Session owner:
   a member upsert already under way, and nothing registers the member
   again between the revoke and the session change (see
   `notifications_registration.md`).
-  Once the session ended, or failed to, it deletes annual statement PDFs left
-  on the device through `GivingStatementActions.deleteDeviceStatementFiles`
-  (see `giving.md`).
+  Annual statement PDFs are deleted by `givingStatementCleanupProvider`,
+  which follows the account however the session ended (see `giving.md`).
 
 Current user:
 

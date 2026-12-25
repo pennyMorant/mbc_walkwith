@@ -940,22 +940,11 @@
   "annualStatementPreviewAction": "预览 CSV",
   "annualStatementCopyCsvAction": "复制 CSV",
   "annualStatementCopiedMessage": "证明 CSV 已复制。",
-  "annualStatementSavePdfAction": "保存 PDF",
   "annualStatementSharePdfAction": "分享 PDF",
   "annualStatementSharePdfText": "年度奉献证明",
   "annualStatementPdfSharedMessage": "年度证明 PDF 已分享。",
   "annualStatementLoadError": "年度证明暂时无法加载，请重试。",
   "annualStatementActionError": "年度证明操作暂时无法完成，请重试。",
-  "annualStatementPdfOpenedMessage": "年度证明 PDF 已保存并打开。",
-  "annualStatementPdfSavedMessage": "年度证明 PDF 已保存到 {path}。",
-  "@annualStatementPdfSavedMessage": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "copyPathAction": "复制路径",
   "annualStatementExportTitle": "证明导出",
   "annualStatementStatusPendingLabel": "处理中",
   "annualStatementStatusReadyLabel": "可用",

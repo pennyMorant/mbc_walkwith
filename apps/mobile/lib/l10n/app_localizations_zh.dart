@@ -1950,9 +1950,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get annualStatementCopiedMessage => '证明 CSV 已复制。';
 
   @override
-  String get annualStatementSavePdfAction => '保存 PDF';
-
-  @override
   String get annualStatementSharePdfAction => '分享 PDF';
 
   @override
@@ -1966,17 +1963,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get annualStatementActionError => '年度证明操作暂时无法完成，请重试。';
-
-  @override
-  String get annualStatementPdfOpenedMessage => '年度证明 PDF 已保存并打开。';
-
-  @override
-  String annualStatementPdfSavedMessage(String path) {
-    return '年度证明 PDF 已保存到 $path。';
-  }
-
-  @override
-  String get copyPathAction => '复制路径';
 
   @override
   String get annualStatementExportTitle => '证明导出';
@@ -4277,9 +4263,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get annualStatementCopiedMessage => '证明 CSV 已复制。';
 
   @override
-  String get annualStatementSavePdfAction => '保存 PDF';
-
-  @override
   String get annualStatementSharePdfAction => '分享 PDF';
 
   @override
@@ -4293,17 +4276,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get annualStatementActionError => '年度证明操作暂时无法完成，请重试。';
-
-  @override
-  String get annualStatementPdfOpenedMessage => '年度证明 PDF 已保存并打开。';
-
-  @override
-  String annualStatementPdfSavedMessage(String path) {
-    return '年度证明 PDF 已保存到 $path。';
-  }
-
-  @override
-  String get copyPathAction => '复制路径';
 
   @override
   String get annualStatementExportTitle => '证明导出';
@@ -6604,9 +6576,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get annualStatementCopiedMessage => '證明 CSV 已複製。';
 
   @override
-  String get annualStatementSavePdfAction => '保存 PDF';
-
-  @override
   String get annualStatementSharePdfAction => '分享 PDF';
 
   @override
@@ -6620,17 +6589,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get annualStatementActionError => '年度證明操作暫時無法完成，請重試。';
-
-  @override
-  String get annualStatementPdfOpenedMessage => '年度證明 PDF 已保存並打開。';
-
-  @override
-  String annualStatementPdfSavedMessage(String path) {
-    return '年度證明 PDF 已保存到 $path。';
-  }
-
-  @override
-  String get copyPathAction => '複製路徑';
 
   @override
   String get annualStatementExportTitle => '證明匯出';

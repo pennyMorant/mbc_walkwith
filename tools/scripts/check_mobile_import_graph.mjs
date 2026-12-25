@@ -21,7 +21,6 @@ const featureEdges = [
   { from: "bible", to: "reading_plans", reason: "the reader shows a plan day's banner and check-in" },
   { from: "bible", to: "sermons", reason: "the reader lists the sermons on a chapter" },
   { from: "reading_plans", to: "notifications", reason: "the reminder follows the notification permission owner" },
-  { from: "member_auth", to: "giving", reason: "sign-out removes statement files" },
   { from: "member_auth", to: "notifications", reason: "sign-out removes the device's push registration" },
   { from: "study", to: "bible", reason: "Study tab composition" },
   { from: "study", to: "reading_plans", reason: "Study tab composition" },

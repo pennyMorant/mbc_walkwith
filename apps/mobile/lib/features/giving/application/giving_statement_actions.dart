@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../data/annual_statement_export_service.dart';
 import '../data/annual_statement_file_service.dart';
 import '../data/giving_repository.dart';
@@ -24,40 +25,48 @@ class GivingStatementActions {
 
   final Ref _ref;
 
-  /// Throws [MemberSignInRequired] when nobody is signed in.
+  /// Throws [MemberSignInRequired] when nobody is signed in, or the member
+  /// who asked no longer is by the time the export arrives.
   Future<GivingStatementExport> fetchExport(int year) {
     return _reportFailure('exporting an annual giving statement', () async {
       final session = await requireCurrentMember(_ref);
-      return _ref
+      final export = await _ref
           .read(givingRepositoryProvider)
           .fetchStatementExport(session: session, year: year);
+      final current = await requireCurrentMember(_ref);
+      if (current.member.id != session.member.id) {
+        throw const MemberSignInRequired();
+      }
+      return export;
     });
   }
 
-  /// Saves the statement PDF and opens it in another app.
-  Future<AnnualStatementPdfOpenResult> openPdf(GivingStatementExport export) {
-    return _reportFailure(
-      'saving an annual giving statement PDF',
-      () => _ref.read(annualStatementExportServiceProvider).openPdf(export),
-    );
-  }
-
-  /// Shares the statement PDF through the system share sheet.
+  /// Shares the statement PDF through the system share sheet, which can also
+  /// save it. The account may change meanwhile, after its files were deleted
+  /// but before this one was written, so then they are deleted again.
   Future<AnnualStatementPdfShareResult> sharePdf(
     GivingStatementExport export, {
     required String title,
     required String text,
-  }) {
-    return _reportFailure(
-      'sharing an annual giving statement PDF',
-      () => _ref
-          .read(annualStatementExportServiceProvider)
-          .sharePdf(export, title: title, text: text),
-    );
+  }) async {
+    final account = settledAccountKey(_ref.read(localAccountKeyProvider));
+    try {
+      return await _reportFailure(
+        'sharing an annual giving statement PDF',
+        () => _ref
+            .read(annualStatementExportServiceProvider)
+            .sharePdf(export, title: title, text: text),
+      );
+    } finally {
+      if (settledAccountKey(_ref.read(localAccountKeyProvider)) != account) {
+        await deleteDeviceStatementFiles();
+      }
+    }
   }
 
-  /// Deletes every statement PDF on the device, for sign-out. It never
-  /// throws, so sign-out always finishes; an unexpected failure is reported.
+  /// Deletes every statement PDF on the device, once the account changed
+  /// (`givingStatementCleanupProvider`). It never throws; an unexpected
+  /// failure is reported.
   Future<void> deleteDeviceStatementFiles() async {
     try {
       await _reportFailure(
@@ -65,7 +74,7 @@ class GivingStatementActions {
         () => _ref.read(annualStatementFileServiceProvider).deleteAllPdfFiles(),
       );
     } catch (_) {
-      // Reported; the next export or sign-out deletes them again.
+      // Reported; the next export or account change deletes them again.
     }
   }
 

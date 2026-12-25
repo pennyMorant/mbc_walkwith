@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/local_account_key.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/giving_statement_actions.dart';
 import '../../domain/giving_record.dart';
@@ -15,6 +16,19 @@ class AnnualStatementExportSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    // The statement belongs to the member who asked for it.
+    ref.listen(localAccountKeyProvider, (previous, next) {
+      final before = previous?.value;
+      final account = settledAccountKey(next);
+      final route = ModalRoute.of(context);
+      if (before != null &&
+          account != null &&
+          account != before &&
+          route != null &&
+          route.isActive) {
+        Navigator.of(context).removeRoute(route);
+      }
+    });
     return SafeArea(
       top: false,
       child: Padding(
@@ -62,12 +76,6 @@ class AnnualStatementExportSheet extends ConsumerWidget {
             const SizedBox(height: 14),
             if (export.pdfBase64 != null && export.pdfBase64!.isNotEmpty) ...[
               FilledButton.icon(
-                onPressed: () => _savePdf(context, ref, export),
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(l10n.annualStatementSavePdfAction),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
                 onPressed: () => _sharePdf(context, ref, export),
                 icon: const Icon(Icons.ios_share_outlined),
                 label: Text(l10n.annualStatementSharePdfAction),
@@ -91,52 +99,6 @@ class AnnualStatementExportSheet extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _savePdf(
-    BuildContext context,
-    WidgetRef ref,
-    GivingStatementExport export,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      // The action reports unexpected failures.
-      final result = await ref
-          .read(givingStatementActionsProvider)
-          .openPdf(export);
-      if (!context.mounted) {
-        return;
-      }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            result.opened
-                ? l10n.annualStatementPdfOpenedMessage
-                : l10n.annualStatementPdfSavedMessage(result.file.path),
-          ),
-          action: SnackBarAction(
-            label: l10n.copyPathAction,
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: result.file.path));
-            },
-          ),
-        ),
-      );
-    } catch (error) {
-      if (context.mounted) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              givingErrorMessage(
-                error,
-                fallback: l10n.annualStatementActionError,
-              ),
-            ),
-          ),
-        );
-      }
-    }
   }
 
   Future<void> _sharePdf(

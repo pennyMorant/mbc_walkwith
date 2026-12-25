@@ -2146,9 +2146,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get annualStatementCopiedMessage => 'CSV copiado.';
 
   @override
-  String get annualStatementSavePdfAction => 'Guardar PDF';
-
-  @override
   String get annualStatementSharePdfAction => 'Compartir PDF';
 
   @override
@@ -2164,17 +2161,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get annualStatementActionError =>
       'No se pudo completar la acción del comprobante anual. Inténtalo de nuevo.';
-
-  @override
-  String get annualStatementPdfOpenedMessage => 'PDF abierto.';
-
-  @override
-  String annualStatementPdfSavedMessage(String path) {
-    return 'PDF guardado en $path.';
-  }
-
-  @override
-  String get copyPathAction => 'Copiar ruta';
 
   @override
   String get annualStatementExportTitle => 'Exportar comprobante';

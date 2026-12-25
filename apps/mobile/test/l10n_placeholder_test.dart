@@ -19,9 +19,5 @@ void main() {
     expect(l10n.givingSummaryAmount('USD 37.63'), contains('USD 37.63'));
     expect(l10n.givingSummaryCount(8), contains('8'));
     expect(l10n.givingStatementLabel(2026), contains('2026'));
-    expect(
-      l10n.annualStatementPdfSavedMessage('/tmp/statement.pdf'),
-      contains('/tmp/statement.pdf'),
-    );
   });
 }

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/core/platform/external_link_service.dart';
 import 'package:mbc_walkwith/features/giving/application/giving_checkout_actions.dart';
 import 'package:mbc_walkwith/features/giving/application/giving_statement_actions.dart';
 import 'package:mbc_walkwith/features/giving/data/annual_statement_export_service.dart';
@@ -52,7 +51,7 @@ void main() {
     }
   });
 
-  test('statement export, PDF save and PDF share report unexpected failures '
+  test('statement export and PDF share report unexpected failures '
       'without the statement file path', () async {
     final repository = _GivingRepository()
       ..exportError = const FormatException('csv must be a valid string.');
@@ -66,17 +65,12 @@ void main() {
 
     await expectLater(actions.fetchExport(2025), throwsFormatException);
     await expectLater(
-      actions.openPdf(_export),
-      throwsA(isA<FileSystemException>()),
-    );
-    await expectLater(
       actions.sharePdf(_export, title: 'Statement', text: 'Statement'),
       throwsA(isA<FileSystemException>()),
     );
 
     expect(reporter.recentReports.map((report) => report.context), [
       'exporting an annual giving statement',
-      'saving an annual giving statement PDF',
       'sharing an annual giving statement PDF',
     ]);
     for (final report in reporter.recentReports.skip(1)) {
@@ -140,9 +134,6 @@ ProviderContainer _container(
       appErrorReporterProvider.overrideWithValue(reporter),
       memberSessionOverride(_memberSession),
       givingRepositoryProvider.overrideWithValue(repository),
-      externalLinkServiceProvider.overrideWithValue(
-        const ExternalLinkService(),
-      ),
       if (exportService != null)
         annualStatementExportServiceProvider.overrideWithValue(exportService),
     ],
@@ -195,11 +186,6 @@ class _FailingExportService implements AnnualStatementExportService {
     '/synthetic/tmp/mbc-giving-statement-2025.pdf',
     OSError('No space left on device', 28),
   );
-
-  @override
-  Future<AnnualStatementPdfOpenResult> openPdf(
-    GivingStatementExport export,
-  ) async => _fail();
 
   @override
   Future<AnnualStatementPdfShareResult> sharePdf(

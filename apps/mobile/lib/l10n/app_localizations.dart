@@ -3790,12 +3790,6 @@ abstract class AppLocalizations {
   /// **'证明 CSV 已复制。'**
   String get annualStatementCopiedMessage;
 
-  /// No description provided for @annualStatementSavePdfAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'保存 PDF'**
-  String get annualStatementSavePdfAction;
-
   /// No description provided for @annualStatementSharePdfAction.
   ///
   /// In zh, this message translates to:
@@ -3825,24 +3819,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'年度证明操作暂时无法完成，请重试。'**
   String get annualStatementActionError;
-
-  /// No description provided for @annualStatementPdfOpenedMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'年度证明 PDF 已保存并打开。'**
-  String get annualStatementPdfOpenedMessage;
-
-  /// No description provided for @annualStatementPdfSavedMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'年度证明 PDF 已保存到 {path}。'**
-  String annualStatementPdfSavedMessage(String path);
-
-  /// No description provided for @copyPathAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'复制路径'**
-  String get copyPathAction;
 
   /// No description provided for @annualStatementExportTitle.
   ///
