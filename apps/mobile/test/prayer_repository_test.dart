@@ -13,8 +13,10 @@ void main() {
       apiClient: ApiClient(config: _testAppConfig, dio: dio.instance),
     );
 
-    final requests = await repository.fetchPublicRequests();
+    final page = await repository.fetchPublicRequests();
+    final requests = page.items;
 
+    expect(page.nextCursor, 'cursor-1');
     expect(requests, hasLength(1));
     expect(requests.single.id, 'public-prayer');
     expect(requests.single.visibility, PrayerVisibility.public);
@@ -22,23 +24,42 @@ void main() {
     expect(dio.requests.single.authorization, isNull);
   });
 
-  test('fetches and dedupes member prayer requests with bearer auth', () async {
+  test('fetches the shared page after a cursor with bearer auth', () async {
     final dio = _PrayerDio();
     final repository = ApiPrayerRepository(
       apiClient: ApiClient(config: _testAppConfig, dio: dio.instance),
     );
 
-    final requests = await repository.fetchMemberRequests(_memberSession);
+    final page = await repository.fetchSharedRequests(
+      _memberSession,
+      cursor: 'cursor-1',
+    );
+
+    expect(page.items.single.id, 'shared-prayer');
+    expect(page.items.single.status, PrayerStatus.approved);
+    expect(page.nextCursor, isNull);
+    expect(
+      dio.requests.single.path,
+      '/member/prayer-requests/shared?limit=20&cursor=cursor-1',
+    );
+    expect(dio.requests.single.authorization, 'Bearer member-token');
+  });
+
+  test('reads every page of the member\'s own requests', () async {
+    final dio = _PrayerDio();
+    final repository = ApiPrayerRepository(
+      apiClient: ApiClient(config: _testAppConfig, dio: dio.instance),
+    );
+
+    final requests = await repository.fetchOwnRequests(_memberSession);
 
     expect(requests.map((request) => request.id), [
-      'shared-prayer',
       'own-prayer',
+      'shared-prayer',
     ]);
-    expect(requests.first.title, 'Group care');
-    expect(requests.first.status, PrayerStatus.approved);
     expect(dio.requests.map((request) => request.path), [
-      '/member/prayer-requests?limit=20',
-      '/member/prayer-requests/shared?limit=20',
+      '/member/prayer-requests?limit=100',
+      '/member/prayer-requests?limit=100&cursor=own-2',
     ]);
     expect(
       dio.requests.every(
@@ -125,33 +146,33 @@ class _PrayerDio {
   final List<_RecordedPrayerRequest> requests = [];
 
   Map<String, Object?> _responseFor(RequestOptions options) {
-    if (options.path == '/prayer-requests?limit=20') {
-      return const {
-        'data': {
-          'items': [_publicPrayerJson],
-        },
+    return switch (options.path) {
+      '/prayer-requests?limit=20' => _page(_publicPrayerJson, 'cursor-1'),
+      '/member/prayer-requests?limit=100' => _page(_ownPrayerJson, 'own-2'),
+      '/member/prayer-requests?limit=100&cursor=own-2' => _page(
+        _sharedPrayerFromOwnJson,
+        null,
+      ),
+      '/member/prayer-requests/shared?limit=20&cursor=cursor-1' => _page(
+        _sharedPrayerJson,
+        null,
+      ),
+      '/prayer-requests' => const {
+        'data': _createdPrayerJson,
         'meta': <String, Object?>{},
-      };
-    }
-    if (options.path == '/member/prayer-requests?limit=20') {
-      return const {
-        'data': {
-          'items': [_ownPrayerJson, _sharedPrayerFromOwnJson],
-        },
-        'meta': <String, Object?>{},
-      };
-    }
-    if (options.path == '/member/prayer-requests/shared?limit=20') {
-      return const {
-        'data': {
-          'items': [_sharedPrayerJson],
-        },
-        'meta': <String, Object?>{},
-      };
-    }
-    return const {'data': _createdPrayerJson, 'meta': <String, Object?>{}};
+      },
+      final path => throw StateError('Unexpected request: $path'),
+    };
   }
 }
+
+Map<String, Object?> _page(Map<String, Object?> item, String? nextCursor) => {
+  'data': {
+    'items': [item],
+    'nextCursor': nextCursor,
+  },
+  'meta': <String, Object?>{},
+};
 
 class _RecordedPrayerRequest {
   const _RecordedPrayerRequest({

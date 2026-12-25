@@ -6,53 +6,44 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/app_state_card.dart';
+import '../../../../shared/widgets/load_more_button.dart';
 import '../../application/prayer_request_providers.dart';
+import '../../domain/prayer_feed.dart';
 import '../../domain/prayer_request.dart';
 import 'prayer_request_card.dart';
 
+/// The prayer wall: the feed of the public (for a guest) or shared (for a
+/// member) requests together with the member's own.
 class PrayerRequestSection extends ConsumerWidget {
   const PrayerRequestSection({
     super.key,
-    required this.publicPrayerRequestsAsync,
-    required this.memberPrayerRequestsAsync,
+    required this.feedAsync,
+    required this.ownRequestsAsync,
     required this.memberSession,
   });
 
-  final AsyncValue<List<PrayerRequest>> publicPrayerRequestsAsync;
-  final AsyncValue<List<PrayerRequest>> memberPrayerRequestsAsync;
+  final AsyncValue<PrayerFeed> feedAsync;
+  final AsyncValue<List<PrayerRequest>> ownRequestsAsync;
   final MemberSession? memberSession;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final publicRequests = publicPrayerRequestsAsync.maybeWhen(
-      data: (requests) => requests,
-      orElse: () => const <PrayerRequest>[],
-    );
-    final memberRequests = memberPrayerRequestsAsync.maybeWhen(
-      data: (requests) => requests,
-      orElse: () => const <PrayerRequest>[],
-    );
-    final requests = <PrayerRequest>[
-      if (memberSession != null) ...memberRequests,
-      ...publicRequests,
-    ];
-    final dedupedRequests = _dedupeRequests(requests);
-    final isLoading =
-        publicPrayerRequestsAsync.isLoading ||
-        (memberSession != null && memberPrayerRequestsAsync.isLoading);
-    final hasPartialError =
-        publicPrayerRequestsAsync.hasError ||
-        (memberSession != null && memberPrayerRequestsAsync.hasError);
+    final feed = feedAsync.value ?? const PrayerFeed.empty();
+    final ownRequests = ownRequestsAsync.value ?? const <PrayerRequest>[];
+    final ownIds = {for (final request in ownRequests) request.id};
+    final requests = prayerWall(own: ownRequests, feed: feed);
+    final isLoading = feedAsync.isLoading || ownRequestsAsync.isLoading;
+    final hasPartialError = feedAsync.hasError || ownRequestsAsync.hasError;
 
-    if (isLoading && dedupedRequests.isEmpty) {
+    if (isLoading && requests.isEmpty) {
       return const AppSkeletonCardList(
         itemCount: 2,
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
       );
     }
 
-    if (dedupedRequests.isEmpty && hasPartialError) {
+    if (requests.isEmpty && hasPartialError) {
       return AppStateCard(
         title: l10n.prayerTitle,
         body: l10n.sectionLoadError,
@@ -64,7 +55,7 @@ class PrayerRequestSection extends ConsumerWidget {
       );
     }
 
-    if (dedupedRequests.isEmpty) {
+    if (requests.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Card(
@@ -88,18 +79,40 @@ class PrayerRequestSection extends ConsumerWidget {
             _PrayerPartialErrorNotice(onRetry: () => _retry(ref)),
             const SizedBox(height: 12),
           ],
-          for (final request in dedupedRequests) ...[
+          for (final request in requests) ...[
             PrayerRequestCard(
               request: request,
-              isMine:
-                  memberSession != null &&
-                  memberRequests.any((item) => item.id == request.id),
+              isMine: ownIds.contains(request.id),
             ),
             const SizedBox(height: 8),
           ],
+          if (feed.hasMore)
+            LoadMoreButton(
+              isLoading: feed.isLoadingMore,
+              failed: feed.loadMoreFailed,
+              onPressed: () => _loadMore(ref),
+            ),
         ],
       ),
     );
+  }
+
+  void _loadMore(WidgetRef ref) {
+    if (memberSession == null) {
+      ref.read(publicPrayerFeedProvider.notifier).loadMore();
+    } else {
+      ref.read(sharedPrayerFeedProvider.notifier).loadMore();
+    }
+  }
+
+  /// Public requests do not wait on the session; the member's do.
+  void _retry(WidgetRef ref) {
+    if (memberSession == null) {
+      ref.invalidate(publicPrayerFeedProvider);
+      return;
+    }
+    retryAfterSessionError(ref, sharedPrayerFeedProvider);
+    ref.invalidate(memberPrayerRequestsProvider);
   }
 }
 
@@ -136,18 +149,4 @@ class _PrayerPartialErrorNotice extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Public requests do not wait on the session; the member's own do.
-void _retry(WidgetRef ref) {
-  ref.invalidate(publicPrayerRequestsProvider);
-  retryAfterSessionError(ref, memberPrayerRequestsProvider);
-}
-
-List<PrayerRequest> _dedupeRequests(List<PrayerRequest> requests) {
-  final deduped = <String, PrayerRequest>{};
-  for (final request in requests) {
-    deduped.putIfAbsent(request.id, () => request);
-  }
-  return deduped.values.toList(growable: false);
 }

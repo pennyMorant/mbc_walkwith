@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/care_request.dart';
@@ -15,6 +16,7 @@ final careRepositoryProvider = Provider<CareRepository>((ref) {
 });
 
 abstract class CareRepository {
+  /// Every care request the member submitted.
   Future<List<CareRequest>> fetchMine(MemberSession session);
 
   /// Sends the member's care request. [clientRequestId] names the
@@ -35,12 +37,15 @@ class ApiCareRepository implements CareRepository {
   final ApiClient apiClient;
 
   @override
-  Future<List<CareRequest>> fetchMine(MemberSession session) async {
-    final response = await apiClient.getJsonMapWithBearer(
-      '/me/care-requests?limit=20',
-      session.accessToken,
+  Future<List<CareRequest>> fetchMine(MemberSession session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/me/care-requests', cursor: cursor);
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: readCareRequestItems,
+      idOf: (request) => request.id,
     );
-    return readCareRequestItems(response);
   }
 
   @override

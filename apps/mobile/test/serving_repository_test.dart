@@ -11,9 +11,9 @@ import 'package:mbc_walkwith/features/serving/domain/serving_check_in.dart';
 void main() {
   test('serving repository reads member-owned canonical collections', () async {
     final dio = _ServingDio({
-      '/me/serving-assignments': _listEnvelope(_assignmentJson),
-      '/me/serving-availability': _listEnvelope(_availabilityJson),
-      '/me/serving-check-ins': _listEnvelope(_checkInJson),
+      '/me/serving-assignments?limit=100': _listEnvelope(_assignmentJson),
+      '/me/serving-availability?limit=100': _listEnvelope(_availabilityJson),
+      '/me/serving-check-ins?limit=100': _listEnvelope(_checkInJson),
     });
     final repository = _repository(dio);
 
@@ -26,9 +26,9 @@ void main() {
     expect(checkIns.single.status, ServingCheckInStatus.checkedIn);
     expect(checkIns.single.assignmentId, 'assignment-1');
     expect(dio.requests.map((request) => request.path), [
-      '/me/serving-assignments',
-      '/me/serving-availability',
-      '/me/serving-check-ins',
+      '/me/serving-assignments?limit=100',
+      '/me/serving-availability?limit=100',
+      '/me/serving-check-ins?limit=100',
     ]);
     expect(
       dio.requests.every(
@@ -100,7 +100,9 @@ void main() {
     await expectLater(
       _repository(
         _ServingDio({
-          '/me/serving-assignments': const {'data': <String, Object?>{}},
+          '/me/serving-assignments?limit=100': const {
+            'data': <String, Object?>{},
+          },
         }),
       ).getAssignments(_memberSession),
       throwsA(isA<FormatException>()),
@@ -109,7 +111,7 @@ void main() {
     await expectLater(
       _repository(
         _ServingDio({
-          '/me/serving-assignments': _listEnvelope({
+          '/me/serving-assignments?limit=100': _listEnvelope({
             ..._assignmentJson,
             'status': 'unknown',
           }),
@@ -121,7 +123,7 @@ void main() {
     await expectLater(
       _repository(
         _ServingDio({
-          '/me/serving-availability': _listEnvelope({
+          '/me/serving-availability?limit=100': _listEnvelope({
             ..._availabilityJson,
             'endsAt': '2026-07-12T14:00:00.000Z',
           }),
@@ -133,7 +135,7 @@ void main() {
     await expectLater(
       _repository(
         _ServingDio({
-          '/me/serving-check-ins': _listEnvelope({
+          '/me/serving-check-ins?limit=100': _listEnvelope({
             ..._checkInJson,
             'checkedInAt': null,
           }),
@@ -148,7 +150,7 @@ void main() {
       await expectLater(
         _repository(
           _ServingDio({
-            '/me/serving-assignments': _listEnvelope({
+            '/me/serving-assignments?limit=100': _listEnvelope({
               ..._assignmentJson,
               'status': status,
             }),
@@ -160,7 +162,7 @@ void main() {
     await expectLater(
       _repository(
         _ServingDio({
-          '/me/serving-availability': _listEnvelope({
+          '/me/serving-availability?limit=100': _listEnvelope({
             ..._availabilityJson,
             'status': 'maybe',
           }),
@@ -171,7 +173,7 @@ void main() {
     await expectLater(
       _repository(
         _ServingDio({
-          '/me/serving-check-ins': _listEnvelope({
+          '/me/serving-check-ins?limit=100': _listEnvelope({
             ..._checkInJson,
             'status': 'arrived',
           }),
@@ -198,7 +200,7 @@ void main() {
     for (final entry in assignmentStatuses.entries) {
       final assignments = await _repository(
         _ServingDio({
-          '/me/serving-assignments': _listEnvelope({
+          '/me/serving-assignments?limit=100': _listEnvelope({
             ..._assignmentJson,
             'status': entry.key,
           }),
@@ -209,7 +211,7 @@ void main() {
     for (final entry in availabilityStatuses.entries) {
       final records = await _repository(
         _ServingDio({
-          '/me/serving-availability': _listEnvelope({
+          '/me/serving-availability?limit=100': _listEnvelope({
             ..._availabilityJson,
             'status': entry.key,
           }),
@@ -223,7 +225,7 @@ void main() {
     }.entries) {
       final checkIns = await _repository(
         _ServingDio({
-          '/me/serving-check-ins': _listEnvelope({
+          '/me/serving-check-ins?limit=100': _listEnvelope({
             ..._checkInJson,
             'status': entry.key,
             'checkedInAt': null,

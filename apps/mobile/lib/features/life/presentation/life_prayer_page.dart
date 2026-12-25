@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
+import '../../../core/providers/shown_content.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -20,6 +21,7 @@ import '../../care/domain/care_request.dart';
 import '../../care/presentation/widgets/care_request_section.dart';
 import '../../care/presentation/widgets/care_request_sheet.dart';
 import '../../prayer/application/prayer_request_providers.dart';
+import '../../prayer/domain/prayer_feed.dart';
 import '../../prayer/domain/prayer_request.dart';
 import '../../prayer/presentation/widgets/prayer_request_section.dart';
 import '../../prayer/presentation/widgets/prayer_request_sheet.dart';
@@ -65,15 +67,19 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
           orElse: () => AppSettings.unavailable,
         );
     final prayerEnabled = settings.prayerEnabled;
-    final publicPrayerAsync = prayerEnabled
-        ? ref.watch(publicPrayerRequestsProvider)
-        : const AsyncData<List<PrayerRequest>>([]);
     // The member's own requests and posts: kept through a refresh that
     // fails, never a previous member's while they load again.
     final account = ref.watch(localAccountKeyProvider);
     final memberPrayerAsync = prayerEnabled && memberSession != null
         ? ref.watch(memberPrayerRequestsProvider).memberStateFor(account)
         : const AsyncData<List<PrayerRequest>>([]);
+    // What others shared: public requests, which do not wait on the session,
+    // or everything this member may read.
+    final prayerFeedAsync = !prayerEnabled
+        ? const AsyncData(PrayerFeed.empty())
+        : memberSession == null
+        ? ref.watch(publicPrayerFeedProvider).shown
+        : ref.watch(sharedPrayerFeedProvider).memberStateFor(account);
     final careRequestsAsync = memberSession != null
         ? ref.watch(careRequestsProvider).memberStateFor(account)
         : const AsyncData<List<CareRequest>>([]);
@@ -101,8 +107,10 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
             ref.refresh(lifePostListProvider(monthRequest).future),
           ];
           if (prayerEnabled) {
-            futures.add(ref.refresh(publicPrayerRequestsProvider.future));
-            if (memberSession != null) {
+            if (memberSession == null) {
+              futures.add(ref.refresh(publicPrayerFeedProvider.future));
+            } else {
+              futures.add(ref.refresh(sharedPrayerFeedProvider.future));
               futures.add(ref.refresh(memberPrayerRequestsProvider.future));
             }
           }
@@ -111,13 +119,15 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
           }
           await Future.wait(futures);
         },
-        // What the segment on screen loaded: care requests, or the posts and
-        // the member's own requests (the wall drops public requests that
-        // failed). A guest's requests are placeholders.
+        // What the segment on screen loaded: care requests, or the posts,
+        // the feed and the member's own requests. A guest's own requests are
+        // a placeholder.
         showsContent: activeSegment == _LifePrayerSegment.care
             ? careRequestsAsync.hasValue
             : prayerEnabled &&
                   (prayerPostsAsync.hasValue ||
+                      (activeSegment == _LifePrayerSegment.wall &&
+                          prayerFeedAsync.hasValue) ||
                       (memberSession != null && memberPrayerAsync.hasValue)),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -201,16 +211,16 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
             else if (activeSegment == _LifePrayerSegment.mine)
               SliverToBoxAdapter(
                 child: PrayerRequestSection(
-                  publicPrayerRequestsAsync: const AsyncData([]),
-                  memberPrayerRequestsAsync: memberPrayerAsync,
+                  feedAsync: const AsyncData(PrayerFeed.empty()),
+                  ownRequestsAsync: memberPrayerAsync,
                   memberSession: memberSession,
                 ),
               )
             else
               SliverToBoxAdapter(
                 child: PrayerRequestSection(
-                  publicPrayerRequestsAsync: publicPrayerAsync,
-                  memberPrayerRequestsAsync: memberPrayerAsync,
+                  feedAsync: prayerFeedAsync,
+                  ownRequestsAsync: memberPrayerAsync,
                   memberSession: memberSession,
                 ),
               ),

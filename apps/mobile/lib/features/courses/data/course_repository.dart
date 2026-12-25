@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/course_learning.dart';
@@ -15,6 +16,7 @@ final courseRepositoryProvider = Provider<CourseRepository>((ref) {
 });
 
 abstract class CourseRepository {
+  /// The whole course catalog: its screen counts and filters it.
   Future<List<CourseLearning>> getCourses(MemberSession? session);
   Future<CourseLearning> getCourse(String courseId, MemberSession? session);
   Future<List<CourseLearning>> getMyCourses(MemberSession session);
@@ -27,14 +29,17 @@ class ApiCourseRepository implements CourseRepository {
   final ApiClient apiClient;
 
   @override
-  Future<List<CourseLearning>> getCourses(MemberSession? session) async {
-    final response = session == null
-        ? await apiClient.getJsonMap('/courses?limit=20')
-        : await apiClient.getJsonMapWithBearer(
-            '/courses?limit=20',
-            session.accessToken,
-          );
-    return _courseListFromEnvelope(response);
+  Future<List<CourseLearning>> getCourses(MemberSession? session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/courses', cursor: cursor);
+        return session == null
+            ? apiClient.getJsonMap(path)
+            : apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: _courseListFromEnvelope,
+      idOf: (course) => course.id,
+    );
   }
 
   @override

@@ -203,7 +203,8 @@ Future<void> _refreshLife(
 }
 
 void _refreshLifeSupportData(WidgetRef ref) {
-  ref.invalidate(publicPrayerRequestsProvider);
+  ref.invalidate(publicPrayerFeedProvider);
+  ref.invalidate(sharedPrayerFeedProvider);
   ref.invalidate(memberPrayerRequestsProvider);
   ref.invalidate(ministryGroupsProvider);
   ref.invalidate(coursesProvider);

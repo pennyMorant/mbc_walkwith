@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/discipleship_assignment.dart';
@@ -26,12 +27,15 @@ class ApiDiscipleshipRepository implements DiscipleshipRepository {
   @override
   Future<List<DiscipleshipAssignment>> listMyAssignments(
     MemberSession session,
-  ) async {
-    final response = await apiClient.getJsonMapWithBearer(
-      '/me/discipleship',
-      session.accessToken,
+  ) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/me/discipleship', cursor: cursor);
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: readDiscipleshipAssignments,
+      idOf: (assignment) => assignment.id,
     );
-    return readDiscipleshipAssignments(response);
   }
 }
 

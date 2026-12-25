@@ -46,6 +46,7 @@ import 'package:mbc_walkwith/features/member_auth/presentation/member_login_emai
 import 'package:mbc_walkwith/features/member_auth/presentation/member_password_recovery_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_registration_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_about_page.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/application/prayer_request_providers.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_providers.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';

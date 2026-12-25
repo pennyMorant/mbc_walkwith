@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../domain/prayer_feed.dart';
 import '../domain/prayer_request.dart';
 import 'dto/prayer_request_dto.dart';
 
@@ -15,9 +17,18 @@ final prayerRepositoryProvider = Provider<PrayerRepository>((ref) {
 });
 
 abstract class PrayerRepository {
-  Future<List<PrayerRequest>> fetchPublicRequests();
+  /// A page of the approved public requests, newest first.
+  Future<PrayerRequestPage> fetchPublicRequests({String? cursor});
 
-  Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session);
+  /// A page of the approved requests the member may read, newest first: the
+  /// public ones, and those for members or for the member's group.
+  Future<PrayerRequestPage> fetchSharedRequests(
+    MemberSession session, {
+    String? cursor,
+  });
+
+  /// Every request the member submitted, in any status.
+  Future<List<PrayerRequest>> fetchOwnRequests(MemberSession session);
 
   /// Sends a prayer request. [clientRequestId] names the submission
   /// (`SubmissionId`): sent again, the backend answers with the request it
@@ -37,26 +48,45 @@ class ApiPrayerRepository implements PrayerRepository {
 
   final ApiClient apiClient;
 
+  /// The wall opens with this many requests and loads as many more at a time.
+  static const feedPageSize = 20;
+
   @override
-  Future<List<PrayerRequest>> fetchPublicRequests() async {
-    final response = await apiClient.getJsonMap('/prayer-requests?limit=20');
-    return _requestsFromEnvelope(response);
+  Future<PrayerRequestPage> fetchPublicRequests({String? cursor}) async {
+    return _pageFromEnvelope(
+      await apiClient.getJsonMap(
+        listPagePath('/prayer-requests', limit: feedPageSize, cursor: cursor),
+      ),
+    );
   }
 
   @override
-  Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session) async {
-    final ownResponse = await apiClient.getJsonMapWithBearer(
-      '/member/prayer-requests?limit=20',
-      session.accessToken,
+  Future<PrayerRequestPage> fetchSharedRequests(
+    MemberSession session, {
+    String? cursor,
+  }) async {
+    return _pageFromEnvelope(
+      await apiClient.getJsonMapWithBearer(
+        listPagePath(
+          '/member/prayer-requests/shared',
+          limit: feedPageSize,
+          cursor: cursor,
+        ),
+        session.accessToken,
+      ),
     );
-    final sharedResponse = await apiClient.getJsonMapWithBearer(
-      '/member/prayer-requests/shared?limit=20',
-      session.accessToken,
+  }
+
+  @override
+  Future<List<PrayerRequest>> fetchOwnRequests(MemberSession session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/member/prayer-requests', cursor: cursor);
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: readPrayerItems,
+      idOf: (request) => request.id,
     );
-    return _dedupeRequests([
-      ..._requestsFromEnvelope(ownResponse),
-      ..._requestsFromEnvelope(sharedResponse),
-    ]);
   }
 
   @override
@@ -116,27 +146,34 @@ class MockPrayerRepository implements PrayerRepository {
   ];
 
   @override
-  Future<List<PrayerRequest>> fetchPublicRequests() async {
-    await Future<void>.delayed(const Duration(milliseconds: 80));
-    return _requests
-        .where(
-          (request) =>
-              request.status == PrayerStatus.approved &&
-              request.visibility == PrayerVisibility.public,
-        )
-        .toList(growable: false);
-  }
+  Future<PrayerRequestPage> fetchPublicRequests({String? cursor}) =>
+      _approved((request) => request.visibility == PrayerVisibility.public);
 
   @override
-  Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session) async {
+  Future<PrayerRequestPage> fetchSharedRequests(
+    MemberSession session, {
+    String? cursor,
+  }) => _approved((request) => request.visibility != PrayerVisibility.private);
+
+  @override
+  Future<List<PrayerRequest>> fetchOwnRequests(MemberSession session) async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
-    return _requests
-        .where(
-          (request) =>
-              request.status == PrayerStatus.approved ||
-              request.visibility == PrayerVisibility.private,
-        )
-        .toList(growable: false);
+    return const [];
+  }
+
+  Future<PrayerRequestPage> _approved(
+    bool Function(PrayerRequest request) isShared,
+  ) async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return PrayerRequestPage(
+      items: _requests
+          .where(
+            (request) =>
+                request.status == PrayerStatus.approved && isShared(request),
+          )
+          .toList(growable: false),
+      nextCursor: null,
+    );
   }
 
   @override
@@ -163,18 +200,9 @@ class MockPrayerRepository implements PrayerRepository {
   }
 }
 
-List<PrayerRequest> _requestsFromEnvelope(Map<String, Object?> response) {
-  return readPrayerItems(response);
-}
-
-List<PrayerRequest> _dedupeRequests(List<PrayerRequest> requests) {
-  final deduped = <String, PrayerRequest>{};
-  for (final request in requests) {
-    final current = deduped[request.id];
-    if (current == null || request.updatedAt.isAfter(current.updatedAt)) {
-      deduped[request.id] = request;
-    }
-  }
-  return deduped.values.toList(growable: false)
-    ..sort((left, right) => right.createdAt.compareTo(left.createdAt));
+PrayerRequestPage _pageFromEnvelope(Map<String, Object?> response) {
+  return PrayerRequestPage(
+    items: readPrayerItems(response),
+    nextCursor: nextListCursor(response),
+  );
 }

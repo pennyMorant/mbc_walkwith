@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -17,6 +18,7 @@ import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/prayer/application/prayer_actions.dart';
 import 'package:mbc_walkwith/features/prayer/application/prayer_request_providers.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/serving/application/serving_actions.dart';
 import 'package:mbc_walkwith/features/serving/application/serving_providers.dart';
@@ -34,9 +36,9 @@ void main() {
       groupRepositoryProvider.overrideWithValue(repository),
     ]);
     final watched = [
-      ministryGroupsProvider,
-      ministryGroupByIdProvider('friday-fellowship'),
-      myMinistryGroupsProvider,
+      ministryGroupsProvider.future,
+      ministryGroupByIdProvider('friday-fellowship').future,
+      myMinistryGroupsProvider.future,
     ];
     await _watchAll(container, watched);
     final group = (await container.read(ministryGroupsProvider.future)).value
@@ -57,9 +59,9 @@ void main() {
       courseRepositoryProvider.overrideWithValue(repository),
     ]);
     final watched = [
-      coursesProvider,
-      courseByIdProvider('foundations-course'),
-      myCoursesProvider,
+      coursesProvider.future,
+      courseByIdProvider('foundations-course').future,
+      myCoursesProvider.future,
     ];
     await _watchAll(container, watched);
 
@@ -75,9 +77,9 @@ void main() {
       servingRepositoryProvider.overrideWithValue(repository),
     ]);
     final watched = [
-      servingAssignmentsProvider,
-      servingAvailabilityProvider,
-      servingCheckInsProvider,
+      servingAssignmentsProvider.future,
+      servingAvailabilityProvider.future,
+      servingCheckInsProvider.future,
     ];
     await _watchAll(container, watched);
     final actions = container.read(servingActionsProvider);
@@ -117,8 +119,9 @@ void _prayerAndCareTests() {
       prayerRepositoryProvider.overrideWithValue(repository),
     ]);
     final watched = [
-      publicPrayerRequestsProvider,
-      memberPrayerRequestsProvider,
+      publicPrayerFeedProvider.future,
+      sharedPrayerFeedProvider.future,
+      memberPrayerRequestsProvider.future,
     ];
     await _watchAll(container, watched);
 
@@ -132,7 +135,7 @@ void _prayerAndCareTests() {
         );
     await _watchAll(container, watched);
 
-    expect(repository.reads, {'public': 2, 'member': 2});
+    expect(repository.reads, {'public': 2, 'shared': 2, 'own': 2});
   });
 
   test('care submission refreshes my care requests', () async {
@@ -140,7 +143,7 @@ void _prayerAndCareTests() {
     final container = _container([
       careRepositoryProvider.overrideWithValue(repository),
     ]);
-    await _watchAll(container, [careRequestsProvider]);
+    await _watchAll(container, [careRequestsProvider.future]);
 
     await container
         .read(careActionsProvider)
@@ -150,7 +153,7 @@ void _prayerAndCareTests() {
           body: 'Please call.',
           privacyLevel: CarePrivacyLevel.pastoralOnly,
         );
-    await _watchAll(container, [careRequestsProvider]);
+    await _watchAll(container, [careRequestsProvider.future]);
 
     expect(repository.reads, 2);
   });
@@ -165,11 +168,11 @@ ProviderContainer _container(List<Object> overrides) {
 /// Keeps each provider alive and waits until all of them have loaded.
 Future<void> _watchAll(
   ProviderContainer container,
-  List<FutureProvider<Object?>> providers,
+  List<ProviderListenable<Future<Object?>>> providers,
 ) async {
   await Future.wait([
     for (final provider in providers)
-      container.listen(provider.future, (_, _) {}).read(),
+      container.listen(provider, (_, _) {}).read(),
   ]);
 }
 
@@ -259,18 +262,27 @@ const _session = MemberSession(
 );
 
 class _CountingPrayerRepository extends MockPrayerRepository {
-  final Map<String, int> reads = {'public': 0, 'member': 0};
+  final Map<String, int> reads = {'public': 0, 'shared': 0, 'own': 0};
 
   @override
-  Future<List<PrayerRequest>> fetchPublicRequests() {
+  Future<PrayerRequestPage> fetchPublicRequests({String? cursor}) {
     reads.update('public', (count) => count + 1);
-    return super.fetchPublicRequests();
+    return super.fetchPublicRequests(cursor: cursor);
   }
 
   @override
-  Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session) {
-    reads.update('member', (count) => count + 1);
-    return super.fetchMemberRequests(session);
+  Future<PrayerRequestPage> fetchSharedRequests(
+    MemberSession session, {
+    String? cursor,
+  }) {
+    reads.update('shared', (count) => count + 1);
+    return super.fetchSharedRequests(session, cursor: cursor);
+  }
+
+  @override
+  Future<List<PrayerRequest>> fetchOwnRequests(MemberSession session) {
+    reads.update('own', (count) => count + 1);
+    return super.fetchOwnRequests(session);
   }
 }
 

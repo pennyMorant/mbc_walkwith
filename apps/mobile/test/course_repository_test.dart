@@ -13,7 +13,7 @@ void main() {
 
     expect(courses.single.title, 'Public Foundations');
     expect(courses.single.lessons.single.title, 'Gospel and Grace');
-    expect(dio.requests.single.path, '/courses?limit=20');
+    expect(dio.requests.single.path, '/courses?limit=100');
     expect(dio.requests.single.authorization, isNull);
   });
 

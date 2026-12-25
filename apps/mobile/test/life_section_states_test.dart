@@ -13,6 +13,7 @@ import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/groups/domain/group_material_assignment.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/groups/presentation/widgets/ministry_group_section.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_section.dart';
 import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
@@ -90,11 +91,8 @@ void main() {
               ),
             ),
             PrayerRequestSection(
-              publicPrayerRequestsAsync: AsyncError<List<PrayerRequest>>(
-                error,
-                StackTrace.empty,
-              ),
-              memberPrayerRequestsAsync: AsyncError<List<PrayerRequest>>(
+              feedAsync: AsyncError<PrayerFeed>(error, StackTrace.empty),
+              ownRequestsAsync: AsyncError<List<PrayerRequest>>(
                 error,
                 StackTrace.empty,
               ),

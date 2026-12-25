@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -8,6 +9,7 @@ import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/newcomers/data/newcomer_repository.dart';
 import 'package:mbc_walkwith/features/newcomers/domain/newcomer_submission.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 
 /// A send that got no answer: the backend may or may not have made it.
@@ -30,11 +32,11 @@ const alreadySentConflict = ApiError(
 /// Keeps each provider alive and waits until all of them have loaded.
 Future<void> watchAll(
   ProviderContainer container,
-  List<FutureProvider<Object?>> providers,
+  List<ProviderListenable<Future<Object?>>> providers,
 ) async {
   await Future.wait([
     for (final provider in providers)
-      container.listen(provider.future, (_, _) {}).read(),
+      container.listen(provider, (_, _) {}).read(),
   ]);
 }
 
@@ -71,18 +73,27 @@ Future<void> closeSheet(WidgetTester tester) async {
 class RecordingPrayerRepository extends MockPrayerRepository {
   final sentIds = <String>[];
   final failures = <Object>[];
-  final Map<String, int> reads = {'public': 0, 'member': 0};
+  final Map<String, int> reads = {'public': 0, 'shared': 0, 'own': 0};
 
   @override
-  Future<List<PrayerRequest>> fetchPublicRequests() {
+  Future<PrayerRequestPage> fetchPublicRequests({String? cursor}) {
     reads.update('public', (count) => count + 1);
-    return super.fetchPublicRequests();
+    return super.fetchPublicRequests(cursor: cursor);
   }
 
   @override
-  Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session) {
-    reads.update('member', (count) => count + 1);
-    return super.fetchMemberRequests(session);
+  Future<PrayerRequestPage> fetchSharedRequests(
+    MemberSession session, {
+    String? cursor,
+  }) {
+    reads.update('shared', (count) => count + 1);
+    return super.fetchSharedRequests(session, cursor: cursor);
+  }
+
+  @override
+  Future<List<PrayerRequest>> fetchOwnRequests(MemberSession session) {
+    reads.update('own', (count) => count + 1);
+    return super.fetchOwnRequests(session);
   }
 
   @override

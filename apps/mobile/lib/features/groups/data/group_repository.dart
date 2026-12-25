@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/group_material_assignment.dart';
@@ -19,6 +20,7 @@ final groupRepositoryProvider = Provider<GroupRepository>((ref) {
 abstract class GroupRepository {
   const GroupRepository();
 
+  /// The whole group catalog: its screen counts and filters it.
   Future<List<MinistryGroup>> getGroups(MemberSession? session);
   Future<MinistryGroup> getGroup(String groupId, MemberSession? session);
   Future<List<MinistryGroup>> getMyGroups(MemberSession session);
@@ -40,14 +42,17 @@ class ApiGroupRepository extends GroupRepository {
   final ApiClient apiClient;
 
   @override
-  Future<List<MinistryGroup>> getGroups(MemberSession? session) async {
-    final response = session == null
-        ? await apiClient.getJsonMap('/groups?limit=20')
-        : await apiClient.getJsonMapWithBearer(
-            '/groups?limit=20',
-            session.accessToken,
-          );
-    return _groupListFromEnvelope(response);
+  Future<List<MinistryGroup>> getGroups(MemberSession? session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/groups', cursor: cursor);
+        return session == null
+            ? apiClient.getJsonMap(path)
+            : apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: _groupListFromEnvelope,
+      idOf: (group) => group.id,
+    );
   }
 
   @override
@@ -75,22 +80,18 @@ class ApiGroupRepository extends GroupRepository {
   Future<List<GroupMaterialAssignment>> getMaterialAssignments(
     String groupId,
     MemberSession session,
-  ) async {
-    final response = await apiClient.getJsonMapWithBearer(
-      '/member/groups/${Uri.encodeComponent(groupId)}/materials?limit=100',
-      session.accessToken,
+  ) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath(
+          '/member/groups/${Uri.encodeComponent(groupId)}/materials',
+          cursor: cursor,
+        );
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: readGroupMaterialAssignments,
+      idOf: (assignment) => assignment.id,
     );
-    final data = _groupDataFromEnvelope(response);
-    final items = data['items'];
-    if (items is! List<Object?> ||
-        items.any((item) => item is! Map<String, Object?>)) {
-      throw const FormatException('Group material items must be objects.');
-    }
-    return items
-        .cast<Map<String, Object?>>()
-        .map(GroupMaterialAssignmentDto.fromJson)
-        .map((item) => item.toDomain())
-        .toList(growable: false);
   }
 
   @override

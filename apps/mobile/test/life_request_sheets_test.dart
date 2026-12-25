@@ -13,6 +13,7 @@ import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_she
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_prayer_page.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_sheet.dart';
 import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
@@ -401,12 +402,18 @@ class _PendingPrayerRepository implements PrayerRepository {
   String? lastSubmitterName;
 
   @override
-  Future<List<PrayerRequest>> fetchMemberRequests(
-    MemberSession session,
-  ) async => const [];
+  Future<List<PrayerRequest>> fetchOwnRequests(MemberSession session) async =>
+      const [];
 
   @override
-  Future<List<PrayerRequest>> fetchPublicRequests() async => const [];
+  Future<PrayerRequestPage> fetchPublicRequests({String? cursor}) async =>
+      const PrayerRequestPage(items: [], nextCursor: null);
+
+  @override
+  Future<PrayerRequestPage> fetchSharedRequests(
+    MemberSession session, {
+    String? cursor,
+  }) async => const PrayerRequestPage(items: [], nextCursor: null);
 
   @override
   Future<PrayerRequest> submitRequest({

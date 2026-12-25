@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_availability.dart';
@@ -15,41 +16,48 @@ class ApiServingRepository implements ServingRepository {
   final ApiClient apiClient;
 
   @override
-  Future<List<ServingAssignment>> getAssignments(MemberSession session) async {
-    final response = await apiClient.getJsonMapWithBearer(
-      '/me/serving-assignments',
-      session.accessToken,
+  Future<List<ServingAssignment>> getAssignments(MemberSession session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/me/serving-assignments', cursor: cursor);
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: (response) => [
+        for (final item in readServingItems(response))
+          ServingAssignmentDto.fromJson(item).toDomain(),
+      ],
+      idOf: (record) => record.id,
     );
-    return readServingItems(response)
-        .map(ServingAssignmentDto.fromJson)
-        .map((assignment) => assignment.toDomain())
-        .toList(growable: false);
   }
 
   @override
-  Future<List<ServingAvailability>> getAvailability(
-    MemberSession session,
-  ) async {
-    final response = await apiClient.getJsonMapWithBearer(
-      '/me/serving-availability',
-      session.accessToken,
+  Future<List<ServingAvailability>> getAvailability(MemberSession session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/me/serving-availability', cursor: cursor);
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: (response) => [
+        for (final item in readServingItems(response))
+          ServingAvailabilityDto.fromJson(item).toDomain(),
+      ],
+      idOf: (record) => record.id,
     );
-    return readServingItems(response)
-        .map(ServingAvailabilityDto.fromJson)
-        .map((record) => record.toDomain())
-        .toList(growable: false);
   }
 
   @override
-  Future<List<ServingCheckIn>> getCheckIns(MemberSession session) async {
-    final response = await apiClient.getJsonMapWithBearer(
-      '/me/serving-check-ins',
-      session.accessToken,
+  Future<List<ServingCheckIn>> getCheckIns(MemberSession session) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final path = listPagePath('/me/serving-check-ins', cursor: cursor);
+        return apiClient.getJsonMapWithBearer(path, session.accessToken);
+      },
+      readItems: (response) => [
+        for (final item in readServingItems(response))
+          ServingCheckInDto.fromJson(item).toDomain(),
+      ],
+      idOf: (record) => record.id,
     );
-    return readServingItems(response)
-        .map(ServingCheckInDto.fromJson)
-        .map((record) => record.toDomain())
-        .toList(growable: false);
   }
 
   @override
@@ -83,16 +91,18 @@ class ApiServingRepository implements ServingRepository {
     ServingAvailabilityDraft draft,
     MemberSession session,
   ) async {
-    final response = await apiClient
-        .postJsonMapWithBearer('/me/serving-availability', {
-          'startsAt': draft.startsAt.toUtc().toIso8601String(),
-          'endsAt': draft.endsAt.toUtc().toIso8601String(),
-          'status': servingAvailabilityStatusWire.wireName(draft.status),
-          'note': draft.note.trim(),
-        }, session.accessToken);
-    return ServingAvailabilityDto.fromJson(
-      readServingData(response),
-    ).toDomain();
+    final response = await apiClient.postJsonMapWithBearer(
+      '/me/serving-availability',
+      {
+        'startsAt': draft.startsAt.toUtc().toIso8601String(),
+        'endsAt': draft.endsAt.toUtc().toIso8601String(),
+        'status': servingAvailabilityStatusWire.wireName(draft.status),
+        'note': draft.note.trim(),
+      },
+      session.accessToken,
+    );
+    return ServingAvailabilityDto.fromJson(readServingData(response))
+        .toDomain();
   }
 
   @override

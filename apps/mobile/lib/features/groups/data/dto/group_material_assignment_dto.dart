@@ -79,3 +79,19 @@ class GroupMaterialAssignmentDto {
     dueAt: dueAt,
   );
 }
+
+List<GroupMaterialAssignment> readGroupMaterialAssignments(
+  Map<String, Object?> response,
+) {
+  final data = response['data'];
+  final items = data is Map<String, Object?> ? data['items'] : null;
+  if (items is! List<Object?> ||
+      items.any((item) => item is! Map<String, Object?>)) {
+    throw const FormatException('Group material items must be objects.');
+  }
+  return items
+      .cast<Map<String, Object?>>()
+      .map(GroupMaterialAssignmentDto.fromJson)
+      .map((item) => item.toDomain())
+      .toList(growable: false);
+}

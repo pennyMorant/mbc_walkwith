@@ -26,7 +26,7 @@ void main() {
       DiscipleshipTaskStatus.completed,
       DiscipleshipTaskStatus.available,
     ]);
-    expect(dio.requests.single.path, '/me/discipleship');
+    expect(dio.requests.single.path, '/me/discipleship?limit=100');
     expect(dio.requests.single.authorization, 'Bearer member-token');
   });
 

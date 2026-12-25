@@ -303,7 +303,9 @@ void registerLifeWidgetChecks() {
               givingEnabled: false,
             ),
           ),
-          publicPrayerRequestsProvider.overrideWith((ref) async => const []),
+          publicPrayerFeedProvider.overrideWithBuild(
+            (ref, _) async => const PrayerFeed.empty(),
+          ),
           memberPrayerRequestsProvider.overrideWith(
             (ref) => loadedForCurrentMember(ref, const []),
           ),

@@ -55,7 +55,7 @@ void main() {
     final repository = RecordingCareRepository()
       ..failures.add(alreadySentConflict);
     final container = containerWith(repository);
-    await watchAll(container, [careRequestsProvider]);
+    await watchAll(container, [careRequestsProvider.future]);
     final submission = SubmissionId();
     final id = submission.value;
 
@@ -70,7 +70,7 @@ void main() {
           ),
       throwsA(same(alreadySentConflict)),
     );
-    await watchAll(container, [careRequestsProvider]);
+    await watchAll(container, [careRequestsProvider.future]);
 
     expect(repository.reads, 2);
     expect(submission.value, id);

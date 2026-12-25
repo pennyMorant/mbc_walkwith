@@ -59,8 +59,9 @@ void main() {
       ],
     );
     final watched = [
-      publicPrayerRequestsProvider,
-      memberPrayerRequestsProvider,
+      publicPrayerFeedProvider.future,
+      sharedPrayerFeedProvider.future,
+      memberPrayerRequestsProvider.future,
     ];
     await watchAll(container, watched);
     final submission = SubmissionId();
@@ -79,7 +80,7 @@ void main() {
     );
     await watchAll(container, watched);
 
-    expect(repository.reads, {'public': 2, 'member': 2});
+    expect(repository.reads, {'public': 2, 'shared': 2, 'own': 2});
     expect(submission.value, id);
   });
 

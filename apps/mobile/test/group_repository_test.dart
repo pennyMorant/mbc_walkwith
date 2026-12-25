@@ -13,7 +13,7 @@ void main() {
     final groups = await _repository(dio).getGroups(null);
 
     expect(groups.single.name, 'Public Fellowship');
-    expect(dio.requests.single.path, '/groups?limit=20');
+    expect(dio.requests.single.path, '/groups?limit=100');
     expect(dio.requests.single.authorization, isNull);
   });
 

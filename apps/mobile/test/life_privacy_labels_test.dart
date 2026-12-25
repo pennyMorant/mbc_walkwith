@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_card.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_card.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_section.dart';
@@ -30,8 +31,13 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         child: PrayerRequestSection(
-          publicPrayerRequestsAsync: AsyncData([_publicDuplicatePrayerRequest]),
-          memberPrayerRequestsAsync: AsyncData([_memberDuplicatePrayerRequest]),
+          feedAsync: AsyncData(
+            PrayerFeed(
+              items: [_publicDuplicatePrayerRequest],
+              nextCursor: null,
+            ),
+          ),
+          ownRequestsAsync: AsyncData([_memberDuplicatePrayerRequest]),
           memberSession: _memberSession,
         ),
       ),

@@ -69,7 +69,8 @@ class PrayerActions {
   }
 
   void _refreshRequests() {
-    _ref.invalidate(publicPrayerRequestsProvider);
+    _ref.invalidate(publicPrayerFeedProvider);
+    _ref.invalidate(sharedPrayerFeedProvider);
     _ref.invalidate(memberPrayerRequestsProvider);
   }
 }
