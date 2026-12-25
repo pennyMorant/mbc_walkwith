@@ -77,6 +77,9 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
 ## SDK Rules
 
 - Bible text reading should work offline from packaged assets.
+- Bible people, places and a verse's church notes are paged lists the App shows
+  whole: their repositories follow `nextCursor` through every page with
+  `readEveryListPage` (`apps/mobile/lib/core/api/list_pages.dart`).
 - The translation a screen reads comes from one place:
   `currentBibleTranslationProvider(appLocale)`
   (`apps/mobile/lib/features/bible/application/current_bible_translation_provider.dart`),

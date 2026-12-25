@@ -119,6 +119,10 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
     the admin accounts list when it can.
 - Every list cursor is opaque (`docs/api_standards.md` §11): helpers forward
   `nextCursor` as the next request's `cursor` and never parse or build one.
+  A list page uses `useAdminListPages` (`core/query/use_admin_list_pages.ts`)
+  with `AdminLoadMore` (`core/ui/AdminLoadMore.vue`); a picker that needs every
+  row uses `loadAllAdminListPages` (`core/api/list_pages.ts`). A total comes
+  from the backend, never from the rows loaded so far.
 - Settings: `apps/admin_web/src/core/api/settings.ts`
   - `public_landing` category owns public website identity, hero and footer
     actions, next-step links, service times, recurring schedules, public people

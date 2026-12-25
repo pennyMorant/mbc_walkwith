@@ -97,6 +97,14 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   Both schemas are strict. Donor identity, fees, net, payouts, disputes,
   reconciliation, and provider ids stay in the admin finance view
   (`givingTransactionSchema`).
+- `fetchMemberOverview` follows `nextCursor` through every page of this year's
+  gifts and of the annual statements (`readEveryListPage`,
+  `apps/mobile/lib/core/api/list_pages.dart`). The totals shown are the
+  backend's `summary`, never a sum of loaded rows; a page that fails fails the
+  overview, so a partial history is never shown as the whole one.
+- The admin transaction, statement and provider event lists load further pages
+  on request; their totals come from the backend too. The CSV export holds
+  every gift the filters match, whatever is loaded on the page.
 - In the admin finance view, `donorName`/`donorEmail` are the donor of
   record, taken from the member when the checkout was created; Stripe never
   changes them. `billingName`/`billingEmail` are the payer Stripe Checkout

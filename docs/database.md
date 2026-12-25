@@ -411,7 +411,19 @@ life_posts(visibility, starts_at)
 life_post_reads(user_id)
 life_post_reads(read_at)
 prayer_requests(user_id, visibility)
-giving_transactions(user_id, given_at)
+giving_transactions(user_id, given_at, id)
+giving_transactions(given_at, id)
+annual_statements(user_id, updated_at, id)
+annual_statements(tax_year, updated_at, id)
+payment_provider_events(received_at, id)
+media_assets(kind, created_at, id)
+media_object_cleanup_tasks(status, updated_at, id)
+sermon_audio_cleanup_tasks(status, updated_at, id)
+sermon_discussion_responses(guide_id, updated_at, id)
+bible_verse_notes(verse_id, status, created_at, id)
+bible_verse_notes(created_at, id)
+reading_plan_assignments(updated_at, id)
+reading_plan_assignments(plan_id, updated_at, id)
 giving_funds(status)
 event_registrations(life_post_id, user_id)
 group_memberships(group_id, user_id)
@@ -446,8 +458,16 @@ start.
 transaction share the time and are ordered by id. Any column a keyset list
 sorts by holds whole milliseconds (`docs/api_standards.md` §11): either
 `timestamptz(3)` or a value the backend always writes from a JavaScript date
-(`sermons.sermon_date`, `reading_plan_assignments.ended_at` and
-`updated_at`).
+(`sermons.sermon_date`, `reading_plan_assignments.ended_at`).
+
+The sort columns of the giving, media, cleanup-task, discussion, verse-note and
+reading-plan lists are `timestamptz(3)` for the same reason:
+`giving_transactions.given_at`, `payment_provider_events.received_at`,
+`created_at` of `media_assets` and `bible_verse_notes`, and `updated_at` of
+`annual_statements`, `media_object_cleanup_tasks`,
+`sermon_audio_cleanup_tasks`, `sermon_discussion_guides`,
+`sermon_discussion_responses`, `reading_plans` and
+`reading_plan_assignments`.
 
 ## 9. Stage Two Schema Rules
 
