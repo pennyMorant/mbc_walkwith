@@ -12,19 +12,13 @@ import {
   servingRoleUpsertRequestSchema,
   servingTeamUpdateRequestSchema,
   servingTeamUpsertRequestSchema,
-  type AdminPermission,
-  type ServingAvailabilityRecord,
-  type ServingAssignment,
-  type ServingCheckInRecord,
-  type ServingRole,
-  type ServingTeam
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import type { ServingService } from "../../serving/serving.service.js";
 
 type AdminPreHandler = (
@@ -34,10 +28,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+// Every change is audited by the service in the change's transaction.
 export async function registerAdminServingRoutes(
   app: FastifyInstance,
   service: ServingService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -63,15 +57,9 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const team = await service.createTeam(
-        parseRequest(servingTeamUpsertRequestSchema, request.body)
+        parseRequest(servingTeamUpsertRequestSchema, request.body),
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.team.create",
-        resourceType: "serving_team",
-        resourceId: team.id,
-        afterJson: teamAuditSnapshot(team)
-      });
       return ok(team);
     }
   );
@@ -83,15 +71,9 @@ export async function registerAdminServingRoutes(
       const params = parseRequest(teamParamsSchema, request.params);
       const team = await service.updateTeam(
         params.teamId,
-        parseRequest(servingTeamUpdateRequestSchema, request.body)
+        parseRequest(servingTeamUpdateRequestSchema, request.body),
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.team.update",
-        resourceType: "serving_team",
-        resourceId: team.id,
-        afterJson: teamAuditSnapshot(team)
-      });
       return ok(team);
     }
   );
@@ -110,15 +92,9 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const role = await service.createRole(
-        parseRequest(servingRoleUpsertRequestSchema, request.body)
+        parseRequest(servingRoleUpsertRequestSchema, request.body),
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.role.create",
-        resourceType: "serving_role",
-        resourceId: role.id,
-        afterJson: roleAuditSnapshot(role)
-      });
       return ok(role);
     }
   );
@@ -130,15 +106,9 @@ export async function registerAdminServingRoutes(
       const params = parseRequest(roleParamsSchema, request.params);
       const role = await service.updateRole(
         params.roleId,
-        parseRequest(servingRoleUpdateRequestSchema, request.body)
+        parseRequest(servingRoleUpdateRequestSchema, request.body),
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.role.update",
-        resourceType: "serving_role",
-        resourceId: role.id,
-        afterJson: roleAuditSnapshot(role)
-      });
       return ok(role);
     }
   );
@@ -159,15 +129,9 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const assignment = await service.createAssignment(
-        parseRequest(servingAdminAssignmentCreateRequestSchema, request.body)
+        parseRequest(servingAdminAssignmentCreateRequestSchema, request.body),
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.assignment.create",
-        resourceType: "serving_assignment",
-        resourceId: assignment.id,
-        afterJson: assignmentAuditSnapshot(assignment)
-      });
       return ok(assignment);
     }
   );
@@ -179,15 +143,9 @@ export async function registerAdminServingRoutes(
       const params = parseRequest(assignmentParamsSchema, request.params);
       const assignment = await service.updateAssignment(
         params.assignmentId,
-        parseRequest(servingAdminAssignmentUpdateRequestSchema, request.body)
+        parseRequest(servingAdminAssignmentUpdateRequestSchema, request.body),
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.assignment.update",
-        resourceType: "serving_assignment",
-        resourceId: assignment.id,
-        afterJson: assignmentAuditSnapshot(assignment)
-      });
       return ok(assignment);
     }
   );
@@ -211,14 +169,11 @@ export async function registerAdminServingRoutes(
         servingAdminAvailabilityCreateRequestSchema,
         request.body
       );
-      const record = await service.createAvailability(body.userId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.availability.create",
-        resourceType: "serving_availability",
-        resourceId: record.id,
-        afterJson: availabilityAuditSnapshot(record)
-      });
+      const record = await service.createAvailability(
+        body.userId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(record);
     }
   );
@@ -245,15 +200,9 @@ export async function registerAdminServingRoutes(
       );
       const checkIn = await service.adminCheckInAssignment(
         params.assignmentId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "serving.assignment.check_in",
-        resourceType: "serving_check_in",
-        resourceId: checkIn.id,
-        afterJson: checkInAuditSnapshot(checkIn)
-      });
       return ok(checkIn);
     }
   );
@@ -274,43 +223,3 @@ const assignmentParamsSchema = z.object({
 const servingRoleQuerySchema = servingListQuerySchema.extend({
   teamId: z.string().optional()
 });
-
-function teamAuditSnapshot(team: ServingTeam) {
-  return { id: team.id, status: team.status };
-}
-
-function roleAuditSnapshot(role: ServingRole) {
-  return { id: role.id, teamId: role.teamId, status: role.status };
-}
-
-function assignmentAuditSnapshot(assignment: ServingAssignment) {
-  return {
-    id: assignment.id,
-    teamId: assignment.teamId,
-    roleId: assignment.roleId,
-    userId: assignment.userId,
-    status: assignment.status,
-    startsAt: assignment.startsAt
-  };
-}
-
-function availabilityAuditSnapshot(record: ServingAvailabilityRecord) {
-  return {
-    id: record.id,
-    userId: record.userId,
-    startsAt: record.startsAt,
-    endsAt: record.endsAt,
-    status: record.status,
-    hasNote: record.note.trim().length > 0
-  };
-}
-
-function checkInAuditSnapshot(checkIn: ServingCheckInRecord) {
-  return {
-    id: checkIn.id,
-    assignmentId: checkIn.assignmentId,
-    userId: checkIn.userId,
-    status: checkIn.status,
-    hasNote: checkIn.note.trim().length > 0
-  };
-}

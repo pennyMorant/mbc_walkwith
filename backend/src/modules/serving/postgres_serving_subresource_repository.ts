@@ -14,6 +14,8 @@ import {
   servingAvailabilityRecords,
   servingCheckIns
 } from "../../shared/db/schema/serving.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   availabilityFromRow,
   checkInFromRow
@@ -60,9 +62,10 @@ export class PostgresServingSubresourceRepository {
   async createAvailability(
     userId: string,
     input: ServingAvailabilityUpsertRequest,
-    decide: ServingAvailabilityWriteDecision
+    decide: ServingAvailabilityWriteDecision,
+    audit: AuditLogBuilder<ServingAvailabilityRecord>
   ): Promise<ServingAvailabilityRecord> {
-    const row = await this.db.transaction(async (transaction) => {
+    return this.db.transaction(async (transaction) => {
       await lockServingWriters(transaction, "availability", [userId]);
       const existingRows = await transaction
         .select()
@@ -90,12 +93,13 @@ export class PostgresServingSubresourceRepository {
           updatedAt: new Date()
         })
         .returning();
-      return created ?? null;
+      if (!created) {
+        throw new Error("Failed to create serving availability.");
+      }
+      const record = availabilityFromRow(created);
+      await new PostgresAuditRepository(transaction).record(audit(record));
+      return record;
     });
-    if (!row) {
-      throw new Error("Failed to create serving availability.");
-    }
-    return availabilityFromRow(row);
   }
 
   async listCheckIns(
@@ -120,9 +124,10 @@ export class PostgresServingSubresourceRepository {
   async upsertCheckIn(
     assignmentId: string,
     input: ServingCheckInUpsertRequest,
-    decide: ServingCheckInWriteDecision
+    decide: ServingCheckInWriteDecision,
+    audit: AuditLogBuilder<ServingCheckInRecord>
   ): Promise<ServingCheckInRecord | null> {
-    const row = await this.db.transaction(async (transaction) => {
+    return this.db.transaction(async (transaction) => {
       const [assignment] = await transaction
         .select()
         .from(servingAssignments)
@@ -166,9 +171,13 @@ export class PostgresServingSubresourceRepository {
           }
         })
         .returning();
-      return saved ?? null;
+      if (!saved) {
+        throw new Error("Failed to save serving check-in.");
+      }
+      const record = checkInFromRow(saved);
+      await new PostgresAuditRepository(transaction).record(audit(record));
+      return record;
     });
-    return row ? checkInFromRow(row) : null;
   }
 }
 

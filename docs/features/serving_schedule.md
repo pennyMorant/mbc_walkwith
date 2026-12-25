@@ -106,7 +106,9 @@ App 当前只呈现 `swap_requested` 和 `covered` 状态，不提供假的本�
 
 ## Backend Service Boundary
 
-后端负责排班冲突、权限、确认状态、通知 dedupe 和审计。
+后端负责排班冲突、权限、确认状态、通知 dedupe 和审计。团队、角色、排班、可用时间和
+签到的审计行由 `ServingService` 构建（`serving_audit.ts`），repository 在改动的事务内
+写入，会友和同工的改动都一样：审计写入失败时改动回滚，请求返回可重试的 500。
 
 v2 后端还负责可用性规则、换班状态机、替补覆盖、到岗确认、成长路径引用摘要和导出权限。
 

@@ -18,23 +18,38 @@ import type {
   ServingTeamUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
+/**
+ * Every change records the row audit builds from its result in the change's
+ * transaction: the change and its audit commit or roll back together.
+ */
 export interface ServingRepository {
   listTeams(query: ServingListQuery): Promise<ServingTeam[]>;
   getTeamById(teamId: string): Promise<ServingTeam | null>;
-  createTeam(input: ServingTeamUpsertRequest): Promise<ServingTeam>;
+  createTeam(
+    input: ServingTeamUpsertRequest,
+    audit: AuditLogBuilder<ServingTeam>
+  ): Promise<ServingTeam>;
   updateTeam(
     teamId: string,
-    input: ServingTeamUpdateRequest
+    input: ServingTeamUpdateRequest,
+    audit: AuditLogBuilder<ServingTeam>
   ): Promise<ServingTeam | null>;
   listRoles(
     query: ServingListQuery & { teamId?: string | undefined }
   ): Promise<ServingRole[]>;
   getRoleById(roleId: string): Promise<ServingRole | null>;
-  createRole(input: ServingRoleUpsertRequest): Promise<ServingRole>;
+  // Null when there is no such team.
+  createRole(
+    input: ServingRoleUpsertRequest,
+    audit: AuditLogBuilder<ServingRole>
+  ): Promise<ServingRole | null>;
   updateRole(
     roleId: string,
     input: ServingRoleUpdateRequest,
-    decide: ServingRoleWriteDecision
+    decide: ServingRoleWriteDecision,
+    audit: AuditLogBuilder<ServingRole>
   ): Promise<ServingRole | null>;
   listAssignments(
     query: ServingAssignmentListQuery
@@ -43,12 +58,14 @@ export interface ServingRepository {
   getAssignmentById(assignmentId: string): Promise<ServingAssignment | null>;
   createAssignment(
     input: ServingAssignmentUpsertRequest,
-    decide: ServingAssignmentWriteDecision
+    decide: ServingAssignmentWriteDecision,
+    audit: AuditLogBuilder<ServingAssignment>
   ): Promise<ServingAssignment>;
   updateAssignment(
     assignmentId: string,
     input: ServingAssignmentUpdateRequest,
-    decide: ServingAssignmentWriteDecision
+    decide: ServingAssignmentWriteDecision,
+    audit: AuditLogBuilder<ServingAssignment>
   ): Promise<ServingAssignment | null>;
   listAvailability(
     query: ServingAvailabilityListQuery
@@ -56,13 +73,15 @@ export interface ServingRepository {
   createAvailability(
     userId: string,
     input: ServingAvailabilityUpsertRequest,
-    decide: ServingAvailabilityWriteDecision
+    decide: ServingAvailabilityWriteDecision,
+    audit: AuditLogBuilder<ServingAvailabilityRecord>
   ): Promise<ServingAvailabilityRecord>;
   listCheckIns(query: ServingCheckInListQuery): Promise<ServingCheckInRecord[]>;
   upsertCheckIn(
     assignmentId: string,
     input: ServingCheckInUpsertRequest,
-    decide: ServingCheckInWriteDecision
+    decide: ServingCheckInWriteDecision,
+    audit: AuditLogBuilder<ServingCheckInRecord>
   ): Promise<ServingCheckInRecord | null>;
 }
 

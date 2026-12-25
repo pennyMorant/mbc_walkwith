@@ -20,6 +20,20 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import { InMemoryServingAssignmentStore } from "./in_memory_serving_assignment_store.js";
+import {
+  inMemoryServingAssignmentSeed,
+  inMemoryServingRoleSeed,
+  inMemoryServingTeamSeed
+} from "./in_memory_serving_seed.js";
+import type {
   ServingAssignmentWriteDecision,
   ServingAvailabilityWriteDecision,
   ServingCheckInWriteDecision,
@@ -27,24 +41,29 @@ import type {
   ServingRoleWriteDecision
 } from "./serving.repository.js";
 import {
-  assignmentConflictIds,
   assignmentScheduleState,
   availabilityConflictIds
 } from "./serving_schedule_rules.js";
-import { seedMemberIds } from "../members/in_memory_member_seed_ids.js";
 
 export class InMemoryServingRepository implements ServingRepository {
   private teams = new Map<string, ServingTeam>(
-    seedTeams.map((team) => [team.id, team])
+    inMemoryServingTeamSeed.map((team) => [team.id, team])
   );
   private roles = new Map<string, ServingRole>(
-    seedRoles.map((role) => [role.id, role])
+    inMemoryServingRoleSeed.map((role) => [role.id, role])
   );
   private assignments = new Map<string, ServingAssignment>(
-    seedAssignments.map((assignment) => [assignment.id, assignment])
+    inMemoryServingAssignmentSeed.map((assignment) => [assignment.id, assignment])
+  );
+  private readonly assignmentStore = new InMemoryServingAssignmentStore(
+    this.teams,
+    this.roles,
+    this.assignments
   );
   private availability = new Map<string, ServingAvailabilityRecord>();
   private checkIns = new Map<string, ServingCheckInRecord>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listTeams(query: ServingListQuery): Promise<ServingTeam[]> {
     return this.filterTeams(query).slice(0, query.limit);
@@ -54,7 +73,10 @@ export class InMemoryServingRepository implements ServingRepository {
     return this.teams.get(teamId) ?? null;
   }
 
-  async createTeam(input: ServingTeamUpsertRequest): Promise<ServingTeam> {
+  async createTeam(
+    input: ServingTeamUpsertRequest,
+    audit: AuditLogBuilder<ServingTeam>
+  ): Promise<ServingTeam> {
     const now = new Date().toISOString();
     const team: ServingTeam = {
       id: randomUUID(),
@@ -64,13 +86,16 @@ export class InMemoryServingRepository implements ServingRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.teams.set(team.id, team);
-    return team;
+    return this.auditedChange(this.teams, team.id, audit, () => {
+      this.teams.set(team.id, team);
+      return team;
+    });
   }
 
   async updateTeam(
     teamId: string,
-    input: ServingTeamUpdateRequest
+    input: ServingTeamUpdateRequest,
+    audit: AuditLogBuilder<ServingTeam>
   ): Promise<ServingTeam | null> {
     const existing = this.teams.get(teamId);
     if (!existing) {
@@ -86,8 +111,10 @@ export class InMemoryServingRepository implements ServingRepository {
       status: input.status ?? existing.status,
       updatedAt: new Date().toISOString()
     };
-    this.teams.set(teamId, updated);
-    return updated;
+    return this.auditedChange(this.teams, teamId, audit, () => {
+      this.teams.set(teamId, updated);
+      return updated;
+    });
   }
 
   async listRoles(
@@ -100,7 +127,13 @@ export class InMemoryServingRepository implements ServingRepository {
     return this.roles.get(roleId) ?? null;
   }
 
-  async createRole(input: ServingRoleUpsertRequest): Promise<ServingRole> {
+  async createRole(
+    input: ServingRoleUpsertRequest,
+    audit: AuditLogBuilder<ServingRole>
+  ): Promise<ServingRole | null> {
+    if (!this.teams.has(input.teamId)) {
+      return null;
+    }
     const now = new Date().toISOString();
     const role: ServingRole = {
       id: randomUUID(),
@@ -111,14 +144,17 @@ export class InMemoryServingRepository implements ServingRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.roles.set(role.id, role);
-    return role;
+    return this.auditedChange(this.roles, role.id, audit, () => {
+      this.roles.set(role.id, role);
+      return role;
+    });
   }
 
   async updateRole(
     roleId: string,
     input: ServingRoleUpdateRequest,
-    decide: ServingRoleWriteDecision
+    decide: ServingRoleWriteDecision,
+    audit: AuditLogBuilder<ServingRole>
   ): Promise<ServingRole | null> {
     const existing = this.roles.get(roleId);
     if (!existing) {
@@ -145,18 +181,20 @@ export class InMemoryServingRepository implements ServingRepository {
       status: input.status ?? existing.status,
       updatedAt: new Date().toISOString()
     };
-    this.roles.set(roleId, updated);
-    return updated;
+    return this.auditedChange(this.roles, roleId, audit, () => {
+      this.roles.set(roleId, updated);
+      return updated;
+    });
   }
 
   async listAssignments(
     query: ServingAssignmentListQuery
   ): Promise<ServingAssignment[]> {
-    return this.filterAssignments(query).slice(0, query.limit);
+    return this.assignmentStore.list(query).slice(0, query.limit);
   }
 
   async listAssignmentsForUser(userId: string): Promise<ServingAssignment[]> {
-    return this.filterAssignments({ userId, limit: 100 }).filter(
+    return this.assignmentStore.list({ userId, limit: 100 }).filter(
       (assignment) => assignment.status !== "cancelled"
     );
   }
@@ -169,53 +207,24 @@ export class InMemoryServingRepository implements ServingRepository {
 
   async createAssignment(
     input: ServingAssignmentUpsertRequest,
-    decide: ServingAssignmentWriteDecision
+    decide: ServingAssignmentWriteDecision,
+    audit: AuditLogBuilder<ServingAssignment>
   ): Promise<ServingAssignment> {
-    const now = new Date().toISOString();
-    const assignment = this.assignmentFromInput(randomUUID(), input, now, now);
-    decide(this.assignmentWriteContext(null, assignment));
-    this.assignments.set(assignment.id, assignment);
-    return assignment;
+    const id = randomUUID();
+    return this.auditedChange(this.assignments, id, audit, () =>
+      this.assignmentStore.create(id, input, decide)
+    );
   }
 
   async updateAssignment(
     assignmentId: string,
     input: ServingAssignmentUpdateRequest,
-    decide: ServingAssignmentWriteDecision
+    decide: ServingAssignmentWriteDecision,
+    audit: AuditLogBuilder<ServingAssignment>
   ): Promise<ServingAssignment | null> {
-    const existing = this.assignments.get(assignmentId);
-    if (!existing) {
-      return null;
-    }
-    const merged = {
-      teamId: input.teamId ?? existing.teamId,
-      roleId: input.roleId ?? existing.roleId,
-      userId: input.userId ?? existing.userId,
-      memberDisplayName:
-        input.memberDisplayName ?? existing.memberDisplayName,
-      memberEmail: input.memberEmail ?? existing.memberEmail,
-      title: input.title ?? existing.title,
-      startsAt: input.startsAt ?? existing.startsAt,
-      endsAt: input.endsAt === undefined ? existing.endsAt : input.endsAt,
-      location: input.location ?? existing.location,
-      status: input.status ?? existing.status,
-      note: input.note ?? existing.note
-    };
-    const updated: ServingAssignment = {
-      ...this.assignmentFromInput(
-        assignmentId,
-        merged,
-        existing.createdAt,
-        new Date().toISOString()
-      ),
-      responseNote:
-        input.responseNote === undefined
-          ? existing.responseNote
-          : input.responseNote.trim()
-    };
-    decide(this.assignmentWriteContext(existing, updated));
-    this.assignments.set(assignmentId, updated);
-    return updated;
+    return this.auditedChange(this.assignments, assignmentId, audit, () =>
+      this.assignmentStore.update(assignmentId, input, decide)
+    );
   }
 
   async listAvailability(
@@ -247,7 +256,8 @@ export class InMemoryServingRepository implements ServingRepository {
   async createAvailability(
     userId: string,
     input: ServingAvailabilityUpsertRequest,
-    decide: ServingAvailabilityWriteDecision
+    decide: ServingAvailabilityWriteDecision,
+    audit: AuditLogBuilder<ServingAvailabilityRecord>
   ): Promise<ServingAvailabilityRecord> {
     const now = new Date().toISOString();
     const record: ServingAvailabilityRecord = {
@@ -269,8 +279,10 @@ export class InMemoryServingRepository implements ServingRepository {
         record
       )
     });
-    this.availability.set(record.id, record);
-    return record;
+    return this.auditedChange(this.availability, record.id, audit, () => {
+      this.availability.set(record.id, record);
+      return record;
+    });
   }
 
   async listCheckIns(
@@ -296,7 +308,8 @@ export class InMemoryServingRepository implements ServingRepository {
   async upsertCheckIn(
     assignmentId: string,
     input: ServingCheckInUpsertRequest,
-    decide: ServingCheckInWriteDecision
+    decide: ServingCheckInWriteDecision,
+    audit: AuditLogBuilder<ServingCheckInRecord>
   ): Promise<ServingCheckInRecord | null> {
     const assignment = this.assignments.get(assignmentId);
     if (!assignment) {
@@ -324,8 +337,31 @@ export class InMemoryServingRepository implements ServingRepository {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now
     };
-    this.checkIns.set(assignmentId, record);
-    return record;
+    return this.auditedChange(this.checkIns, assignmentId, audit, () => {
+      this.checkIns.set(assignmentId, record);
+      return record;
+    });
+  }
+
+  // Like the Postgres transaction: the audit row of a change to one entry is
+  // written only once it succeeded, and a failed change or audit undoes it.
+  private auditedChange<V, T, R extends T | null>(
+    entries: Map<string, V>,
+    id: string,
+    audit: AuditLogBuilder<T>,
+    change: () => R
+  ): Promise<R> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const result = change();
+        if (result) {
+          await writer.record(audit(result));
+        }
+        return result;
+      },
+      rememberEntries(entries, (_, key) => key === id)
+    );
   }
 
   private filterTeams(query: ServingListQuery) {
@@ -358,123 +394,4 @@ export class InMemoryServingRepository implements ServingRepository {
       })
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
-
-  private filterAssignments(query: ServingAssignmentListQuery) {
-    const needle = query.query?.trim().toLowerCase();
-    return [...this.assignments.values()]
-      .filter((assignment) => {
-        if (query.status && assignment.status !== query.status) {
-          return false;
-        }
-        if (query.userId && assignment.userId !== query.userId) {
-          return false;
-        }
-        return needle
-          ? [
-              assignment.title,
-              assignment.teamName,
-              assignment.roleName,
-              assignment.memberDisplayName,
-              assignment.memberEmail
-            ]
-              .join(" ")
-              .toLowerCase()
-              .includes(needle)
-          : true;
-      })
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  }
-
-  private assignmentWriteContext(
-    current: ServingAssignment | null,
-    next: ServingAssignment
-  ) {
-    const nextState = assignmentScheduleState(next);
-    return {
-      current: current ? assignmentScheduleState(current) : null,
-      next: nextState,
-      nextTeamId: next.teamId,
-      nextRoleId: next.roleId,
-      nextRoleTeamId: this.roles.get(next.roleId)?.teamId ?? null,
-      conflictingAssignmentIds: assignmentConflictIds(
-        [...this.assignments.values()],
-        nextState,
-        next.id
-      )
-    };
-  }
-
-  private assignmentFromInput(
-    id: string,
-    input: ServingAssignmentUpsertRequest,
-    createdAt: string,
-    updatedAt: string
-  ): ServingAssignment {
-    const team = this.teams.get(input.teamId);
-    const role = this.roles.get(input.roleId);
-    return {
-      id,
-      teamId: input.teamId,
-      teamName: team?.name ?? "",
-      roleId: input.roleId,
-      roleName: role?.name ?? "",
-      userId: input.userId,
-      memberDisplayName: input.memberDisplayName.trim(),
-      memberEmail: input.memberEmail.trim(),
-      title: input.title.trim(),
-      startsAt: input.startsAt,
-      endsAt: input.endsAt ?? null,
-      location: input.location?.trim() ?? "",
-      status: input.status,
-      note: input.note?.trim() ?? "",
-      responseNote: "",
-      createdAt,
-      updatedAt
-    };
-  }
 }
-
-const seedTeams: ServingTeam[] = [
-  {
-    id: "hospitality-team",
-    name: "Hospitality",
-    description: "Welcome and ushering team.",
-    status: "active",
-    createdAt: "2026-05-01T18:00:00.000Z",
-    updatedAt: "2026-05-01T18:00:00.000Z"
-  }
-];
-
-const seedRoles: ServingRole[] = [
-  {
-    id: "usher-role",
-    teamId: "hospitality-team",
-    name: "Usher",
-    description: "Welcome people and help with seating.",
-    status: "active",
-    createdAt: "2026-05-01T18:00:00.000Z",
-    updatedAt: "2026-05-01T18:00:00.000Z"
-  }
-];
-
-const seedAssignments: ServingAssignment[] = [
-  {
-    id: "usher-assignment",
-    teamId: "hospitality-team",
-    teamName: "Hospitality",
-    roleId: "usher-role",
-    roleName: "Usher",
-    userId: seedMemberIds.lee,
-    memberDisplayName: "Alex Lee",
-    memberEmail: "alex.lee@example.com",
-    title: "Sunday worship usher",
-    startsAt: "2026-06-28T16:30:00.000Z",
-    endsAt: "2026-06-28T18:30:00.000Z",
-    location: "Main Sanctuary",
-    status: "scheduled",
-    note: "",
-    responseNote: "",
-    createdAt: "2026-05-01T18:00:00.000Z",
-    updatedAt: "2026-05-01T18:00:00.000Z"
-  }
-];

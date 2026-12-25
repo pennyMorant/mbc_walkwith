@@ -128,7 +128,7 @@ export function createAppRepositories(
     : new InMemoryCourseRepository(auditRepository);
   const servingRepository = db
     ? new PostgresServingRepository(db)
-    : new InMemoryServingRepository();
+    : new InMemoryServingRepository(auditRepository);
   const careRepository = db
     ? new PostgresCareRepository(db)
     : new InMemoryCareRepository(auditRepository);

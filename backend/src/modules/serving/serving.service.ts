@@ -38,7 +38,19 @@ import type {
   ServingRepository,
   ServingRoleWriteContext
 } from "./serving.repository.js";
+import {
+  servingAssignmentAudit,
+  servingAssignmentResponseAudit,
+  servingAvailabilityAudit,
+  servingCheckInAudit,
+  servingRoleAudit,
+  servingTeamAudit
+} from "./serving_audit.js";
 
+/**
+ * Builds the audit row of every change; the repository writes it in the
+ * change's transaction, so a failed audit leaves no change.
+ */
 export class ServingService {
   constructor(
     private readonly repository: ServingRepository,
@@ -59,12 +71,20 @@ export class ServingService {
     return this.repository.listTeams(query);
   }
 
-  createTeam(input: ServingTeamUpsertRequest) {
-    return this.repository.createTeam(input);
+  createTeam(input: ServingTeamUpsertRequest, actorAdminUserId: string | null) {
+    return this.repository.createTeam(input, (team) =>
+      servingTeamAudit("serving.team.create", actorAdminUserId, team)
+    );
   }
 
-  async updateTeam(teamId: string, input: ServingTeamUpdateRequest) {
-    const team = await this.repository.updateTeam(teamId, input);
+  async updateTeam(
+    teamId: string,
+    input: ServingTeamUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const team = await this.repository.updateTeam(teamId, input, (updated) =>
+      servingTeamAudit("serving.team.update", actorAdminUserId, updated)
+    );
     if (!team) {
       throw servingTeamNotFound(teamId);
     }
@@ -75,19 +95,33 @@ export class ServingService {
     return this.repository.listRoles(query);
   }
 
-  async createRole(input: ServingRoleUpsertRequest) {
-    await this.requireTeam(input.teamId);
-    return this.repository.createRole(input);
+  async createRole(
+    input: ServingRoleUpsertRequest,
+    actorAdminUserId: string | null
+  ) {
+    const role = await this.repository.createRole(input, (created) =>
+      servingRoleAudit("serving.role.create", actorAdminUserId, created)
+    );
+    if (!role) {
+      throw servingTeamNotFound(input.teamId);
+    }
+    return role;
   }
 
-  async updateRole(roleId: string, input: ServingRoleUpdateRequest) {
+  async updateRole(
+    roleId: string,
+    input: ServingRoleUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
     if (input.teamId) {
       await this.requireTeam(input.teamId);
     }
     const role = await this.repository.updateRole(
       roleId,
       input,
-      assertRoleWriteAllowed
+      assertRoleWriteAllowed,
+      (updated) =>
+        servingRoleAudit("serving.role.update", actorAdminUserId, updated)
     );
     if (!role) {
       throw servingRoleNotFound(roleId);
@@ -103,7 +137,10 @@ export class ServingService {
     return this.repository.listAssignmentsForUser(userId);
   }
 
-  async createAssignment(input: ServingAdminAssignmentCreateRequest) {
+  async createAssignment(
+    input: ServingAdminAssignmentCreateRequest,
+    actorAdminUserId: string | null
+  ) {
     await this.requireTeam(input.teamId);
     const role = await this.repository.getRoleById(input.roleId);
     if (!role || role.teamId !== input.teamId) {
@@ -117,13 +154,20 @@ export class ServingService {
     };
     return this.repository.createAssignment(
       repositoryInput,
-      assertAssignmentWriteAllowed
+      assertAssignmentWriteAllowed,
+      (created) =>
+        servingAssignmentAudit(
+          "serving.assignment.create",
+          actorAdminUserId,
+          created
+        )
     );
   }
 
   async updateAssignment(
     assignmentId: string,
-    input: ServingAdminAssignmentUpdateRequest
+    input: ServingAdminAssignmentUpdateRequest,
+    actorAdminUserId: string | null
   ) {
     const existing = await this.requireAssignment(assignmentId);
     const targetTeamId = input.teamId ?? existing.teamId;
@@ -146,7 +190,13 @@ export class ServingService {
     const assignment = await this.repository.updateAssignment(
       assignmentId,
       repositoryInput,
-      assertAssignmentWriteAllowed
+      assertAssignmentWriteAllowed,
+      (updated) =>
+        servingAssignmentAudit(
+          "serving.assignment.update",
+          actorAdminUserId,
+          updated
+        )
     );
     if (!assignment) {
       throw servingAssignmentNotFound(assignmentId);
@@ -168,7 +218,13 @@ export class ServingService {
       (context) => {
         assertMemberAssignmentWriteAllowed(context, userId);
         assertAssignmentWriteAllowed(context);
-      }
+      },
+      (assignment) =>
+        servingAssignmentResponseAudit(
+          "serving.assignment.confirm",
+          userId,
+          assignment
+        )
     );
     if (!updated) {
       throw servingAssignmentNotFound(assignmentId);
@@ -190,7 +246,13 @@ export class ServingService {
       (context) => {
         assertMemberAssignmentWriteAllowed(context, userId);
         assertAssignmentWriteAllowed(context);
-      }
+      },
+      (assignment) =>
+        servingAssignmentResponseAudit(
+          "serving.assignment.leave_request",
+          userId,
+          assignment
+        )
     );
     if (!updated) {
       throw servingAssignmentNotFound(assignmentId);
@@ -202,11 +264,16 @@ export class ServingService {
     return this.repository.listAvailability(query);
   }
 
-  createAvailability(userId: string, input: ServingAvailabilityUpsertRequest) {
+  createAvailability(
+    userId: string,
+    input: ServingAvailabilityUpsertRequest,
+    actorUserId: string | null
+  ) {
     return this.repository.createAvailability(
       userId,
       input,
-      assertAvailabilityWriteAllowed
+      assertAvailabilityWriteAllowed,
+      (record) => servingAvailabilityAudit(actorUserId, record)
     );
   }
 
@@ -241,7 +308,8 @@ export class ServingService {
         if (context.current?.status === "missed") {
           throw servingCheckInInvalid(assignmentId);
         }
-      }
+      },
+      (record) => servingCheckInAudit(userId, record)
     );
     if (!checkIn) {
       throw servingAssignmentNotFound(assignmentId);
@@ -251,7 +319,8 @@ export class ServingService {
 
   async adminCheckInAssignment(
     assignmentId: string,
-    input: ServingCheckInUpsertRequest
+    input: ServingCheckInUpsertRequest,
+    actorAdminUserId: string | null
   ) {
     const checkIn = await this.repository.upsertCheckIn(
       assignmentId,
@@ -259,7 +328,8 @@ export class ServingService {
       (context) => {
         assertAssignmentCanCheckIn(context);
         assertCheckInCorrectionHasReason(context, input);
-      }
+      },
+      (record) => servingCheckInAudit(actorAdminUserId, record)
     );
     if (!checkIn) {
       throw servingAssignmentNotFound(assignmentId);

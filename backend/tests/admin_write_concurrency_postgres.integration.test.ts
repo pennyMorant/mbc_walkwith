@@ -69,11 +69,12 @@ describeIfDatabase("concurrent admin writes in Postgres", () => {
   });
 
   it("refuses the second of two overlapping assignments as a conflict", async () => {
-    const { db, service, assignment, cleanUp, userId } = await servingFixture();
+    const { db, service, assignment, cleanUp, userId, actorId } =
+      await servingFixture();
     try {
       const results = await whileUserLocked(db, "assignment", userId, [
-        () => service.createAssignment(assignment()),
-        () => service.createAssignment(assignment())
+        () => service.createAssignment(assignment(), actorId),
+        () => service.createAssignment(assignment(), actorId)
       ]);
       expectOneConflict(results, "serving_assignment_conflict");
     } finally {
@@ -82,15 +83,16 @@ describeIfDatabase("concurrent admin writes in Postgres", () => {
   });
 
   it("refuses the second of two changes that move assignments together", async () => {
-    const { db, service, assignment, cleanUp, userId } = await servingFixture();
+    const { db, service, assignment, cleanUp, userId, actorId } =
+      await servingFixture();
     try {
-      const first = await service.createAssignment(assignment(1));
-      const second = await service.createAssignment(assignment(2));
+      const first = await service.createAssignment(assignment(1), actorId);
+      const second = await service.createAssignment(assignment(2), actorId);
       const target = assignment(3);
       const moved = { startsAt: target.startsAt, endsAt: target.endsAt };
       const results = await whileUserLocked(db, "assignment", userId, [
-        () => service.updateAssignment(first.id, moved),
-        () => service.updateAssignment(second.id, moved)
+        () => service.updateAssignment(first.id, moved, actorId),
+        () => service.updateAssignment(second.id, moved, actorId)
       ]);
       expectOneConflict(results, "serving_assignment_conflict");
     } finally {
@@ -99,7 +101,7 @@ describeIfDatabase("concurrent admin writes in Postgres", () => {
   });
 
   it("refuses the second of two overlapping availability records as a conflict", async () => {
-    const { db, service, cleanUp, userId } = await servingFixture();
+    const { db, service, cleanUp, userId, actorId } = await servingFixture();
     const input = {
       startsAt: "2031-01-05T09:00:00.000Z",
       endsAt: "2031-01-05T11:00:00.000Z",
@@ -108,8 +110,8 @@ describeIfDatabase("concurrent admin writes in Postgres", () => {
     };
     try {
       const results = await whileUserLocked(db, "availability", userId, [
-        () => service.createAvailability(userId, input),
-        () => service.createAvailability(userId, input)
+        () => service.createAvailability(userId, input, actorId),
+        () => service.createAvailability(userId, input, actorId)
       ]);
       expectOneConflict(results, "serving_availability_conflict");
     } finally {
@@ -172,21 +174,23 @@ async function servingFixture() {
   const members = new InMemoryMemberRepository(new InMemoryAuditRepository());
   const service = new ServingService(new PostgresServingRepository(db), members);
   const userId = (await members.list({ limit: 1 }))[0]!.id;
+  const actorId = randomUUID();
   const team = await service.createTeam({
     name: `Concurrent team ${randomUUID()}`,
     description: "",
     status: "active"
-  });
+  }, actorId);
   const role = await service.createRole({
     teamId: team.id,
     name: "Concurrent role",
     description: "",
     status: "active"
-  });
+  }, actorId);
   return {
     db,
     service,
     userId,
+    actorId,
     assignment: (day = 1) => ({
       teamId: team.id,
       roleId: role.id,
@@ -201,6 +205,7 @@ async function servingFixture() {
       note: ""
     }),
     cleanUp: async () => {
+      await db.delete(auditLogs).where(eq(auditLogs.actorUserId, actorId));
       await db
         .delete(servingAssignments)
         .where(inArray(servingAssignments.teamId, [team.id]));

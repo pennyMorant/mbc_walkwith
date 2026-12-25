@@ -1,0 +1,152 @@
+import type {
+  ServingAssignment,
+  ServingAssignmentListQuery,
+  ServingAssignmentUpdateRequest,
+  ServingAssignmentUpsertRequest,
+  ServingRole,
+  ServingTeam
+} from "@mbc/api-contracts";
+
+import type { ServingAssignmentWriteDecision } from "./serving.repository.js";
+import {
+  assignmentConflictIds,
+  assignmentScheduleState
+} from "./serving_schedule_rules.js";
+
+/**
+ * Assignments for InMemoryServingRepository, which runs create and update
+ * with their audit row.
+ */
+export class InMemoryServingAssignmentStore {
+  constructor(
+    private readonly teams: Map<string, ServingTeam>,
+    private readonly roles: Map<string, ServingRole>,
+    private readonly assignments: Map<string, ServingAssignment>
+  ) {}
+
+  list(query: ServingAssignmentListQuery): ServingAssignment[] {
+    const needle = query.query?.trim().toLowerCase();
+    return [...this.assignments.values()]
+      .filter((assignment) => {
+        if (query.status && assignment.status !== query.status) {
+          return false;
+        }
+        if (query.userId && assignment.userId !== query.userId) {
+          return false;
+        }
+        return needle
+          ? [
+              assignment.title,
+              assignment.teamName,
+              assignment.roleName,
+              assignment.memberDisplayName,
+              assignment.memberEmail
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(needle)
+          : true;
+      })
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  }
+
+  create(
+    id: string,
+    input: ServingAssignmentUpsertRequest,
+    decide: ServingAssignmentWriteDecision
+  ): ServingAssignment {
+    const now = new Date().toISOString();
+    const assignment = this.assignmentFromInput(id, input, now, now);
+    decide(this.assignmentWriteContext(null, assignment));
+    this.assignments.set(assignment.id, assignment);
+    return assignment;
+  }
+
+  update(
+    assignmentId: string,
+    input: ServingAssignmentUpdateRequest,
+    decide: ServingAssignmentWriteDecision
+  ): ServingAssignment | null {
+    const existing = this.assignments.get(assignmentId);
+    if (!existing) {
+      return null;
+    }
+    const merged = {
+      teamId: input.teamId ?? existing.teamId,
+      roleId: input.roleId ?? existing.roleId,
+      userId: input.userId ?? existing.userId,
+      memberDisplayName:
+        input.memberDisplayName ?? existing.memberDisplayName,
+      memberEmail: input.memberEmail ?? existing.memberEmail,
+      title: input.title ?? existing.title,
+      startsAt: input.startsAt ?? existing.startsAt,
+      endsAt: input.endsAt === undefined ? existing.endsAt : input.endsAt,
+      location: input.location ?? existing.location,
+      status: input.status ?? existing.status,
+      note: input.note ?? existing.note
+    };
+    const updated: ServingAssignment = {
+      ...this.assignmentFromInput(
+        assignmentId,
+        merged,
+        existing.createdAt,
+        new Date().toISOString()
+      ),
+      responseNote:
+        input.responseNote === undefined
+          ? existing.responseNote
+          : input.responseNote.trim()
+    };
+    decide(this.assignmentWriteContext(existing, updated));
+    this.assignments.set(assignmentId, updated);
+    return updated;
+  }
+
+  private assignmentWriteContext(
+    current: ServingAssignment | null,
+    next: ServingAssignment
+  ) {
+    const nextState = assignmentScheduleState(next);
+    return {
+      current: current ? assignmentScheduleState(current) : null,
+      next: nextState,
+      nextTeamId: next.teamId,
+      nextRoleId: next.roleId,
+      nextRoleTeamId: this.roles.get(next.roleId)?.teamId ?? null,
+      conflictingAssignmentIds: assignmentConflictIds(
+        [...this.assignments.values()],
+        nextState,
+        next.id
+      )
+    };
+  }
+
+  private assignmentFromInput(
+    id: string,
+    input: ServingAssignmentUpsertRequest,
+    createdAt: string,
+    updatedAt: string
+  ): ServingAssignment {
+    const team = this.teams.get(input.teamId);
+    const role = this.roles.get(input.roleId);
+    return {
+      id,
+      teamId: input.teamId,
+      teamName: team?.name ?? "",
+      roleId: input.roleId,
+      roleName: role?.name ?? "",
+      userId: input.userId,
+      memberDisplayName: input.memberDisplayName.trim(),
+      memberEmail: input.memberEmail.trim(),
+      title: input.title.trim(),
+      startsAt: input.startsAt,
+      endsAt: input.endsAt ?? null,
+      location: input.location?.trim() ?? "",
+      status: input.status,
+      note: input.note?.trim() ?? "",
+      responseNote: "",
+      createdAt,
+      updatedAt
+    };
+  }
+}
