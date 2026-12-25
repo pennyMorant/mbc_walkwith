@@ -161,6 +161,7 @@ const genericCodes: ReadonlySet<string> = new Set(
 
 /** Backend refusals the admin Web explains in the reader's language. */
 const localizedCodes: ReadonlyMap<string, ApiErrorMessageKey> = new Map([
+  ["admin_user_email_conflict", "apiError.adminEmailTaken"],
   ["admin_last_active_owner", "apiError.lastActiveOwner"],
   ["admin_refresh_token_superseded", "apiError.sessionRefreshing"],
   ["bible_knowledge_already_exists", "apiError.bibleKnowledgeExists"],

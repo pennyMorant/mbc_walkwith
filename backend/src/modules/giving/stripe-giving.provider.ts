@@ -63,13 +63,20 @@ export type StripeGivingWebhookEvent =
     }
   | {
       id: string;
-      type: "charge.refunded";
+      // A refund was made, or an earlier one failed or was canceled.
+      type:
+        | "charge.refunded"
+        | "charge.refund.updated"
+        | "refund.updated"
+        | "refund.failed";
       chargeId: string;
       paymentIntentId: string | null;
-      amountCents: number;
       currency: string;
-      refundedAmountCents: number;
-      fullyRefunded: boolean;
+      /**
+       * What Stripe has refunded of the charge now. The event cannot say: it
+       * may arrive late, and a failed refund does not name what is left.
+       */
+      refunds: StripeChargeRefunds | null;
       raw: Record<string, unknown>;
     }
   | {
@@ -118,6 +125,12 @@ export type StripeGivingWebhookEvent =
       raw: Record<string, unknown>;
     };
 
+export type StripeChargeRefunds = {
+  refundedAmountCents: number;
+  /** When Stripe was asked. */
+  readAt: Date;
+};
+
 export interface StripeGivingProvider {
   createCheckoutSession(
     input: StripeCheckoutSessionInput
@@ -159,6 +172,17 @@ class MockStripeGivingProvider implements StripeGivingProvider {
           objectField(objectField(event.raw, "data"), "object"),
           "charge_ids"
         )
+      };
+    }
+    if (isStripeRefundEvent(event)) {
+      const object = objectField(objectField(event.raw, "data"), "object");
+      const refundedAmountCents = object.amount_refunded;
+      return {
+        ...event,
+        refunds:
+          typeof refundedAmountCents === "number"
+            ? { refundedAmountCents, readAt: new Date() }
+            : null
       };
     }
     return event;
@@ -277,8 +301,26 @@ class RestStripeGivingProvider implements StripeGivingProvider {
         chargeIds: await this.financeClient.listPayoutChargeIds(event.payoutId)
       };
     }
+    // Refunds of payments that did not come from a gift need no answer.
+    if (isStripeRefundEvent(event) && event.paymentIntentId) {
+      return {
+        ...event,
+        refunds: await this.financeClient.readChargeRefunds(event.chargeId)
+      };
+    }
     return event;
   }
+}
+
+export type StripeGivingRefundEvent = Extract<
+  StripeGivingWebhookEvent,
+  { refunds: unknown }
+>;
+
+export function isStripeRefundEvent(
+  event: StripeGivingWebhookEvent
+): event is StripeGivingRefundEvent {
+  return "refunds" in event;
 }
 
 function stripeErrorMessage(data: Record<string, unknown>) {

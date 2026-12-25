@@ -1884,7 +1884,11 @@ It records provider events idempotently and handles:
 - `checkout.session.async_payment_succeeded`: marks ACH or other asynchronous payments succeeded.
 - `checkout.session.async_payment_failed` and `checkout.session.expired`: marks the pending transaction failed.
 - `charge.succeeded` and `charge.updated`: records Stripe fees, net amount, payout id, available date, and reconciliation status when balance transaction data is available.
-- `charge.refunded`: marks the matched transaction refunded.
+- `charge.refunded`, `refund.updated`, `refund.failed` and the older
+  `charge.refund.updated`: the backend asks Stripe for the charge's refunds and
+  stores what is refunded now, without failed and canceled ones. A gift is
+  `refunded` only while all of it is, so a refund the bank returned makes it
+  `succeeded` again. A changed amount needs review.
 - `charge.dispute.created`, `charge.dispute.updated`, and `charge.dispute.closed`: records dispute id, dispute status, disputed amount, and moves the transaction into finance review when needed.
 
 ### 10.2 Giving History

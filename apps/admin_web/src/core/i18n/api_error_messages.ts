@@ -14,6 +14,7 @@ export type ApiErrorMessageKey =
   | "apiError.notFound"
   | "apiError.conflict"
   | "apiError.alreadySubmitted"
+  | "apiError.adminEmailTaken"
   | "apiError.lastActiveOwner"
   | "apiError.bibleKnowledgeExists"
   | "apiError.translationSavedMeanwhile"
@@ -44,6 +45,7 @@ export const apiErrorMessages: Record<
       "An entry with this ID already exists for this language and translation. Edit that entry or use another ID.",
     "apiError.translationSavedMeanwhile":
       "Someone saved this translation while the automatic one was being made. Theirs was kept.",
+    "apiError.adminEmailTaken": "Another admin account already uses this email.",
     "apiError.lastActiveOwner":
       "This is the last active owner. Make another active account an owner first.",
     "apiError.sessionRefreshing":
@@ -74,6 +76,7 @@ export const apiErrorMessages: Record<
       "Ya existe una entrada con este ID para este idioma y esta traducción. Edita esa entrada o usa otro ID.",
     "apiError.translationSavedMeanwhile":
       "Alguien guardó esta traducción mientras se generaba la automática. Se conservó la suya.",
+    "apiError.adminEmailTaken": "Otra cuenta de administración ya usa este correo.",
     "apiError.lastActiveOwner":
       "Es el último propietario activo. Primero convierte otra cuenta activa en propietaria.",
     "apiError.sessionRefreshing":
@@ -102,6 +105,7 @@ export const apiErrorMessages: Record<
       "该语言和译本下已有使用此 ID 的条目。请编辑该条目，或换一个 ID。",
     "apiError.translationSavedMeanwhile":
       "自动翻译进行时，有人保存了这份译文。已保留对方保存的内容。",
+    "apiError.adminEmailTaken": "已有其他后台账号使用这个邮箱。",
     "apiError.lastActiveOwner":
       "这是最后一个启用的所有者。请先将另一个启用的账号设为所有者。",
     "apiError.sessionRefreshing":
@@ -125,6 +129,7 @@ export const apiErrorMessages: Record<
       "該語言和譯本下已有使用此 ID 的條目。請編輯該條目，或換一個 ID。",
     "apiError.translationSavedMeanwhile":
       "自動翻譯進行時，有人儲存了這份譯文。已保留對方儲存的內容。",
+    "apiError.adminEmailTaken": "已有其他後台帳號使用這個電子郵件。",
     "apiError.lastActiveOwner":
       "這是最後一個啟用的擁有者。請先將另一個啟用的帳號設為擁有者。",
     "apiError.sessionRefreshing":

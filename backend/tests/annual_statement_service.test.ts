@@ -76,10 +76,10 @@ describe("annual statement service", () => {
       donorName: transaction.donorName,
       donorEmail: transaction.donorEmail
     });
-    await repository.updateTransactionStatusByProviderTransactionId(
+    await repository.applyRefundStateByProviderTransactionId(
       "stripe",
       "pi_stale_statement",
-      { status: "refunded", refundedAmountCents: 4200 }
+      { refundedAmountCents: 4200, readAt: new Date(), metadata: {} }
     );
 
     await expect(service.exportById(statement.id)).rejects.toMatchObject({

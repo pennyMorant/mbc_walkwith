@@ -186,6 +186,82 @@ describe("createStripeGivingProvider", () => {
     });
   });
 
+  it("adds up the refunds Stripe still holds for a charge", async () => {
+    const secret = "whsec_test_refund_secret";
+    const timestamp = Math.floor(Date.now() / 1000);
+    const payload = Buffer.from(
+      JSON.stringify({
+        id: "evt_test_refund_failed",
+        type: "refund.failed",
+        created: timestamp,
+        data: {
+          object: {
+            id: "re_test_3",
+            charge: "ch_test_refund",
+            payment_intent: "pi_test_refund",
+            amount: 700,
+            currency: "usd",
+            status: "failed"
+          }
+        }
+      })
+    );
+    const page = (data: unknown[], hasMore: boolean) => ({
+      ok: true,
+      async json() {
+        return { data, has_more: hasMore };
+      }
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        page(
+          [
+            { id: "re_test_3", amount: 700, status: "failed" },
+            { id: "re_test_2", amount: 300, status: "pending" }
+          ],
+          true
+        )
+      )
+      .mockResolvedValueOnce(
+        page(
+          [
+            { id: "re_test_1", amount: 500, status: "succeeded" },
+            { id: "re_test_0", amount: 900, status: "canceled" }
+          ],
+          false
+        )
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = createStripeGivingProvider({
+      ...testConfig,
+      useMockData: false,
+      stripeSecretKey: "sk_test_refund",
+      stripeWebhookSecret: secret,
+      stripeApiBaseUrl: "https://api.stripe.test"
+    })!;
+
+    const resolved = await provider.resolveWebhookEvent(
+      provider.parseWebhookEvent(
+        payload,
+        `t=${timestamp},v1=${signStripePayload(secret, timestamp, payload)}`
+      )
+    );
+
+    expect(resolved).toMatchObject({
+      type: "refund.failed",
+      chargeId: "ch_test_refund",
+      paymentIntentId: "pi_test_refund",
+      refunds: { refundedAmountCents: 800 }
+    });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "https://api.stripe.test/v1/refunds?charge=ch_test_refund&limit=100"
+    );
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
+      "starting_after=re_test_2"
+    );
+  });
+
   it("paginates payout balance transactions and keeps only charge sources", async () => {
     const secret = "whsec_test_payout_secret";
     const timestamp = Math.floor(Date.now() / 1000);

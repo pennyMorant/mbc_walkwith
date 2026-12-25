@@ -19,8 +19,8 @@ error body and the general handling rules are in
   session goes on: use the access token that refresh stored, or refresh again
   with the current cookie.
 - `admin_session_invalid`: admin access token is invalid, expired, revoked, or
-  from before the account's current password (`evidence.reason`:
-  `password_changed`).
+  from before the account's password changed or the account was disabled, also
+  once it is enabled again (`evidence.reason`: `session_ended`).
 - `admin_user_inactive`: admin user is disabled or no longer active.
 - `admin_user_email_conflict`: admin user email already exists.
 - `admin_last_active_owner` (`409`): the update would disable or demote the

@@ -17,7 +17,8 @@ import { randomUUID } from "node:crypto";
 
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import { withDeferredAudit } from "../audit/deferred_audit_writer.js";
-import type { GivingRepository } from "./giving.repository.js";
+import type {
+  GivingRefundStateInput, GivingRepository } from "./giving.repository.js";
 import type {
   GivingTransactionCreateInput,
   GivingFundCreateInput,
@@ -302,7 +303,7 @@ export class InMemoryGivingRepository implements GivingRepository {
         input.providerTransactionId ?? transaction.providerTransactionId,
       billingName: input.billingName ?? transaction.billingName,
       billingEmail: input.billingEmail ?? transaction.billingEmail,
-      ...financeUpdate(transaction, input),
+      ...financeUpdate(input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
     this.transactions.set(id, updated);
@@ -346,7 +347,7 @@ export class InMemoryGivingRepository implements GivingRepository {
       status: input.status,
       billingName: input.billingName ?? transaction.billingName,
       billingEmail: input.billingEmail ?? transaction.billingEmail,
-      ...financeUpdate(transaction, input),
+      ...financeUpdate(input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
     this.transactions.set(updated.id, updated);
@@ -363,6 +364,18 @@ export class InMemoryGivingRepository implements GivingRepository {
       year
     );
     return summarizeReconciliationTransactions(transactions, { ...query, year });
+  }
+
+  async applyRefundStateByProviderTransactionId(
+    provider: string,
+    providerTransactionId: string,
+    input: GivingRefundStateInput
+  ): Promise<GivingTransaction | null> {
+    return this.transactionStore.applyRefundState(
+      provider,
+      providerTransactionId,
+      input
+    );
   }
 
   async updateTransactionFinanceByProviderTransactionId(

@@ -103,6 +103,17 @@ export interface GivingRepository {
     providerTransactionId: string,
     input: GivingTransactionStatusUpdateInput
   ): Promise<GivingTransaction | null>;
+  /**
+   * Sets a paid gift's refunded amount, up or down, and with it whether the
+   * gift is refunded; a changed amount needs review. A state read before the
+   * one stored changes nothing, nor does one for a gift that is not paid.
+   * Returns the gift as it is afterwards.
+   */
+  applyRefundStateByProviderTransactionId(
+    provider: string,
+    providerTransactionId: string,
+    input: GivingRefundStateInput
+  ): Promise<GivingTransaction | null>;
   updateTransactionFinanceByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
@@ -205,7 +216,6 @@ export type GivingTransactionStatusUpdateInput = {
   metadata?: Record<string, unknown>;
   feeCents?: number;
   netAmountCents?: number;
-  refundedAmountCents?: number;
   reconciliationStatus?: GivingReconciliationStatus;
   payoutId?: string | null;
   availableOn?: Date | null;
@@ -218,7 +228,6 @@ export type GivingTransactionFinanceUpdateInput = {
   providerChargeId?: string;
   feeCents?: number;
   netAmountCents?: number;
-  refundedAmountCents?: number;
   reconciliationStatus?: GivingReconciliationStatus;
   payoutId?: string | null;
   availableOn?: Date | null;
@@ -226,6 +235,13 @@ export type GivingTransactionFinanceUpdateInput = {
   disputeStatus?: GivingDisputeStatus;
   disputedAmountCents?: number;
   metadata?: Record<string, unknown>;
+};
+
+/** What the provider had refunded of a gift when it was asked. */
+export type GivingRefundStateInput = {
+  refundedAmountCents: number;
+  readAt: Date;
+  metadata: Record<string, unknown>;
 };
 
 export type PaymentProviderEventInput = {

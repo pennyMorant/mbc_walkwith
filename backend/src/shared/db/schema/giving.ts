@@ -59,6 +59,8 @@ export const givingTransactions = pgTable(
     feeCents: integer("fee_cents").notNull().default(0),
     netAmountCents: integer("net_amount_cents").notNull().default(0),
     refundedAmountCents: integer("refunded_amount_cents").notNull().default(0),
+    // When the refunds behind that amount were read from Stripe.
+    refundsReadAt: timestamp("refunds_read_at", { withTimezone: true }),
     currency: text("currency").notNull().default("USD"),
     category: text("category").notNull(),
     fundId: uuid("fund_id").references(() => givingFunds.id, {

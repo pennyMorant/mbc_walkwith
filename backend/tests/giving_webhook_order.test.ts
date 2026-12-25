@@ -6,7 +6,10 @@ import type { GivingRepository } from "../src/modules/giving/giving.repository.j
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import { PostgresGivingRepository } from "../src/modules/giving/postgres-giving.repository.js";
-import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
+import {
+  createStripeGivingProvider,
+  isStripeRefundEvent
+} from "../src/modules/giving/stripe-giving.provider.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { testConfig } from "./route_test_harness.js";
@@ -30,16 +33,21 @@ if (testDatabaseUrl) {
  * Stripe delivers events more than once, at the same time and in any order.
  */
 describe.each(repositories)("giving webhook order $mode", ({ create }) => {
-  it("keeps the newest cumulative refund when an older one arrives late", async () => {
-    const { gift, refund } = await confirmedGift(create());
+  it("follows what Stripe has refunded, whatever order its events arrive in", async () => {
+    const { gift, stripeRefunds, refund, refundChanged } = await confirmedGift(
+      create()
+    );
 
+    stripeRefunds.cents = 2000;
     await refund(2000);
     expect(await gift()).toMatchObject({
       status: "succeeded",
       refundedAmountCents: 2000,
+      reconciliationStatus: "needs_review",
       netAmountCents: 4825
     });
 
+    // An older event, delivered late: Stripe still says 20.00.
     await refund(1000);
     expect(await gift()).toMatchObject({
       status: "succeeded",
@@ -48,18 +56,71 @@ describe.each(repositories)("giving webhook order $mode", ({ create }) => {
       netAmountCents: 4825
     });
 
+    stripeRefunds.cents = 5000;
     await refund(5000);
-    await refund(3000);
     expect(await gift()).toMatchObject({
       status: "refunded",
-      refundedAmountCents: 5000,
+      refundedAmountCents: 5000
+    });
+
+    // The bank returned the second refund.
+    stripeRefunds.cents = 2000;
+    await refundChanged("refund.failed");
+    expect(await gift()).toMatchObject({
+      status: "succeeded",
+      refundedAmountCents: 2000,
+      reconciliationStatus: "needs_review",
       netAmountCents: 4825
+    });
+
+    // The event of the refund that failed comes once more.
+    await refund(5000);
+    expect(await gift()).toMatchObject({
+      status: "succeeded",
+      refundedAmountCents: 2000
+    });
+  });
+
+  it("keeps the later reading when two events are applied out of order", async () => {
+    const { repository, paymentIntentId, gift } = await confirmedGift(create());
+    const apply = (refundedAmountCents: number, readAt: string) =>
+      repository.applyRefundStateByProviderTransactionId(
+        "stripe",
+        paymentIntentId,
+        { refundedAmountCents, readAt: new Date(readAt), metadata: {} }
+      );
+
+    await apply(0, "2026-06-01T12:00:02.000Z");
+    await apply(5000, "2026-06-01T12:00:01.000Z");
+    expect(await gift()).toMatchObject({
+      status: "succeeded",
+      refundedAmountCents: 0
+    });
+  });
+
+  it("does not reopen a reconciled gift when a refund event changes nothing", async () => {
+    const { service, gift, chargeId, refundChanged } = await confirmedGift(
+      create()
+    );
+    await service.handleStripeWebhook(
+      webhookEvent("payout.reconciliation_completed", {
+        id: `po_${chargeId}`,
+        charge_ids: [chargeId]
+      }).payload,
+      undefined
+    );
+    await refundChanged("refund.updated");
+    expect(await gift()).toMatchObject({
+      status: "succeeded",
+      refundedAmountCents: 0,
+      reconciliationStatus: "reconciled"
     });
   });
 
   it("leaves an event another delivery processed when this one fails", async () => {
-    const { service, provider, repository, gift, refundEvent } =
+    const { service, provider, repository, gift, refundEvent, stripeRefunds } =
       await confirmedGift(create());
+    stripeRefunds.cents = 2000;
     const event = refundEvent(2000);
 
     // The second delivery of the event runs to its end while the first
@@ -141,6 +202,19 @@ async function confirmedGift(repository: GivingRepository) {
     ...testConfig,
     useMockData: true
   })!;
+  // What Stripe answers when it is asked for the charge's refunds.
+  const stripeRefunds = { cents: 0 };
+  const resolve = provider.resolveWebhookEvent.bind(provider);
+  provider.resolveWebhookEvent = async (event) =>
+    isStripeRefundEvent(event)
+      ? {
+          ...event,
+          refunds: {
+            refundedAmountCents: stripeRefunds.cents,
+            readAt: new Date()
+          }
+        }
+      : resolve(event);
   const service = new GivingService(
     repository,
     seedFeatureSwitches(),
@@ -160,7 +234,21 @@ async function confirmedGift(repository: GivingRepository) {
     provider,
     service,
     chargeId,
+    paymentIntentId,
+    stripeRefunds,
     refundEvent,
+    refundChanged: (type: "refund.failed" | "refund.updated") =>
+      service.handleStripeWebhook(
+        webhookEvent(type, {
+          id: `re_order_${suffix}`,
+          charge: chargeId,
+          payment_intent: paymentIntentId,
+          amount: 3000,
+          currency: "usd",
+          status: type === "refund.failed" ? "failed" : "succeeded"
+        }).payload,
+        undefined
+      ),
     refund: (refundedAmountCents: number) =>
       service.handleStripeWebhook(
         refundEvent(refundedAmountCents).payload,

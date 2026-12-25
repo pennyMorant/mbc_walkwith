@@ -124,7 +124,7 @@ describe("admin sessions", () => {
     expect(refused.statusCode).toBe(401);
     expect(refused.json().error).toMatchObject({
       code: "admin_session_invalid",
-      evidence: { reason: "password_changed" }
+      evidence: { reason: "session_ended" }
     });
     expect((await refresh(app, before.refreshToken)).statusCode).toBe(401);
 
@@ -141,6 +141,48 @@ describe("admin sessions", () => {
       "sign-in with the new password"
     );
     expect((await me(app, after.accessToken)).statusCode).toBe(200);
+    await harness.close();
+  });
+
+  it("does not bring access tokens back when an account is enabled again", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const owner = await login(app);
+    const headers = { authorization: `Bearer ${owner.accessToken}` };
+    const credentials = {
+      email: "disabled-admin@example.com",
+      password: "synthetic-password"
+    };
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/admin/users",
+      headers,
+      payload: { ...credentials, name: "Synthetic Admin", role: "admin" }
+    });
+    expect(created.statusCode).toBe(200);
+    const signIn = async () =>
+      (
+        await app.inject({
+          method: "POST",
+          url: "/v1/admin/auth/login",
+          payload: credentials
+        })
+      ).json().data.accessToken as string;
+    const before = await signIn();
+    expect((await me(app, before)).statusCode).toBe(200);
+
+    for (const status of ["disabled", "active"]) {
+      const updated = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/users/${created.json().data.id}`,
+        headers,
+        payload: { status }
+      });
+      expect(updated.statusCode).toBe(200);
+    }
+
+    expect((await me(app, before)).statusCode).toBe(401);
+    expect((await me(app, await signIn())).statusCode).toBe(200);
     await harness.close();
   });
 

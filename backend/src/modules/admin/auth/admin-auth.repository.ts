@@ -5,6 +5,8 @@ import type { AuditLogBuilder } from "../../audit/audit.repository.js";
 export type AdminUserRecord = AdminUser & {
   passwordHash: string;
   passwordUpdatedAt: Date | null;
+  /** Raised when the account's access tokens must end. */
+  sessionVersion: number;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
