@@ -15,6 +15,7 @@ import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { requireSelected } from "@/core/actions/action_guard";
 import {
   createCareFollowUp,
+  getCareRequest,
   listCareAssignees,
   listCareFollowUps,
   listCareRequests,
@@ -143,10 +144,13 @@ const followUpMutation = useMutation({
     }
     await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
-    // A follow-up can move the request on; saving the request must not
-    // send its earlier status back.
-    const current = requests.value.find((item) => item.id === context?.requestId);
-    if (current && isCurrentCareContext(context)) {
+    // A follow-up can move the request on, also out of the filtered list;
+    // saving the request must not send its earlier status back.
+    if (!context || !isCurrentCareContext(context)) {
+      return;
+    }
+    const current = await getCareRequest(context.requestId);
+    if (isCurrentCareContext(context)) {
       selectedRequest.value = current;
       editor.refill("request", () => loadCareRequestEditorForm(form, current));
     }

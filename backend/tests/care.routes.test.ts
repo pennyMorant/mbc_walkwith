@@ -633,6 +633,22 @@ describe("care routes", () => {
       "Content Care"
     );
 
+    const readAsPastor = (id: string) =>
+      app.inject({
+        method: "GET",
+        url: `/v1/admin/care-requests/${id}`,
+        headers: { authorization: `Bearer ${pastorToken}` }
+      });
+    const readable = await readAsPastor(pastoralCareRequestId);
+    expect(readable.statusCode).toBe(200);
+    expect(readable.json().data).toMatchObject({
+      id: pastoralCareRequestId,
+      status: "submitted"
+    });
+    const restricted = await readAsPastor(restrictedCareRequestId);
+    expect(restricted.statusCode).toBe(403);
+    expect(restricted.json().error.code).toBe("care_privacy_denied");
+
     const pastorFollowUpsResponse = await app.inject({
       method: "GET",
       url: `/v1/admin/care-requests/${restrictedCareRequestId}/follow-ups`,

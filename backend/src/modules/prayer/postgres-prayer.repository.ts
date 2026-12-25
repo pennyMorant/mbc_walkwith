@@ -51,6 +51,9 @@ export class PostgresPrayerRepository implements PrayerRepository {
       and(
         eq(prayerRequests.status, "approved"),
         eq(prayerRequests.visibility, "public"),
+        query.visibility
+          ? eq(prayerRequests.visibility, query.visibility)
+          : undefined,
         query.groupId ? eq(prayerRequests.groupId, query.groupId) : undefined
       )
     );

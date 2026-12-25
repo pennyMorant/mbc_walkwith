@@ -51,6 +51,12 @@ export class CareService {
     return this.repository.list(query, careRequestScope(actor));
   }
 
+  async getForAdmin(id: string, actor: CareAdminActor) {
+    const request = await this.requireRequest(id);
+    assertAdminCanAccessCareRequest(actor, request);
+    return request;
+  }
+
   listForUser(userId: string, query: MemberCareRequestListQuery) {
     return this.repository.listForUser(userId, query);
   }

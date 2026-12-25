@@ -58,6 +58,26 @@ export async function registerAdminCareRoutes(
     }
   );
 
+  app.get(
+    "/v1/admin/care-requests/:careRequestId",
+    { preHandler: permissionPreHandler("care:read") },
+    async (request) => {
+      const params = parseRequest(careParamsSchema, request.params);
+      const careRequest = await service.getForAdmin(
+        params.careRequestId,
+        request.adminUser!
+      );
+      await auditService.record({
+        actorUserId: request.adminUser?.id ?? null,
+        action: "care.request.view",
+        resourceType: "care_request",
+        resourceId: careRequest.id,
+        afterJson: { careRequestId: careRequest.id }
+      });
+      return ok(careRequest);
+    }
+  );
+
   // The service audits an update or follow-up in its transaction.
   app.patch(
     "/v1/admin/care-requests/:careRequestId",

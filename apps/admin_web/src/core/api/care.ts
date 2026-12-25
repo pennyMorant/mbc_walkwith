@@ -50,6 +50,15 @@ export async function listCareRequests(
   );
 }
 
+export async function getCareRequest(
+  careRequestId: string
+): Promise<CareRequestAdmin> {
+  return apiClient.getData(
+    `/admin/care-requests/${pathSegment(careRequestId)}`,
+    careRequestAdminSchema
+  );
+}
+
 export async function updateCareRequest(
   careRequestId: string,
   input: CareRequestUpdateRequest

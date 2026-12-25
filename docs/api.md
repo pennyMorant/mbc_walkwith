@@ -2545,6 +2545,7 @@ Pastoral/admin access to prayer content should be limited and logged.
 
 ```text
 GET   /v1/admin/care-requests
+GET   /v1/admin/care-requests/:careRequestId
 PATCH /v1/admin/care-requests/:careRequestId
 GET   /v1/admin/care-requests/:careRequestId/follow-ups
 POST  /v1/admin/care-requests/:careRequestId/follow-ups

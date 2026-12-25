@@ -211,6 +211,10 @@ const lists: PagedList<Repositories>[] = [
       const rows = await writeRows(() => save("public", true));
       await at(rowTimes[1], () => save("public", false));
       await at(rowTimes[1], () => save("members", true));
+      // Another visibility does not turn into the public ones.
+      expect(
+        (await prayer.listVisible({ limit: 100, visibility: "members" })).items
+      ).toEqual([]);
       return { rows, read: (page) => prayer.listVisible(page) };
     }
   },

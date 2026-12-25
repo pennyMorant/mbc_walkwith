@@ -276,6 +276,7 @@ export const communityRouteContracts = [
       "POST /v1/me/care-requests",
       "GET /v1/admin/care-assignees",
       "GET /v1/admin/care-requests",
+      "GET /v1/admin/care-requests/:careRequestId",
       "PATCH /v1/admin/care-requests/:careRequestId",
       "GET /v1/admin/care-requests/:careRequestId/follow-ups",
       "POST /v1/admin/care-requests/:careRequestId/follow-ups"
