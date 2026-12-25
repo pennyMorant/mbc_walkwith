@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/bible/application/bible_note_actions.dart';
@@ -66,6 +67,7 @@ void main() {
     final loadsBeforeSave = repository.listCalls;
 
     final saved = await actions.save(
+      submission: SubmissionId(),
       verseId: 'rom.8.28',
       bookId: 'rom',
       chapter: 8,
@@ -106,6 +108,7 @@ class _IdentityAwareBibleNotesRepository implements BibleNotesRepository {
 
   @override
   Future<BibleVerseNote> create({
+    required String clientRequestId,
     required String verseId,
     required String bookId,
     required int chapter,

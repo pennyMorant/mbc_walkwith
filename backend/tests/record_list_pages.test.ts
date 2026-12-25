@@ -131,6 +131,7 @@ const statementRow = (fixture: FixtureRow, run: Run) => ({
   status: fixture.matches ? "ready" : "failed"
 });
 const noteRow = (fixture: FixtureRow, run: Run) => ({
+  ...newClientRequestColumns(),
   verseId: run.tag,
   bookId: "rom",
   chapter: 8,
@@ -347,6 +348,7 @@ const cases = [
     table: sermonDiscussionResponses,
     timeColumn: "updatedAt",
     row: (fixture, run) => ({
+      ...newClientRequestColumns(),
       guideId: run.parentId,
       userType: "external",
       userId: run.tag,

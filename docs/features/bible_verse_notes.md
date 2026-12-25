@@ -121,7 +121,11 @@ Admin Web 不可以：
 - 本地私密笔记保存失败：保持经文工具弹窗和输入内容，显示可恢复错误并允许重试。
 - 本地书签或高亮保存失败：回滚乐观 UI、保持弹窗开启并显示本地化错误，不能丢弃
   repository 返回的 Future 或留下未持久化的假状态。
-- 发布失败：保留输入内容，允许重试。
+- 发布失败：保留输入内容，允许重试。编辑区带一个提交 ID（`clientRequestId`）：失败或没有答复后
+  再次发布沿用它，发布成功后才换新的，所以答复丢失后重试不会发布第二条。
+- 没有答复后改了文字再发布，而第一次其实已发布：后端返回 `409 idempotency_conflict`。App 重新
+  读取这节经文的心得，编辑区接上已发布的那条并保留现在的文字，提示再次提交即可替换；再次提交是
+  更新，不是新建。
 - 列表失败：显示重试。
 - 管理员隐藏：App 下次刷新不再显示。
 - 管理员在审核请求期间切换心得：后端操作继续以冻结 note id 完成，旧结果只刷新
@@ -136,6 +140,7 @@ Admin Web 不可以：
 - `bible_verse_note_permission_denied`
 - `bible_verse_note_content_invalid`
 - `bible_verse_note_verse_invalid`
+- `idempotency_conflict`（同一作者的同一 `clientRequestId` 已发布另一条心得）
 
 ## 13. Main Logic Chain
 
@@ -159,6 +164,9 @@ App opens local Bible chapter
 
 - 无 `external_user_id` 且未登录提交。
 - 其他 external/member 作者编辑同一条心得。
+- 同一 `clientRequestId` 重发：同一作者同一内容得到第一次的答复（当时提交的文字和那条心得的 id），
+  只有一条心得；内容不同返回 `409 idempotency_conflict`。id 按作者唯一（会员，或访客的
+  `external_user_id`），别的作者用同一 id 是另一次提交。
 - hidden/deleted 心得不出现在 App 公开列表。
 - 键盘弹出后经文工具弹窗不遮挡输入框和提交按钮。
 - 本地私密笔记、高亮、收藏不受公开心得失败影响。

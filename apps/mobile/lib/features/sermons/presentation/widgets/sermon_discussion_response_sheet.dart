@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_error.dart';
+import '../../../../core/api/submission_id.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -25,6 +27,8 @@ class SermonDiscussionResponseSheet extends ConsumerStatefulWidget {
 class _SermonDiscussionResponseSheetState
     extends ConsumerState<SermonDiscussionResponseSheet> {
   final _controller = TextEditingController();
+  // This form's submission: kept while it is retried, new when it reopens.
+  final _submission = SubmissionId();
   bool _submitting = false;
   String? _error;
 
@@ -104,7 +108,11 @@ class _SermonDiscussionResponseSheetState
     try {
       await ref
           .read(sermonDiscussionActionsProvider)
-          .submitResponse(guideId: widget.guide.id, content: content);
+          .submitResponse(
+            submission: _submission,
+            guideId: widget.guide.id,
+            content: content,
+          );
       if (mounted) {
         Navigator.of(context).pop(true);
       }
@@ -123,8 +131,11 @@ class _SermonDiscussionResponseSheetState
         context: 'sharing a sermon discussion response',
       );
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         setState(
-          () => _error = AppLocalizations.of(context)!.sermonDiscussionError,
+          () => _error = error is ApiError && error.isSubmissionConflict
+              ? l10n.submissionAlreadySentError
+              : l10n.sermonDiscussionError,
         );
       }
     } finally {

@@ -4,7 +4,6 @@ import type {
   SermonDiscussionGuideListQuery,
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
-  SermonDiscussionResponseCreateRequest,
   SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
 
@@ -14,6 +13,7 @@ import type {
 } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type { SermonDiscussionResponseCreateRecord } from "./sermon_discussion_response_client_request.js";
 
 export type SermonDiscussionViewer = {
   userType: "member" | "external";
@@ -63,14 +63,14 @@ export interface SermonDiscussionGuideRepository {
   listResponses(
     query: SermonDiscussionResponseListQuery
   ): Promise<ListPage<SermonDiscussionResponse>>;
-  // Runs validate, which throws the refusal, on the guide as it is locked
-  // while the response is saved. Null when there is no such guide.
+  // Returns the response the viewer's earlier submission with the same id
+  // made, as it is now, with that submission's hash, and writes nothing.
+  // Otherwise runs validate, which throws the refusal, on the guide as it is
+  // locked while the response is saved. Null when there is no such guide.
   createResponse(
-    guideId: string,
-    viewer: SermonDiscussionViewer,
-    input: SermonDiscussionResponseCreateRequest,
+    response: SermonDiscussionResponseCreateRecord,
     validate: (guide: SermonDiscussionGuide) => void
-  ): Promise<SermonDiscussionResponse | null>;
+  ): Promise<ClientRequestResult<SermonDiscussionResponse> | null>;
   /** Hides a response shared with the group; any other is not found. */
   hideResponse(
     id: string,

@@ -967,6 +967,7 @@ Create payload:
 
 ```json
 {
+  "clientRequestId": "7d2e4c1a-5b3f-4e8d-9a6c-0f1b2c3d4e5f",
   "verseId": "rom.8.28",
   "bookId": "rom",
   "chapter": 8,
@@ -975,6 +976,14 @@ Create payload:
   "externalDisplayName": "Guest"
 }
 ```
+
+`clientRequestId` (required, UUID) names the form submission, unique per
+author: the member, or the guest's installation id. The same author sending
+the same id and note again (a retry after a lost answer) gets the first
+answer, the text it sent with the id and creation time of the note it made,
+and publishes nothing more. The same id with another note returns
+`409 idempotency_conflict` (`nextAction: refresh`), names no note, and changes
+nothing; the author finds the published note in the verse's list and edits it.
 
 Public list response returns only `published` notes and marks `isMine` when the
 request identity owns a note. It is a page (3.8), newest first.
@@ -1297,6 +1306,14 @@ Responses default to `private` and can be created by a member session or by
 rejected member token returns `401` (see 3.2). The current App response
 route accepts only published `public` guides and private responses; knowing a
 non-public guide UUID does not grant access.
+
+The response create requires `clientRequestId`, a UUID naming the form
+submission, unique per author: the member, or the guest's installation id. The
+same author sending the same id and response again (a retry after a lost
+answer) gets the first answer, also when the guide was withdrawn since, and
+saves nothing more. The same id with another response, or for another guide,
+returns `409 idempotency_conflict` (`nextAction: refresh`), names no response,
+and changes nothing.
 
 Admin routes:
 

@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { bibleVerseNoteModerationAudit } from "../src/modules/bible-verse-notes/bible_verse_note_audit.js";
 import { PostgresBibleVerseNoteRepository } from "../src/modules/bible-verse-notes/postgres-bible-verse-note.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
+import { newClientRequest } from "./client_request_test_helpers.js";
 import { bibleVerseNotes } from "../src/shared/db/schema/bible_verse_notes.js";
 import { PostgresSermonRepository } from "../src/modules/sermons/postgres-sermon.repository.js";
 import {
@@ -134,12 +135,14 @@ describeIfDatabase("Postgres integration", () => {
       externalUserId: `ext_integration_${randomUUID()}`,
       displayName: "Integration Reader"
     };
-    const note = await repository.create({
+    const { value: note } = await repository.create({
+      clientRequest: newClientRequest(),
       verseId: "rom.8.28",
       bookId: "rom",
       chapter: 8,
       verse: 28,
       content: "Initial reflection.",
+      externalDisplayName: author.displayName,
       author
     });
 

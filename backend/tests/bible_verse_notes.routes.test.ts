@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   adminBibleVerseNoteListResponseSchema,
@@ -19,6 +20,7 @@ describe("Bible verse notes routes", () => {
         url: "/v1/bible/verse-notes",
         headers: { "x-external-user-id": "ext_test_reader" },
         payload: {
+          clientRequestId: randomUUID(),
           verseId: "rom.8.28",
           bookId: "rom",
           chapter: 8,
@@ -131,6 +133,7 @@ describe("Bible verse notes routes", () => {
         method: "POST",
         url: "/v1/bible/verse-notes",
         payload: {
+          clientRequestId: randomUUID(),
           verseId: "rom.8.28",
           bookId: "rom",
           chapter: 8,
@@ -145,6 +148,7 @@ describe("Bible verse notes routes", () => {
         url: "/v1/bible/verse-notes",
         headers: { "x-external-user-id": "ext_invalid_verse_reader" },
         payload: {
+          clientRequestId: randomUUID(),
           verseId: "rom.8.29",
           bookId: "rom",
           chapter: 8,
@@ -166,6 +170,7 @@ describe("Bible verse notes routes", () => {
         url: "/v1/bible/verse-notes",
         headers: { "x-external-user-id": "reader_without_prefix" },
         payload: {
+          clientRequestId: randomUUID(),
           verseId: "rom.8.28",
           bookId: "rom",
           chapter: 8,
@@ -188,6 +193,7 @@ describe("Bible verse notes routes", () => {
         url: "/v1/bible/verse-notes",
         headers: { "x-external-user-id": "ext_public_note_reader" },
         payload: {
+          clientRequestId: randomUUID(),
           verseId: "rom.8.28",
           bookId: "rom",
           chapter: 8,
@@ -224,6 +230,7 @@ describe("Bible verse notes routes", () => {
         url: "/v1/bible/verse-notes",
         headers: { "x-external-user-id": "ext_visible_reader" },
         payload: {
+          clientRequestId: randomUUID(),
           verseId: "jhn.15.5",
           bookId: "jhn",
           chapter: 15,

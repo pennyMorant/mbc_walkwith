@@ -793,6 +793,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get verseNotesActionError => '心得保存失败，请重试。';
 
   @override
+  String get verseNotesAlreadyPublishedError =>
+      '你的心得已用先前的内容发布。再次提交，即可用现在的内容替换。';
+
+  @override
   String get studyChapterLabel => '罗马书 8';
 
   @override
@@ -3106,6 +3110,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get verseNotesActionError => '心得保存失败，请重试。';
 
   @override
+  String get verseNotesAlreadyPublishedError =>
+      '你的心得已用先前的内容发布。再次提交，即可用现在的内容替换。';
+
+  @override
   String get studyChapterLabel => '罗马书 8';
 
   @override
@@ -5417,6 +5425,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get verseNotesActionError => '心得儲存失敗，請重試。';
+
+  @override
+  String get verseNotesAlreadyPublishedError =>
+      '你的心得已用先前的內容發布。再次提交，即可用現在的內容替換。';
 
   @override
   String get studyChapterLabel => '羅馬書 8';

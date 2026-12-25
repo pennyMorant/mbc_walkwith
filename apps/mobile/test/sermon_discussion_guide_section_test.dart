@@ -360,6 +360,7 @@ class _RetryDiscussionGuideRepository
 
   @override
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,
@@ -390,6 +391,7 @@ class _OfflineAfterFirstGuideRepository
 
   @override
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,
@@ -407,6 +409,7 @@ class _PendingDiscussionGuideRepository
 
   @override
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,
@@ -431,6 +434,7 @@ class _StaticDiscussionGuideRepository
 
   @override
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,

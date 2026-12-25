@@ -159,7 +159,8 @@ guide ID 与 expected revision；管理员在请求期间切换讨论包时，�
 讨论包从草稿进入审核，审核通过后发布。已发布内容修改前先退回审核；归档后可恢复为草稿重新整理。讲道下架时，讨论包不删除，但 App 不再通过公开讲道入口展示。
 
 App 私密回应提交失败时保留弹窗和输入内容并允许重试；提交成功后由讲道详情 surface
-显示确认反馈。回应弹窗必须支持键盘、大字体和窄屏滚动，不得因布局溢出丢失提交入口。
+显示确认反馈。弹窗带一个提交 ID（`clientRequestId`）：失败或没有答复后再次提交沿用它，提交成功后或
+弹窗重新打开时才换新的。后端以 `idempotency_conflict` 拒绝时，弹窗显示共用的“已送出”提示。回应弹窗必须支持键盘、大字体和窄屏滚动，不得因布局溢出丢失提交入口。
 
 ## Error Model
 
@@ -173,7 +174,8 @@ App 私密回应提交失败时保留弹窗和输入内容并允许重试；提�
 - `sermon_discussion_response_invalid`
 - `sermon_discussion_transition_invalid`
 - `sermon_discussion_public_guide_conflict`
-- `idempotency_conflict`（同一 `clientRequestId` 已创建另一个讨论包）
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一个讨论包，或同一作者的同一 id 已提交
+  另一份回应）
 
 ## Main Logic Chain
 
@@ -188,6 +190,9 @@ scoped 目标当前只完成 Admin 写入、目标存在性和生命周期校验
   不再检查讲道和受众、不再写入或审计；同一 id 不同讨论包（包括换了讲道）返回
   `409 idempotency_conflict`。Admin 表单重试时保留 id，重置后换新 id；id 被拒绝时保留所填内容并
   换新 id。更新讨论包不带 id。
+- 个人回应要求 `clientRequestId`，按作者唯一（会员，或访客的 `external_user_id`）：答复丢失后用同一
+  id 重试，返回第一次的答复，讨论包之后被下架也一样，不保存第二份；同一 id 不同回应（包括换了
+  讨论包）返回 `409 idempotency_conflict`，不指出是哪一份。
 - scoped 目标不存在时创建或变更返回 404，不能保存悬空引用。
 - 已存在公开发布讨论包时，第二个 public guide 发布返回 409；释放槽位后可发布。
 - 重复问题/行动 ID、超过 50 项或损坏的持久化 JSON 不能进入正常读取链路。

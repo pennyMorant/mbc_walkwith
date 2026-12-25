@@ -490,6 +490,10 @@ Required examples:
     guests; same id with other details is `idempotency_conflict`
 - `POST /v1/me/care-requests`
   - idempotent by `(member, clientRequestId)`
+- `POST /v1/bible/verse-notes`,
+  `POST /v1/sermon-discussion-guides/:guideId/responses`
+  - idempotent by `(author, clientRequestId)`, the author being the member or
+    the guest's installation id
 - `POST /v1/newcomers`
   - guests only; idempotent by `clientRequestId`, whose hash includes the
     installation id
@@ -642,6 +646,10 @@ Keyed creates (scope of the unique index in brackets):
 - `POST /v1/prayer-requests` (per member; guests share one scope, the unique
   constraint on author and id being `NULLS NOT DISTINCT`)
 - `POST /v1/me/care-requests` (per member)
+- `POST /v1/bible/verse-notes` and
+  `POST /v1/sermon-discussion-guides/:guideId/responses` (per author: the
+  member, or the guest's installation id; the guide is part of the response's
+  request hash)
 - `POST /v1/newcomers` (all newcomer profiles; guests send it, and the
   installation id is part of the request hash)
 
@@ -668,8 +676,8 @@ Server rules:
   all but the first finds the first's asset, and each then deletes only the
   object it stored
 
-Creates guests can send (prayer requests, newcomer forms) tie the id to no
-account, so whoever sends an id may not be who made the record. Their
+Creates guests can send (prayer requests, newcomer forms, verse notes,
+discussion responses) tie a guest's id to no account, so whoever sends an id may not be who made the record. Their
 repeat gets the first answer instead (what that request sent, with the
 record's id and creation time, never the record as staff changed it since),
 and their conflict names no record, so a reused id shows nobody more than

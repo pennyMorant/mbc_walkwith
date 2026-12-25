@@ -9,8 +9,10 @@ import { and, desc, eq, ne, or } from "drizzle-orm";
 
 import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { bibleVerseNotes } from "../../shared/db/schema/bible_verse_notes.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -91,31 +93,67 @@ export class PostgresBibleVerseNoteRepository
     return row ? adminNoteFromRow(row) : null;
   }
 
-  async create(input: BibleVerseNoteCreateRecord): Promise<BibleVerseNote> {
-    const [row] = await this.db
-      .insert(bibleVerseNotes)
-      .values({
-        verseId: input.verseId,
-        bookId: input.bookId,
-        chapter: input.chapter,
-        verse: input.verse,
-        content: input.content.trim(),
-        authorType: input.author.type,
-        authorDisplayName: displayNameForAuthor(input.author),
-        memberUserId:
-          input.author.type === "member" ? input.author.memberUserId : null,
-        externalUserId:
-          input.author.type === "external" ? input.author.externalUserId : null,
-        externalDisplayName:
-          input.author.type === "external" ? input.author.displayName : null,
-        status: "published",
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create Bible verse note.");
-    }
-    return publicNoteFromRow(row, input.author);
+  async create(
+    input: BibleVerseNoteCreateRecord
+  ): Promise<ClientRequestResult<BibleVerseNote>> {
+    return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's note once it commits.
+      await lockClientRequest(
+        transaction,
+        "bible_verse_note",
+        input.clientRequest.id
+      );
+      const [earlier] = await transaction
+        .select()
+        .from(bibleVerseNotes)
+        .where(
+          and(
+            eq(bibleVerseNotes.clientRequestId, input.clientRequest.id),
+            writtenBy(input.author)
+          )
+        )
+        .limit(1);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: publicNoteFromRow(earlier, input.author),
+          requestHash: earlier.clientRequestHash
+        };
+      }
+      const now = new Date();
+      const [row] = await transaction
+        .insert(bibleVerseNotes)
+        .values({
+          verseId: input.verseId,
+          bookId: input.bookId,
+          chapter: input.chapter,
+          verse: input.verse,
+          content: input.content,
+          authorType: input.author.type,
+          authorDisplayName: displayNameForAuthor(input.author),
+          memberUserId:
+            input.author.type === "member" ? input.author.memberUserId : null,
+          externalUserId:
+            input.author.type === "external"
+              ? input.author.externalUserId
+              : null,
+          externalDisplayName: input.externalDisplayName,
+          status: "published",
+          clientRequestId: input.clientRequest.id,
+          clientRequestHash: input.clientRequest.requestHash,
+          createdAt: now,
+          updatedAt: now
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create Bible verse note.");
+      }
+      return {
+        status: "created" as const,
+        value: publicNoteFromRow(row, input.author)
+      };
+    });
   }
 
   async updateOwned(
@@ -123,10 +161,6 @@ export class PostgresBibleVerseNoteRepository
     input: BibleVerseNoteUpdateRequest,
     author: BibleVerseNoteAuthor
   ): Promise<BibleVerseNote | "not_found" | "permission_denied"> {
-    const ownerCondition =
-      author.type === "member"
-        ? eq(bibleVerseNotes.memberUserId, author.memberUserId)
-        : eq(bibleVerseNotes.externalUserId, author.externalUserId);
     const [row] = await this.db
       .update(bibleVerseNotes)
       .set({
@@ -137,7 +171,7 @@ export class PostgresBibleVerseNoteRepository
         and(
           eq(bibleVerseNotes.id, id),
           eq(bibleVerseNotes.status, "published"),
-          ownerCondition
+          writtenBy(author)
         )
       )
       .returning();
@@ -225,6 +259,12 @@ export class PostgresBibleVerseNoteRepository
       return note;
     });
   }
+}
+
+function writtenBy(author: BibleVerseNoteAuthor) {
+  return author.type === "member"
+    ? eq(bibleVerseNotes.memberUserId, author.memberUserId)
+    : eq(bibleVerseNotes.externalUserId, author.externalUserId);
 }
 
 type BibleVerseNoteRow = typeof bibleVerseNotes.$inferSelect;

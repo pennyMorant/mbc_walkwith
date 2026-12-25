@@ -1582,6 +1582,12 @@ abstract class AppLocalizations {
   /// **'心得保存失败，请重试。'**
   String get verseNotesActionError;
 
+  /// No description provided for @verseNotesAlreadyPublishedError.
+  ///
+  /// In zh, this message translates to:
+  /// **'你的心得已用先前的内容发布。再次提交，即可用现在的内容替换。'**
+  String get verseNotesAlreadyPublishedError;
+
   /// No description provided for @studyChapterLabel.
   ///
   /// In zh, this message translates to:

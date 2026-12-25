@@ -6,12 +6,18 @@ import type {
   BibleVerseNoteUpdateRequest
 } from "@mbc/api-contracts";
 
+import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import {
   bibleVerseNoteAuthorRequired,
   bibleVerseNoteNotFound,
   bibleVerseNotePermissionDenied,
+  bibleVerseNoteSubmissionConflict,
   bibleVerseNoteVerseInvalid
 } from "./bible-verse-note-errors.js";
+import {
+  bibleVerseNoteAsSubmitted,
+  bibleVerseNoteCreateRecord
+} from "./bible_verse_note_client_request.js";
 import { bibleVerseNoteModerationAudit } from "./bible_verse_note_audit.js";
 import type {
   BibleVerseNoteAuthor,
@@ -29,9 +35,24 @@ export class BibleVerseNoteService {
     return this.repository.listAdmin(query);
   }
 
+  /**
+   * A new note. Its clientRequestId makes it idempotent for its author: the
+   * same submission again (a retry after a lost answer) writes nothing and
+   * gets the answer the first one got; the same id with another note is
+   * refused with idempotency_conflict.
+   */
   async create(input: BibleVerseNoteCreateRequest, author: BibleVerseNoteAuthor) {
     validateVerseReference(input);
-    return this.repository.create({ ...input, author });
+    const record = bibleVerseNoteCreateRecord(input, author);
+    const result = await this.repository.create(record);
+    const note = settleClientRequest(
+      result,
+      record.clientRequest,
+      bibleVerseNoteSubmissionConflict
+    );
+    return result.status === "created"
+      ? note
+      : bibleVerseNoteAsSubmitted(note, record);
   }
 
   async update(

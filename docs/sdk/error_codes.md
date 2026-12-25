@@ -85,17 +85,20 @@ the guest response, and a write without a token still runs as a guest. See
   (`core/api/submission_id.dart`, a UUID v4) for as long as it is open: its
   action sends `submission.value`, sends the same value when the member
   retries after a failure or no answer, and calls `submission.next()` after
-  a success. A form opened again makes a new one. Prayer, care, newcomer
-  and serving availability submissions work this way; admin Web does the same
-  for its keyed creates.
+  a success. A form opened again makes a new one. Prayer, care, newcomer,
+  serving availability, verse note and discussion response submissions work
+  this way; admin Web does the same for its keyed creates.
 - `idempotency_conflict`: the id was already sent with other details (`409`,
   `state_conflict`, `nextAction: refresh`, no evidence naming the earlier
   record). `ApiError.isSubmissionConflict` names it. The action reads again
   what `nextAction` asks (`asksToRefresh`: the prayer action the public and
-  member prayer feeds, the care action the member's care requests; newcomer
-  has no list in the App) and rethrows; the form shows
+  member prayer feeds, the care action the member's care requests; the
+  verse note action the verse's notes; newcomer forms and discussion responses
+  have no list in the App) and rethrows; the form shows
   `submissionAlreadySentError`, passed as `submissionConflict` to
-  `actionErrorMessage`, and does not report it.
+  `actionErrorMessage`, and does not report it. The verse note editor instead
+  says the note was already published (`verseNotesAlreadyPublishedError`): its
+  next send updates that note.
 
 Clients should use `category` and `nextAction` for generic recovery behavior,
 and use these stable codes only when a feature needs more specific copy or

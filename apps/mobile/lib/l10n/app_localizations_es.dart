@@ -880,6 +880,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar tu reflexión. Inténtalo de nuevo.';
 
   @override
+  String get verseNotesAlreadyPublishedError =>
+      'Tu reflexión ya se publicó con un texto anterior. Envíala otra vez para sustituirlo por este.';
+
+  @override
   String get studyChapterLabel => 'Romanos 8';
 
   @override

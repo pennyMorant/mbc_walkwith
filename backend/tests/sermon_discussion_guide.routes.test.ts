@@ -124,6 +124,7 @@ describe("sermon discussion guide routes", () => {
         "x-external-user-id": externalId
       },
       payload: {
+        clientRequestId: randomUUID(),
         questionId: "missing-question",
         content: "This should not attach to the guide.",
         status: "private"
@@ -145,6 +146,7 @@ describe("sermon discussion guide routes", () => {
         "x-external-user-id": externalId
       },
       payload: {
+        clientRequestId: randomUUID(),
         questionId: "q2",
         content: "I want to share this with a group.",
         status: "shared_with_group"
@@ -166,6 +168,7 @@ describe("sermon discussion guide routes", () => {
         "x-external-user-id": externalId
       },
       payload: {
+        clientRequestId: randomUUID(),
         questionId: "q2",
         content: "I will ask my small group to pray with me.",
         status: "private"
@@ -375,6 +378,7 @@ describe("sermon discussion guide routes", () => {
         "x-external-user-id": externalId
       },
       payload: {
+        clientRequestId: randomUUID(),
         content: "A private group response must not be accepted by UUID.",
         status: "private"
       }

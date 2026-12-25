@@ -31,6 +31,7 @@ void main() {
     );
 
     final response = await repository.createResponse(
+      clientRequestId: 'submission-1',
       guideId: 'guide/1',
       identity: _identity,
       content: 'I will pray with my group this week.',
@@ -45,6 +46,10 @@ void main() {
     expect(dio.requests.single.authorization, 'Bearer member-token');
     expect(dio.requests.single.externalUserId, 'ext_test_user');
     expect(dio.requests.single.data, containsPair('status', 'private'));
+    expect(
+      dio.requests.single.data,
+      containsPair('clientRequestId', 'submission-1'),
+    );
   });
 
   test('rejects a missing discussion guide data envelope', () async {
@@ -157,6 +162,7 @@ void main() {
 
     await expectLater(
       repository.createResponse(
+        clientRequestId: 'submission-1',
         guideId: 'guide-1',
         identity: _identity,
         content: 'A private response.',

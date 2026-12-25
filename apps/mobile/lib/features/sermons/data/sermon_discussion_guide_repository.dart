@@ -23,7 +23,11 @@ final sermonDiscussionGuideRepositoryProvider =
 abstract class SermonDiscussionGuideRepository {
   Future<SermonDiscussionGuide?> getGuideForSermon(String sermonId);
 
+  /// Saves a private response. [clientRequestId] names the submission
+  /// (`SubmissionId`): sent again, the backend answers with the response it
+  /// already saved.
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,
@@ -67,6 +71,7 @@ class ApiSermonDiscussionGuideRepository
 
   @override
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,
@@ -76,6 +81,7 @@ class ApiSermonDiscussionGuideRepository
     final response = await apiClient.postJsonMapWithIdentity(
       '/sermon-discussion-guides/$encodedGuideId/responses',
       {
+        'clientRequestId': clientRequestId,
         'content': content.trim(),
         'status': sermonDiscussionResponseStatusWire.wireName(
           SermonDiscussionResponseStatus.private,
@@ -99,6 +105,7 @@ class MockSermonDiscussionGuideRepository
 
   @override
   Future<SermonDiscussionResponse> createResponse({
+    required String clientRequestId,
     required String guideId,
     required SermonDiscussionIdentity identity,
     required String content,

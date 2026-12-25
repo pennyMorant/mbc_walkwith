@@ -3,7 +3,6 @@ import type {
   SermonDiscussionGuideListQuery,
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
-  SermonDiscussionResponseCreateRequest,
   SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
@@ -28,9 +27,9 @@ import {
 import {
   SermonDiscussionPublicGuideConflictError,
   type SermonDiscussionGuideDraft,
-  type SermonDiscussionGuideRepository,
-  type SermonDiscussionViewer
+  type SermonDiscussionGuideRepository
 } from "./sermon-discussion-guide.repository.js";
+import type { SermonDiscussionResponseCreateRecord } from "./sermon_discussion_response_client_request.js";
 
 export class InMemorySermonDiscussionGuideRepository
   implements SermonDiscussionGuideRepository
@@ -39,6 +38,8 @@ export class InMemorySermonDiscussionGuideRepository
   // The unique index on sermon_discussion_guides.client_request_id.
   private guideRequests = new InMemoryClientRequests();
   private responses = new Map<string, SermonDiscussionResponse>();
+  // Each response's submission, by who sent it.
+  private responseRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -190,12 +191,20 @@ export class InMemorySermonDiscussionGuideRepository
   }
 
   async createResponse(
-    guideId: string,
-    viewer: SermonDiscussionViewer,
-    input: SermonDiscussionResponseCreateRequest,
+    record: SermonDiscussionResponseCreateRecord,
     validate: (guide: SermonDiscussionGuide) => void
-  ): Promise<SermonDiscussionResponse | null> {
-    const guide = this.guides.get(guideId);
+  ): Promise<ClientRequestResult<SermonDiscussionResponse> | null> {
+    const { clientRequest, viewer, ...details } = record;
+    const scope = JSON.stringify([viewer.userType, viewer.userId]);
+    const earlier = this.responseRequests.earlier(
+      scope,
+      clientRequest.id,
+      this.responses
+    );
+    if (earlier) {
+      return earlier;
+    }
+    const guide = this.guides.get(details.guideId);
     if (!guide) {
       return null;
     }
@@ -203,17 +212,15 @@ export class InMemorySermonDiscussionGuideRepository
     const now = new Date().toISOString();
     const response: SermonDiscussionResponse = {
       id: randomUUID(),
-      guideId,
-      questionId: input.questionId ?? null,
+      ...details,
       userType: viewer.userType,
       userId: viewer.userId,
-      status: input.status,
-      content: input.content.trim(),
       createdAt: now,
       updatedAt: now
     };
     this.responses.set(response.id, response);
-    return response;
+    this.responseRequests.remember(scope, clientRequest, response.id);
+    return { status: "created", value: response };
   }
 
   async hideResponse(

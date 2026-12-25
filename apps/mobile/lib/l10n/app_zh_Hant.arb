@@ -400,6 +400,7 @@
   "verseNotesEmptyError": "請先寫下心得。",
   "verseNotesGenericError": "經文心得載入失敗。",
   "verseNotesActionError": "心得儲存失敗，請重試。",
+  "verseNotesAlreadyPublishedError": "你的心得已用先前的內容發布。再次提交，即可用現在的內容替換。",
   "studyChapterLabel": "羅馬書 8",
   "translationLabel": "和合本",
   "relatedSermonsLabel": "{count} 篇相關講道",

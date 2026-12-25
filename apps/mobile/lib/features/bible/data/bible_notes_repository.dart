@@ -24,7 +24,11 @@ abstract class BibleNotesRepository {
     required BibleNotesIdentity identity,
   });
 
+  /// Publishes a note. [clientRequestId] names the submission
+  /// (`SubmissionId`): sent again, the backend answers with the note it
+  /// already made.
   Future<BibleVerseNote> create({
+    required String clientRequestId,
     required String verseId,
     required String bookId,
     required int chapter,
@@ -75,6 +79,7 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
 
   @override
   Future<BibleVerseNote> create({
+    required String clientRequestId,
     required String verseId,
     required String bookId,
     required int chapter,
@@ -86,6 +91,7 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
     final response = await apiClient.postJsonMapWithIdentity(
       '/bible/verse-notes',
       {
+        'clientRequestId': clientRequestId,
         'verseId': verseId,
         'bookId': bookId,
         'chapter': chapter,

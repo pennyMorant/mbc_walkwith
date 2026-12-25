@@ -26,6 +26,18 @@ export function sermonDiscussionGuideCreateRequestConflict(guideId: string) {
   );
 }
 
+/**
+ * A response sent with the clientRequestId of the same person's earlier
+ * submission of another response. That one was saved, and this one does not
+ * change it. Nothing names it: a guest's sender may not be who made it.
+ */
+export function sermonDiscussionResponseSubmissionConflict() {
+  return clientRequestConflict(
+    "This response was already sent with other details, and that response was saved. Open the form again to send another.",
+    {}
+  );
+}
+
 export function sermonDiscussionGuideStateChanged(guideId: string) {
   return appError({
     code: "sermon_discussion_guide_state_changed",

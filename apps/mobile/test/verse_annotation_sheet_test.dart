@@ -379,6 +379,7 @@ class _StaleDeleteBibleNotesRepository implements BibleNotesRepository {
 
   @override
   Future<BibleVerseNote> create({
+    required String clientRequestId,
     required String verseId,
     required String bookId,
     required int chapter,

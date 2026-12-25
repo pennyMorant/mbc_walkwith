@@ -2,6 +2,7 @@ import { auditLogListResponseSchema } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { sermonDiscussionResponseCreateRecord } from "../src/modules/sermon-discussion-guides/sermon_discussion_response_client_request.js";
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemorySermonDiscussionGuideRepository } from "../src/modules/sermon-discussion-guides/in-memory-sermon-discussion-guide.repository.js";
 import {
@@ -100,6 +101,7 @@ const verseNote = (send: Send) =>
     method: "POST",
     url: "/v1/bible/verse-notes",
     payload: {
+      clientRequestId: randomUUID(),
       verseId: "rom.8.28",
       bookId: "rom",
       chapter: 8,
@@ -508,13 +510,19 @@ describe("content audit atomicity", () => {
       (saved) => sermonDiscussionGuideCreateAudit(null, saved)
     );
     const response = await guides.createResponse(
-      created.id,
-      { userType: "external", userId: "ext_synthetic" },
-      { status: "shared_with_group", content: secret },
+      sermonDiscussionResponseCreateRecord(
+        created.id,
+        { userType: "external", userId: "ext_synthetic" },
+        {
+          clientRequestId: randomUUID(),
+          status: "shared_with_group",
+          content: secret
+        }
+      ),
       () => undefined
     );
     const hide = () =>
-      guides.hideResponse(response!.id, (hidden) =>
+      guides.hideResponse(response!.value.id, (hidden) =>
         sermonDiscussionResponseHideAudit(null, hidden)
       );
     const statuses = async () =>

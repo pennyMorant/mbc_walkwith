@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/features/bible/application/bible_note_actions.dart';
 import 'package:mbc_walkwith/features/bible/application/bible_note_providers.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_notes_repository.dart';
@@ -30,6 +31,7 @@ void main() {
       String? name,
     }) {
       return actions.save(
+        submission: SubmissionId(),
         verseId: _verse.id,
         bookId: 'rom',
         chapter: 8,
@@ -119,6 +121,7 @@ class _RecordingBibleNotesRepository implements BibleNotesRepository {
 
   @override
   Future<BibleVerseNote> create({
+    required String clientRequestId,
     required String verseId,
     required String bookId,
     required int chapter,

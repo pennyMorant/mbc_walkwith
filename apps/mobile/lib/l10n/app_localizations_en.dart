@@ -874,6 +874,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save your reflection. Please try again.';
 
   @override
+  String get verseNotesAlreadyPublishedError =>
+      'Your reflection was already published with an earlier text. Send it again to replace that text with this one.';
+
+  @override
   String get studyChapterLabel => 'Romans 8';
 
   @override

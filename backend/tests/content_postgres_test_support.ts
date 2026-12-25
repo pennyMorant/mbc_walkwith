@@ -187,6 +187,7 @@ export async function contentFixture() {
       (
         await notes.create(
           {
+            clientRequestId: randomUUID(),
             verseId: "rom.8.28",
             bookId: "rom",
             chapter: 8,

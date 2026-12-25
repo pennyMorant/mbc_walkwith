@@ -400,6 +400,7 @@
   "verseNotesEmptyError": "Write a reflection before sharing.",
   "verseNotesGenericError": "Could not load verse notes.",
   "verseNotesActionError": "Could not save your reflection. Please try again.",
+  "verseNotesAlreadyPublishedError": "Your reflection was already published with an earlier text. Send it again to replace that text with this one.",
   "studyChapterLabel": "Romans 8",
   "translationLabel": "CUV",
   "relatedSermonsLabel": "{count, plural, =1{1 related sermon} other{{count} related sermons}}",

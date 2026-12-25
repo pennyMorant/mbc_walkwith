@@ -7,6 +7,8 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   pageAfterListCursor,
   type ListPage
@@ -29,6 +31,8 @@ export class InMemoryBibleVerseNoteRepository
   implements BibleVerseNoteRepository
 {
   private notes = new Map<string, AdminBibleVerseNote>();
+  // Each note's submission, by its author.
+  private clientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -79,7 +83,26 @@ export class InMemoryBibleVerseNoteRepository
     return this.notes.get(id) ?? null;
   }
 
-  async create(input: BibleVerseNoteCreateRecord): Promise<BibleVerseNote> {
+  async create(
+    input: BibleVerseNoteCreateRecord
+  ): Promise<ClientRequestResult<BibleVerseNote>> {
+    const scope = JSON.stringify([
+      input.author.type,
+      input.author.type === "member"
+        ? input.author.memberUserId
+        : input.author.externalUserId
+    ]);
+    const earlier = this.clientRequests.earlier(
+      scope,
+      input.clientRequest.id,
+      this.notes
+    );
+    if (earlier) {
+      return {
+        ...earlier,
+        value: publicNoteFromAdmin(earlier.value, input.author)
+      };
+    }
     const now = new Date().toISOString();
     const note: AdminBibleVerseNote = {
       id: randomUUID(),
@@ -87,7 +110,7 @@ export class InMemoryBibleVerseNoteRepository
       bookId: input.bookId,
       chapter: input.chapter,
       verse: input.verse,
-      content: input.content.trim(),
+      content: input.content,
       authorType: input.author.type,
       authorDisplayName: displayNameForAuthor(input.author),
       isMine: true,
@@ -95,8 +118,7 @@ export class InMemoryBibleVerseNoteRepository
         input.author.type === "member" ? input.author.memberUserId : null,
       externalUserId:
         input.author.type === "external" ? input.author.externalUserId : null,
-      externalDisplayName:
-        input.author.type === "external" ? input.author.displayName : null,
+      externalDisplayName: input.externalDisplayName,
       status: "published",
       hiddenAt: null,
       hiddenByAdminUserId: null,
@@ -105,7 +127,11 @@ export class InMemoryBibleVerseNoteRepository
       updatedAt: now
     };
     this.notes.set(note.id, note);
-    return publicNoteFromAdmin(note, input.author);
+    this.clientRequests.remember(scope, input.clientRequest, note.id);
+    return {
+      status: "created",
+      value: publicNoteFromAdmin(note, input.author)
+    };
   }
 
   async updateOwned(

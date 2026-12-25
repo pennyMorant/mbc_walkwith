@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { sermonDiscussionResponseCreateRecord } from "../src/modules/sermon-discussion-guides/sermon_discussion_response_client_request.js";
 import {
   readingPlanAssignments,
   readingPlans
@@ -234,6 +235,7 @@ describeIfDatabase("overlapping content changes in Postgres", () => {
           ),
         () =>
           guides.createResponse(id, viewer, {
+            clientRequestId: randomUUID(),
             status: "private",
             content: "Synthetic answer."
           })
@@ -249,12 +251,14 @@ describeIfDatabase("overlapping content changes in Postgres", () => {
     withFixture(async (fixture) => {
       const { guides, guideRepository, adminId } = fixture;
       const response = await guideRepository.createResponse(
-        await fixture.guide(),
-        viewer,
-        { status: "shared_with_group", content: "Synthetic answer." },
+        sermonDiscussionResponseCreateRecord(await fixture.guide(), viewer, {
+          clientRequestId: randomUUID(),
+          status: "shared_with_group",
+          content: "Synthetic answer."
+        }),
         () => undefined
       );
-      const hide = () => guides.hideResponse(response!.id, adminId);
+      const hide = () => guides.hideResponse(response!.value.id, adminId);
       const [first, second] = await whileFirstIsOpen(fixture, hide, hide);
       expect(first.status).toBe("fulfilled");
       expect(second).toMatchObject({

@@ -90,6 +90,7 @@ describe.each(modes)("content searches $mode", ({ knowledge, notes }) => {
     try {
       const note = await new BibleVerseNoteService(notes).create(
         {
+          clientRequestId: randomUUID(),
           verseId: "rom.8.28",
           bookId: "rom",
           chapter: 8,

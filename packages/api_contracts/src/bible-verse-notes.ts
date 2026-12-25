@@ -48,7 +48,15 @@ export const adminBibleVerseNoteListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).default(100)
 });
 
+/**
+ * A new note from a member or a guest. `clientRequestId` names this
+ * submission: the client keeps it while retrying the submission and makes a
+ * new one for the next. The same id again from the same author returns the
+ * note it created; the same id with another note is refused
+ * (`idempotency_conflict`).
+ */
 export const bibleVerseNoteCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   verseId: z.string().trim().min(3).max(40),
   bookId: z.string().trim().min(2).max(20),
   chapter: z.number().int().positive().max(200),

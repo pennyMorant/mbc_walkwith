@@ -134,7 +134,15 @@ export const sermonDiscussionGuideUpdateRequestSchema =
       expectedRevision: z.number().int().nonnegative()
     });
 
+/**
+ * A member's or guest's response to a guide. `clientRequestId` names this
+ * submission: the client keeps it while retrying the submission and makes a
+ * new one for the next. The same id again from the same person returns the
+ * response it created; the same id with another response is refused
+ * (`idempotency_conflict`).
+ */
 export const sermonDiscussionResponseCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   questionId: z.string().trim().min(1).max(80).nullable().optional(),
   content: z.string().trim().min(1).max(5000),
   status: z

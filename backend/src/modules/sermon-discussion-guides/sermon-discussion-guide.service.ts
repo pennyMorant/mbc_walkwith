@@ -26,6 +26,7 @@ import {
   sermonDiscussionPublicGuideConflict,
   sermonDiscussionResponseInvalid,
   sermonDiscussionResponseNotFound,
+  sermonDiscussionResponseSubmissionConflict,
   sermonDiscussionReviewRequired,
   sermonDiscussionSermonNotPublished,
   sermonDiscussionSermonNotFound,
@@ -43,6 +44,10 @@ import {
   sermonDiscussionGuideUpdateAudit,
   sermonDiscussionResponseHideAudit
 } from "./sermon_discussion_guide_audit.js";
+import {
+  sermonDiscussionResponseAsSubmitted,
+  sermonDiscussionResponseCreateRecord
+} from "./sermon_discussion_response_client_request.js";
 import type { SermonDiscussionAudienceDirectory } from "./sermon_discussion_audience_directory.js";
 
 export class SermonDiscussionGuideService {
@@ -189,34 +194,50 @@ export class SermonDiscussionGuideService {
     return this.repository.listResponses(query);
   }
 
+  /**
+   * A new response. Its clientRequestId makes it idempotent for whoever
+   * sends it: the same submission again (a retry after a lost answer) writes
+   * nothing and gets the answer the first one got, even when the guide was
+   * withdrawn since; the same id with another response is refused with
+   * idempotency_conflict.
+   */
   async createResponse(
     guideId: string,
     viewer: SermonDiscussionViewer | null,
     input: SermonDiscussionResponseCreateRequest
   ) {
     const cleanViewer = requireViewer(viewer);
-    const guide = await this.repository.getGuideById(guideId);
-    if (!guide) {
-      throw sermonDiscussionGuideNotFound(guideId);
-    }
-    assertGuideOpenForResponses(guide);
-    await this.requirePublicSermon(guide.sermonId);
-    assertQuestionBelongsToGuide(guide, input);
     assertResponseVisibilityAllowed(guideId, input);
-    const response = await this.repository.createResponse(
+    const record = sermonDiscussionResponseCreateRecord(
       guideId,
       cleanViewer,
-      input,
-      // The guide may have been withdrawn or edited since it was read.
-      (current) => {
-        assertGuideOpenForResponses(current);
-        assertQuestionBelongsToGuide(current, input);
-      }
+      input
     );
-    if (!response) {
+    const assertAllowed = await heldRefusal(async () => {
+      const guide = await this.repository.getGuideById(guideId);
+      if (!guide) {
+        throw sermonDiscussionGuideNotFound(guideId);
+      }
+      assertGuideOpenForResponses(guide);
+      await this.requirePublicSermon(guide.sermonId);
+    });
+    const result = await this.repository.createResponse(record, (current) => {
+      assertAllowed();
+      // The guide may have been withdrawn or edited since it was read.
+      assertGuideOpenForResponses(current);
+      assertQuestionBelongsToGuide(current, input);
+    });
+    if (!result) {
       throw sermonDiscussionGuideNotFound(guideId);
     }
-    return response;
+    const response = settleClientRequest(
+      result,
+      record.clientRequest,
+      sermonDiscussionResponseSubmissionConflict
+    );
+    return result.status === "created"
+      ? response
+      : sermonDiscussionResponseAsSubmitted(response, record);
   }
 
   async hideResponse(responseId: string, actorAdminUserId: string | null) {

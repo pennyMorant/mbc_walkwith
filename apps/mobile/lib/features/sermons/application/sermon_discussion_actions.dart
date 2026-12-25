@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/submission_id.dart';
 import '../../../core/identity/current_identity.dart';
 import '../data/sermon_discussion_guide_repository.dart';
 import '../domain/sermon_discussion_response_limit.dart';
@@ -16,7 +17,12 @@ class SermonDiscussionActions {
 
   /// Sends [content] as a private response. Throws [RequestTextTooLong]
   /// for a response longer than the backend accepts, sending nothing.
+  ///
+  /// [submission] is the form's: a retry of a failed or unanswered send
+  /// sends its id again, so the backend saves the response once, and a sent
+  /// response moves it to the form's next submission.
   Future<void> submitResponse({
+    required SubmissionId submission,
     required String guideId,
     required String content,
   }) async {
@@ -25,6 +31,7 @@ class SermonDiscussionActions {
     await _ref
         .read(sermonDiscussionGuideRepositoryProvider)
         .createResponse(
+          clientRequestId: submission.value,
           guideId: guideId,
           identity: SermonDiscussionIdentity(
             session: identity.session,
@@ -32,5 +39,6 @@ class SermonDiscussionActions {
           ),
           content: content,
         );
+    submission.next();
   }
 }

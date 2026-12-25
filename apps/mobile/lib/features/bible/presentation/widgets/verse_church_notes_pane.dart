@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_error.dart';
+import '../../../../core/api/submission_id.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -31,8 +33,12 @@ class VerseChurchNotesPane extends ConsumerStatefulWidget {
 class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
   final _noteController = TextEditingController();
   final _externalNameController = TextEditingController();
+  // The new note's submission: kept while it is retried.
+  final _submission = SubmissionId();
   String? _editingNoteId;
   bool _noteSeeded = false;
+  // After a conflict the note found keeps the text the reader wants to send.
+  bool _keepTypedText = false;
   VerseChurchNotePendingAction? _pendingAction;
   String? _errorMessage;
 
@@ -63,6 +69,10 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
     }
     _noteSeeded = true;
     _editingNoteId = note.id;
+    if (_keepTypedText) {
+      _keepTypedText = false;
+      return;
+    }
     _noteController.text = note.content;
   }
 
@@ -86,6 +96,7 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
       final saved = await ref
           .read(bibleNoteActionsProvider)
           .save(
+            submission: _submission,
             verseId: widget.verse.id,
             bookId: widget.bookId,
             chapter: widget.chapter,
@@ -108,7 +119,15 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
         stack,
         context: 'saving a church verse note',
       );
-      _showActionError();
+      if (error is ApiError && error.isSubmissionConflict) {
+        // The first send did publish a note: the refreshed list gives it to
+        // the editor, and the next send updates it.
+        _noteSeeded = false;
+        _keepTypedText = true;
+        _showActionError((l10n) => l10n.verseNotesAlreadyPublishedError);
+      } else {
+        _showActionError((l10n) => l10n.verseNotesActionError);
+      }
     } finally {
       if (mounted) {
         setState(() => _pendingAction = null);
@@ -138,7 +157,7 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
         stack,
         context: 'deleting a church verse note',
       );
-      _showActionError();
+      _showActionError((l10n) => l10n.verseNotesActionError);
     } finally {
       if (mounted) {
         setState(() => _pendingAction = null);
@@ -146,10 +165,10 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
     }
   }
 
-  void _showActionError() {
+  void _showActionError(String Function(AppLocalizations l10n) message) {
     if (!mounted) return;
     setState(() {
-      _errorMessage = AppLocalizations.of(context)!.verseNotesActionError;
+      _errorMessage = message(AppLocalizations.of(context)!);
     });
   }
 }

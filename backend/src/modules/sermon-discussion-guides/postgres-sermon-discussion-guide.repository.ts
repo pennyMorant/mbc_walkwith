@@ -4,7 +4,6 @@ import type {
   SermonDiscussionGuideListQuery,
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
-  SermonDiscussionResponseCreateRequest,
   SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
 import { and, desc, eq, or } from "drizzle-orm";
@@ -31,9 +30,9 @@ import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   SermonDiscussionPublicGuideConflictError,
   type SermonDiscussionGuideDraft,
-  type SermonDiscussionGuideRepository,
-  type SermonDiscussionViewer
+  type SermonDiscussionGuideRepository
 } from "./sermon-discussion-guide.repository.js";
+import type { SermonDiscussionResponseCreateRecord } from "./sermon_discussion_response_client_request.js";
 
 const publicPublishedConstraint =
   "uq_sermon_discussion_guides_public_published";
@@ -232,39 +231,64 @@ export class PostgresSermonDiscussionGuideRepository
   }
 
   async createResponse(
-    guideId: string,
-    viewer: SermonDiscussionViewer,
-    input: SermonDiscussionResponseCreateRequest,
+    record: SermonDiscussionResponseCreateRecord,
     validate: (guide: SermonDiscussionGuide) => void
-  ): Promise<SermonDiscussionResponse | null> {
+  ): Promise<ClientRequestResult<SermonDiscussionResponse> | null> {
+    const { clientRequest, viewer, ...details } = record;
     return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's response once it commits.
+      await lockClientRequest(
+        transaction,
+        "sermon_discussion_response",
+        clientRequest.id
+      );
+      const [earlier] = await transaction
+        .select()
+        .from(sermonDiscussionResponses)
+        .where(
+          and(
+            eq(sermonDiscussionResponses.userType, viewer.userType),
+            eq(sermonDiscussionResponses.userId, viewer.userId),
+            eq(sermonDiscussionResponses.clientRequestId, clientRequest.id)
+          )
+        )
+        .limit(1);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: responseFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
       // Shared: responses do not wait for each other, only for a change to
       // the guide, which in turn waits for them.
       const [guideRow] = await transaction
         .select()
         .from(sermonDiscussionGuides)
-        .where(eq(sermonDiscussionGuides.id, guideId))
+        .where(eq(sermonDiscussionGuides.id, details.guideId))
         .for("share");
       if (!guideRow) {
         return null;
       }
       validate(guideFromRow(guideRow));
+      const now = new Date();
       const [row] = await transaction
         .insert(sermonDiscussionResponses)
         .values({
-          guideId,
-          questionId: input.questionId ?? null,
+          ...details,
           userType: viewer.userType,
           userId: viewer.userId,
-          status: input.status,
-          content: input.content.trim(),
-          updatedAt: new Date()
+          clientRequestId: clientRequest.id,
+          clientRequestHash: clientRequest.requestHash,
+          createdAt: now,
+          updatedAt: now
         })
         .returning();
       if (!row) {
         throw new Error("Failed to create sermon discussion response.");
       }
-      return responseFromRow(row);
+      return { status: "created" as const, value: responseFromRow(row) };
     });
   }
 

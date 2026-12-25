@@ -110,6 +110,9 @@ Audio playback, playback progress and offline audio are in
   before sending (`sermonDiscussionResponseLimit`,
   [Errors](errors.md#app-form-text-limits)); the response sheet shows that
   and any failure inside itself, not in a SnackBar behind it.
+- `SermonDiscussionActions.submitResponse` sends the sheet's `SubmissionId` as
+  `clientRequestId`: a retry keeps it and gets the first answer back
+  ([Errors](error_codes.md#form-submission-ids)).
 - The current App response route accepts only a published public guide and a
   private response. Admin response listing is server-forced to
   `shared_with_group`; clients cannot request private response content, and the

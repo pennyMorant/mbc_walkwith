@@ -326,6 +326,7 @@ describe("optional member routes with a rejected member token", () => {
         displayName: "Optional Auth Discussion"
       });
       const answer = (content: string) => ({
+        clientRequestId: randomUUID(),
         questionId: "q1",
         content,
         status: "private"
@@ -497,6 +498,7 @@ async function signIn(app: TestApp, email: string) {
 
 function notePayload(content: string) {
   return {
+    clientRequestId: randomUUID(),
     verseId: "rom.8.28",
     bookId: "rom",
     chapter: 8,

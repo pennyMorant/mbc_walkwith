@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { sermonDiscussionResponseCreateRecord } from "../src/modules/sermon-discussion-guides/sermon_discussion_response_client_request.js";
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
 import {
   contentFixture,
@@ -101,12 +102,18 @@ const auditedChanges: AuditedChange[] = [
     // The API saves private responses only, so the shared one is made here.
     prepare: async ({ guide, guideRepository }) => {
       const response = await guideRepository.createResponse(
-        await guide(),
-        { userType: "external", userId: "ext_synthetic" },
-        { status: "shared_with_group", content: privateText },
+        sermonDiscussionResponseCreateRecord(
+          await guide(),
+          { userType: "external", userId: "ext_synthetic" },
+          {
+            clientRequestId: randomUUID(),
+            status: "shared_with_group",
+            content: privateText
+          }
+        ),
         () => undefined
       );
-      return response!.id;
+      return response!.value.id;
     },
     run: ({ guides, adminId }, id) => guides.hideResponse(id, adminId)
   },

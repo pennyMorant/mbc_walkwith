@@ -1,4 +1,17 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
+
+/**
+ * A note sent with the clientRequestId of the author's earlier submission
+ * of another note. That one made a note, which this one does not change.
+ * Nothing names it: a guest's sender may not be who made it.
+ */
+export function bibleVerseNoteSubmissionConflict() {
+  return clientRequestConflict(
+    "This note was already sent with other details, and that note was published. Refresh the notes before sending another.",
+    {}
+  );
+}
 
 export function bibleVerseNoteAuthorRequired() {
   return appError({

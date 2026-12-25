@@ -7,6 +7,8 @@ import type {
   BibleVerseNoteUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import type { KeyedCreate } from "../../shared/idempotency/keyed_create.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
@@ -22,9 +24,15 @@ export type BibleVerseNoteAuthor =
       displayName: string;
     };
 
-export type BibleVerseNoteCreateRecord = BibleVerseNoteCreateRequest & {
-  author: BibleVerseNoteAuthor;
-};
+/**
+ * A new note as it is stored: its text trimmed, the name a guest gave (null
+ * for a member), and the submission's id with its hash.
+ */
+export type BibleVerseNoteCreateRecord = KeyedCreate<
+  Omit<BibleVerseNoteCreateRequest, "clientRequestId" | "externalDisplayName"> & {
+    externalDisplayName: string | null;
+  }
+> & { author: BibleVerseNoteAuthor };
 
 /**
  * hide and restore record the row audit builds from the moderated note in
@@ -40,7 +48,11 @@ export interface BibleVerseNoteRepository {
     query: AdminBibleVerseNoteListQuery
   ): Promise<ListPage<AdminBibleVerseNote>>;
   getAdminById(id: string): Promise<AdminBibleVerseNote | null>;
-  create(input: BibleVerseNoteCreateRecord): Promise<BibleVerseNote>;
+  // Returns the note the author's earlier submission with the same id made,
+  // as it is now, with that submission's hash, and writes nothing.
+  create(
+    input: BibleVerseNoteCreateRecord
+  ): Promise<ClientRequestResult<BibleVerseNote>>;
   updateOwned(
     id: string,
     input: BibleVerseNoteUpdateRequest,
