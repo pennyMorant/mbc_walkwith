@@ -15,8 +15,6 @@ import {
   servingAvailabilityStatusSchema,
   servingCheckInStatusSchema,
   servingStatusSchema,
-  jobStatusSchema,
-  jobTypeSchema,
   notificationAudienceSchema,
   notificationDeliveryStatusSchema,
   careFollowUpStatusSchema,
@@ -49,7 +47,6 @@ import {
 } from "../src/core/i18n/code_labels";
 import { commonLabelMessages } from "../src/core/i18n/common_label_messages";
 import { groupMessages } from "../src/core/i18n/group_messages";
-import { jobMessages } from "../src/core/i18n/job_messages";
 import { ministryLabelMessages as ministry } from "../src/core/i18n/ministry_label_messages";
 import { notificationMessages } from "../src/core/i18n/notification_messages";
 import { resourceMessages } from "../src/core/i18n/resource_messages";
@@ -88,10 +85,6 @@ const namedCodes: Array<[string, Messages, string, readonly string[]]> = [
     "notificationLabel.preference",
     ["weeklyBulletin", "sermonPublished", "lifePostPublished", "prayerUpdates"]
   ],
-  ["job status", jobMessages, "jobLabel.status", jobStatusSchema.options],
-  ["job kind", jobMessages, "jobLabel.type", jobTypeSchema.options],
-  ["job failure", jobMessages, "jobLabel.lifecycle", ["failed_recoverable", "failed_terminal"]],
-  ["pipeline check", jobMessages, "jobLabel.check", ["ready", "warning", "blocked"]],
   ["audit action", auditMessages, "auditLabel.verb", auditVerbs],
   ["journey status", ministry, "discipleshipLabel.journeyStatus", discipleshipJourneyStatusSchema.options],
   ["journey assignment status", ministry, "discipleshipLabel.assignmentStatus", discipleshipAssignmentStatusSchema.options],

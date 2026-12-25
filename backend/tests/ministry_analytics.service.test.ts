@@ -24,20 +24,13 @@ describe("MinistryAnalyticsService", () => {
       event_registrants: 284,
       life_review_queue: 9,
       pending_prayers: 126,
-      failed_jobs: 8,
       giving_year_total: 987654,
       giving_transaction_count: 132
     });
-    expect(dashboard.jobs).toEqual({ queued: 11, running: 3, failed: 8 });
     expect(dashboard.actionItems.map((item) => item.id)).toEqual([
       "review_queue",
       "life_review_queue",
-      "pending_prayers",
-      "failed_jobs"
-    ]);
-    expect(dashboard.health).toEqual([
-      expect.objectContaining({ id: "active_jobs", status: "warning", value: 14 }),
-      expect.objectContaining({ id: "failed_jobs", status: "error", value: 8 })
+      "pending_prayers"
     ]);
     expect(dashboard.recentContent).toEqual([
       expect.objectContaining({
@@ -64,7 +57,6 @@ describe("MinistryAnalyticsService", () => {
       "giving_year_total",
       "giving_transaction_count"
     ]);
-    expect(dashboard.jobs).toBeNull();
     expect(dependencies.sermons.countByStatus).not.toHaveBeenCalled();
     expect(dependencies.lifePosts.countPosts).not.toHaveBeenCalled();
     expect(dependencies.lifePosts.countByStatus).not.toHaveBeenCalled();
@@ -73,7 +65,6 @@ describe("MinistryAnalyticsService", () => {
       dependencies.lifePosts.summarizeEventParticipation
     ).not.toHaveBeenCalled();
     expect(dependencies.prayers.countAdminByStatus).not.toHaveBeenCalled();
-    expect(dependencies.jobs.stats).not.toHaveBeenCalled();
     expect(dependencies.giving.summarizeTransactions).toHaveBeenCalledOnce();
     expect(dependencies.settings.getByKey).toHaveBeenCalledWith(
       "church.timezone"
@@ -240,27 +231,6 @@ function fakeDependencies(options: {
     },
     prayers: {
       countAdminByStatus: vi.fn(async () => 126)
-    },
-    jobs: {
-      stats: vi.fn(async () => ({
-        byStatus: {
-          queued: 11,
-          running: 3,
-          succeeded: 91,
-          failed: 8,
-          canceled: 2
-        },
-        byType: {
-          transcript_import: 0,
-          outline_generation: 0,
-          scripture_extraction: 0
-        },
-        retryableFailed: 5,
-        exhaustedFailed: 3,
-        recentFailures: [],
-        recentRunning: [],
-        recentSucceeded: []
-      }))
     },
     giving: {
       summarizeTransactions: vi.fn(async () => ({

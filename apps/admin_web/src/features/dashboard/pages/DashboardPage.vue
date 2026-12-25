@@ -17,7 +17,6 @@ import DashboardMetricGrid from "../components/DashboardMetricGrid.vue";
 import DashboardQuickActions, { type DashboardQuickAction } from "../components/DashboardQuickActions.vue";
 import DashboardRecentContent from "../components/DashboardRecentContent.vue";
 import DashboardSnapshotNotice from "../components/DashboardSnapshotNotice.vue";
-import DashboardSystemHealth from "../components/DashboardSystemHealth.vue";
 import {
   dashboardGreetingKey,
   dashboardTotals,
@@ -98,12 +97,19 @@ async function open(path: string) { await router.push(path); }
           <DashboardMetricGrid :metrics="totals" />
           <!-- Each column keeps its own height, so a short recent list does
                not stretch to the right column's. -->
-          <div class="dashboard-page__columns">
+          <div
+            :class="[
+              'dashboard-page__columns',
+              { 'dashboard-page__columns--single': quickActions.length === 0 }
+            ]"
+          >
             <DashboardRecentContent :items="dashboardQuery.data.value.recentContent" @open="open" />
-            <div class="dashboard-page__aside">
-              <DashboardSystemHealth :health="dashboardQuery.data.value.health" :snapshot="dashboardQuery.data.value.snapshot" @open="open" />
-              <DashboardQuickActions v-if="quickActions.length > 0" :actions="quickActions" @open="open" />
-            </div>
+            <DashboardQuickActions
+              v-if="quickActions.length > 0"
+              class="dashboard-page__aside"
+              :actions="quickActions"
+              @open="open"
+            />
           </div>
         </div>
       </AdminDataState>
@@ -117,7 +123,8 @@ async function open(path: string) { await router.push(path); }
 /* Today's work, the totals and the columns are kept apart by space. */
 .dashboard-page__sections { display: flex; flex-direction: column; gap: var(--mbc-space-2xl); }
 .dashboard-page__columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: var(--mbc-space-2xl); }
-/* Sections bring the space between them (AdminSection). */
+/* An admin without quick actions reads the recent list at full width. */
+.dashboard-page__columns--single { grid-template-columns: minmax(0, 1fr); }
 .dashboard-page__aside { min-width: 0; }
 @media (max-width: 1279px) {
   .dashboard-page__columns { grid-template-columns: minmax(0, 1fr); }

@@ -45,8 +45,6 @@ export const adminPermissions = [
   "ai:usage_export",
   "notifications:read",
   "notifications:manage",
-  "jobs:read",
-  "jobs:manage",
   "settings:read",
   "settings:update"
 ] as const satisfies readonly AdminPermission[];
@@ -96,8 +94,6 @@ export const permissionsByRole = {
     "ai:usage_export",
     "notifications:read",
     "notifications:manage",
-    "jobs:read",
-    "jobs:manage",
     "settings:read"
   ]),
   pastor: new Set<AdminPermission>([
@@ -159,8 +155,7 @@ export const permissionsByRole = {
     "groups:read",
     "courses:read",
     "serving:read",
-    "notifications:read",
-    "jobs:read"
+    "notifications:read"
   ]),
   finance: new Set<AdminPermission>([
     "dashboard:read",
@@ -181,8 +176,7 @@ export const permissionsByRole = {
     "groups:read",
     "courses:read",
     "serving:read",
-    "notifications:read",
-    "jobs:read"
+    "notifications:read"
   ])
 } satisfies Record<AdminRole, Set<AdminPermission>>;
 

@@ -25,8 +25,7 @@
 - 对象存储元数据和签名访问。
 - Stripe checkout、webhook、退款、费用、payout、争议和对账。
 - 讲道、生活内容、活动、代祷、奉献、年度证明。
-- 历史任务诊断和运维状态。
-- 推送通知、审计日志和运维诊断。
+- 推送通知和审计日志。
 
 后端不应该把核心规则放进 route handler、前端页面、SQL 片段或 provider callback 临时代码里。
 
@@ -35,7 +34,7 @@
 管理 Web 负责：
 
 - 登录和管理员会话展示。
-- 内容、讲道、活动、代祷、奉献、通知、任务和审计的操作界面。
+- 内容、讲道、活动、代祷、奉献、通知和审计的操作界面。
 - 表格、筛选、表单、dialog、上传进度、错误反馈。
 - 调用后端 admin API。
 
@@ -93,11 +92,10 @@ route/handler
 
 后端 source of truth：
 
-- Postgres：会员、内容、讲道、活动、报名、代祷、奉献、年度证明、审计、任务状态。
+- Postgres：会员、内容、讲道、活动、报名、代祷、奉献、年度证明、审计、通知投递和存储清理任务。
 - Object storage：音频、图片、PDF 等文件本体。
 - Postgres file metadata：文件归属、权限、状态、checksum、object key。
 - Stripe webhook processed state：奉献交易最终状态和 provider 事件。
-- Jobs table：历史任务诊断和旧记录查询。
 - Audit log：敏感后台动作记录。
 - Rate limit buckets：所有限流计数的唯一来源，存于 Postgres，跨进程、跨主机共享；只存 key 的哈希，不存邮箱、IP 或安装 ID。
 
@@ -131,7 +129,7 @@ Route 只转发 intent。Repository 只存取数据。Gateway 只接外部能力
 
 页面可以：
 
-- 展示列表、详情、统计、历史任务诊断和本地处理链路状态。
+- 展示列表、详情、统计、通知投递和存储清理任务的状态。
 - 提交表单和上传文件。
 - 发起发布、归档、取消、重试、生成证明、导出等 intent。
 - 展示后端返回的错误原因、证据和下一步。
@@ -168,7 +166,7 @@ admin creates sermon draft
 - 生成内容默认不发布。
 - 文件私有访问必须通过后端授权。
 - 发布、下架、删除、重新上传 package 要写审计。
-- 本地处理失败留在本地修复；后端只接收审核包和保留历史诊断。
+- 本地处理失败留在本地修复；后端只接收审核包。
 
 ## 9. Event Registration Chain
 

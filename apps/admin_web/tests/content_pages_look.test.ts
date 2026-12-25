@@ -18,7 +18,6 @@ describe("content pages look", () => {
       "sermons/components/SermonCreateDrawer.vue",
       "dashboard/components/DashboardMetricGrid.vue",
       "dashboard/components/DashboardRecentContent.vue",
-      "dashboard/components/DashboardSystemHealth.vue",
       "dashboard/components/DashboardQuickActions.vue",
       "sermon-discussion-guides/components/SermonDiscussionGuideEditor.vue",
       "life-posts/components/LifePostLibraryCard.vue",

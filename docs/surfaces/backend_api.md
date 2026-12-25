@@ -82,7 +82,6 @@ bun run check:contracts
 | Admin users | `/v1/admin/users/*` | `auth.ts` |
 | Audit logs | `/v1/admin/audit-logs` | `audit.ts` |
 | Dashboard | `/v1/admin/dashboard` | `dashboard.ts`；route 只绑定管理员角色，精确聚合、权限过滤和 stale snapshot 归 `MinistryAnalyticsService` |
-| Jobs | `/v1/admin/jobs/*` | `jobs.ts` |
 
 Webhook callbacks must use the same service layer as HTTP routes. Provider
 signature checks happen at the route/capability edge, but final business state

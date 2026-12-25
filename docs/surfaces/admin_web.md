@@ -4,7 +4,7 @@
 
 ## Purpose
 
-管理 Web 是教会同工和管理员的工作台，负责内容、活动、签到、小组、课程、服事排班、讲道、代祷、关怀、奉献、专项基金、年度证明、通知、任务、统计和审计的操作表达。三阶段已增加新人跟进、成长路径、读经计划和讲道讨论包的第一版管理入口，但页面仍只提交 intent，最终状态由后端 service 决定。
+管理 Web 是教会同工和管理员的工作台，负责内容、活动、签到、小组、课程、服事排班、讲道、代祷、关怀、奉献、专项基金、年度证明、通知、统计和审计的操作表达。三阶段已增加新人跟进、成长路径、读经计划和讲道讨论包的第一版管理入口，但页面仍只提交 intent，最终状态由后端 service 决定。
 
 ## Can Do
 
@@ -62,7 +62,6 @@ page/dialog/table
 | `/users` | `UsersPage` | `users:read` | `core/api/admin_users.ts` |
 | `/ai` | `AiManagementPage` | `ai:read` | `core/api/ai.ts` |
 | `/audit` | `AuditLogsPage` | `audit:read` | `core/api/audit_logs.ts` |
-| `/jobs` | `JobsPage` | `jobs:read` | `core/api/jobs.ts` |
 | `/media` | `MediaPage` | `media:read` | `core/api/media.ts` |
 | `/notifications` | `NotificationsPage` | `notifications:read` | `core/api/notifications.ts` |
 | `/settings` | `SettingsPage` | `settings:read` | `core/api/settings.ts` |
@@ -167,7 +166,7 @@ Surface rule:
   (`sermonLabel.*`, `lifeLabel.*`, `bibleKnowledgeLabel.*`, `bibleNoteLabel.*`,
   `mediaLabel.*`, `givingLabel.*`, `memberLabel.*`, `adminUserLabel.*`,
   `groupLabel.*`, `prayerLabel.*`, `careLabel.*`, `newcomerLabel.*`,
-  `notificationLabel.*`, `jobLabel.*`, `discipleshipLabel.*`,
+  `notificationLabel.*`, `discipleshipLabel.*`,
   `readingPlanLabel.*`, `servingLabel.*`, `courseLabel.*`, `visibilityLabel.*`,
   `resourceLabel.*`, `auditLabel.*`, `aiLabel.*`, `discussionGuideLabel.*`);
   they share the lookup in
@@ -228,9 +227,8 @@ Surface rule:
   its card is narrower, and the reference stays in the transaction drawer.
 - Dashboard leads with today's work (the backend's action items), then the
   totals: the backend's metrics without one today's work lists and without
-  zeros, hidden when none is left. System status keeps the job health, with
-  "As of {time}" under its heading. Recently updated and the right column
-  (system status, quick actions) keep their own heights. The header's New
+  zeros, hidden when none is left. Recently updated and the quick actions keep
+  their own heights; without quick actions the list takes the full width. The header's New
   life post is the page's one filled action; the quick actions (New sermon,
   Add member, by permission) share one quiet outlined style and
   do not repeat it. New life post and New sermon open their page's create
@@ -298,10 +296,6 @@ Surface rule:
   and detail drawer are presentation-only; background refresh failures
   preserve already loaded audit records and the page never reconstructs audit
   history.
-- Jobs name their kind, status, failure state and the record they work on
-  (`jobLabel.*`, `resourceLabel.*`); the record id stays in the job drawer.
-  The queue filters by status, kind and a sermon picked by title (every job
-  kind works on a sermon), shown with `sermons:read`.
 - System result projections use the shared Admin data-state presentation for
   loading, error, retry, and empty feedback. The shared component owns no query,
   permission, or transport state; each page connects retry to its own query.
@@ -484,13 +478,8 @@ Surface rule:
 - Member profile：会员资料、角色、状态、设备 token 和导出。
 - Pastoral care：Care 页面展示关怀队列，提交负责人、状态、隐私等级、下一步、内部备注和跟进记录 intent；最终权限、状态和审计以后端为准。
 - Notification delivery：通知任务、失败重试、取消和审计。
-- System diagnostics：任务管线、统计和任务队列使用独立可恢复查询状态；首次失败不显示
-  虚假的零统计或空队列，已有快照刷新失败时保留旧数据并显示错误。筛选草稿只有在管理员
-  明确应用后才成为查询条件；游标页面由 query cache 统一持有，查询函数不得累加本地页面
-  副作用。查询重试与后台任务命令是两个不同 intent；命令冻结发起时的 job id 和结果快照，
-  迟到响应不得覆盖管理员随后打开的另一条任务。
 - Ministry analytics：Dashboard 展示后端按角色过滤的今日待办、精确聚合指标、
-  最近更新内容、任务健康、fresh/stale 快照和 drill-down；Admin 只负责本地化和
+  最近更新内容、fresh/stale 快照和 drill-down；Admin 只负责本地化和
   格式化，不自行推算指标或跨 Feature 合并列表。最近更新在桌面使用表格，在窄屏
   使用同一数据源的紧凑信息行，二者必须打开同一条 Feature 深链。首次查询失败使用
   可重试状态；已有快照时刷新失败仍保留上次数据并显示告警，不能退化为空看板。

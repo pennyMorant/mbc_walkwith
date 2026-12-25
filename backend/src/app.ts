@@ -33,7 +33,6 @@ import { GivingService } from "./modules/giving/giving.service.js";
 import { createStripeGivingProvider } from "./modules/giving/stripe-giving.provider.js";
 import { GroupService } from "./modules/groups/group.service.js";
 import { RepositoryGroupMaterialDirectory } from "./modules/groups/group_material_directory.js";
-import { JobService } from "./modules/jobs/job.service.js";
 import { LifePostService } from "./modules/life/life-post.service.js";
 import { LifePostMediaUsageProvider } from "./modules/life/life_post_media_usage.provider.js";
 import { MemberService } from "./modules/members/member.service.js";
@@ -122,7 +121,6 @@ export async function buildApp(
     adminAuthRepository,
     bibleKnowledgeRepository,
     bibleVerseNoteRepository,
-    jobRepository,
     mediaCleanupRepository,
     mediaRepository,
     lifePostRepository,
@@ -188,7 +186,6 @@ export async function buildApp(
   const bibleVerseNoteService = new BibleVerseNoteService(
     bibleVerseNoteRepository
   );
-  const jobService = new JobService(jobRepository);
   const mediaStorageService = MediaStorageService.fromConfig(config);
   const mediaCleanupService = new MediaCleanupService(
     mediaCleanupRepository,
@@ -244,7 +241,6 @@ export async function buildApp(
     sermons: sermonService,
     lifePosts: lifePostService,
     prayers: prayerService,
-    jobs: jobService,
     giving: givingService,
     settings: settingsService,
     onBuildFailure: (error, context) => {
@@ -417,7 +413,6 @@ export async function buildApp(
         await db.execute(sql`select 1`);
       }
     },
-    jobService,
     lifePostService,
     mediaService,
     mediaCleanupService,

@@ -97,7 +97,7 @@ Feature release map 只定义业务闭环的边界和阶段，不替代 `docs/fe
 - [member_profile.md](../features/member_profile.md)：会员资料、身份、通知偏好和设备 token 闭环。
 - [pastoral_care.md](../features/pastoral_care.md)：关怀请求、负责人、跟进记录、隐私等级和审计闭环。
 - [notification_delivery.md](../features/notification_delivery.md)：通知偏好、发送任务、投递状态、失败重试和审计闭环。
-- [ministry_analytics.md](../features/ministry_analytics.md)：后台聚合指标、待处理事项、系统健康和数据看板闭环。
+- [ministry_analytics.md](../features/ministry_analytics.md)：后台聚合指标、待处理事项和数据看板闭环。
 
 第三阶段成长主线 feature：
 
@@ -129,7 +129,7 @@ Mine      member_profile, giving_flow, giving_funds, annual_statement,
 管理 Web 继续保持六个工作区：
 
 ```text
-Dashboard   ministry_analytics, jobs, audit alerts
+Dashboard   ministry_analytics
 Content     sermon_publishing, sermon_discovery, church_life_publishing, bible resources
 Ministry    event_registration, event_attendance, group_ministry,
             course_learning, serving_schedule, prayer_moderation,
@@ -137,7 +137,7 @@ Ministry    event_registration, event_attendance, group_ministry,
 Giving      giving_flow, giving_funds, annual_statement
 People      member_profile, pastoral_care, newcomer_followup,
             discipleship_journey, admin users
-System      notification_delivery, settings, jobs, audit
+System      notification_delivery, settings, audit
 ```
 
 新增 feature 不得因为入口多而新增随意的 App tab 或后台顶层菜单。入口归 surface，业务闭环归 feature。

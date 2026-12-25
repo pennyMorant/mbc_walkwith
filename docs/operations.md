@@ -175,7 +175,7 @@ Source deploy order:
 5. Run `bun run db:seed:bible-knowledge` to publish packaged reader-assist people and places into Postgres.
 6. Start API with `bun run start:api`.
 7. Serve `apps/admin_web/dist` and `apps/public_web/dist` behind HTTPS.
-8. Check `/v1/health` and the Admin Diagnostics readiness panel.
+8. Check `/v1/health`. The API does not start in production without Postgres and the R2/S3 settings.
 
 Small VPS prebuilt order:
 

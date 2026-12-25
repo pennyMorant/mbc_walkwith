@@ -138,12 +138,6 @@ export const router = createRouter({
       meta: adminPageMeta("audit:read")
     },
     {
-      path: "/jobs",
-      name: "jobs",
-      component: () => import("./features/jobs/pages/JobsPage.vue"),
-      meta: adminPageMeta("jobs:read")
-    },
-    {
       path: "/notifications",
       name: "notifications",
       component: () => import("./features/notifications/pages/NotificationsPage.vue"),

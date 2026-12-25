@@ -16,7 +16,7 @@ app.
 The final product has four connected surfaces:
 
 - Mobile app: the member-facing daily companion.
-- Backend API: the trusted source of content, permissions, diagnostics,
+- Backend API: the trusted source of content, permissions,
   media storage, local package import, notifications, and sensitive workflows.
 - Admin web: the staff and coworker console for content production, review,
   moderation, publishing, finance workflows, and audit review.
@@ -44,9 +44,9 @@ The core admin loop is:
 
 1. Import or create church content.
 2. Review metadata, privacy level, and theological or pastoral sensitivity.
-3. Review local sermon packages and system diagnostics when needed.
+3. Review local sermon packages when needed.
 4. Approve and publish content.
-5. Monitor jobs, notifications, audit logs, prayer moderation, and finance
+5. Monitor notifications, audit logs, prayer moderation, and finance
    records.
 
 ## Target Mobile Features
@@ -209,7 +209,7 @@ Admin web is the operational center for church coworkers and staff.
 
 Target areas:
 
-- Dashboard for content, jobs, prayer, giving, and system health.
+- Dashboard for content, prayer, and giving.
 - Sermon production pipeline.
 - Life post CMS.
 - Prayer moderation.
@@ -217,7 +217,6 @@ Target areas:
 - Member management.
 - Admin user and role management.
 - Bible knowledge management.
-- Historical job diagnostics and local package readiness monitoring.
 - Settings management.
 - Audit log review.
 
@@ -237,7 +236,6 @@ Core backend responsibilities:
 - Member authentication and member-only APIs.
 - Admin authentication, RBAC, and audit logging.
 - Postgres persistence with explicit migrations.
-- Historical job diagnostics and system health.
 - Sermon media storage and streaming.
 - Local transcription, outline, and Scripture reference package import.
 - Push notification registration and delivery.
@@ -310,7 +308,7 @@ The product reaches its intended first complete shape when:
   mobile.
 - Prayer requests support privacy, member identity, and admin moderation.
 - Giving history and annual statements are permissioned and audit-aware.
-- Admin users can manage content, jobs, members, settings, prayer, giving, and
+- Admin users can manage content, members, settings, prayer, giving, and
   audit logs.
 - Public content works with offline-aware mobile behavior.
 - Sensitive workflows remain backend-controlled.

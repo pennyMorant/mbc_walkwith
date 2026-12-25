@@ -1,6 +1,6 @@
 import type { ApiRouteContractEntry } from "./route-registry.js";
 
-/** Platform, accounts and operations routes: health, settings, the public site, media, admin and member sign-in, admin users, audit logs, dashboard, jobs, notifications, AI and content translation. */
+/** Platform, accounts and operations routes: health, settings, the public site, media, admin and member sign-in, admin users, audit logs, dashboard, notifications, AI and content translation. */
 export const platformRouteContracts = [
   {
     featureId: "health",
@@ -227,22 +227,5 @@ export const platformRouteContracts = [
       "apps/admin_web/src/core/api/admin_search.ts"
     ],
     routes: ["GET /v1/admin/dashboard", "GET /v1/admin/search"]
-  },
-  {
-    featureId: "jobs",
-    surface: "admin",
-    owner: "jobs",
-    contractFile: "packages/api_contracts/src/jobs.ts",
-    sdkDocs: ["docs/sdk/admin.md"],
-    backendRouteFiles: ["backend/src/modules/admin/jobs/admin-jobs.routes.ts"],
-    clientFiles: ["apps/admin_web/src/core/api/jobs.ts"],
-    routes: [
-      "GET /v1/admin/jobs",
-      "GET /v1/admin/jobs/stats",
-      "GET /v1/admin/jobs/sermon-pipeline-status",
-      "GET /v1/admin/jobs/:jobId",
-      "PATCH /v1/admin/jobs/:jobId/status",
-      "POST /v1/admin/jobs/:jobId/cancel"
-    ]
   }
 ] as const satisfies readonly ApiRouteContractEntry[];

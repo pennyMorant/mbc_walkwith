@@ -22,8 +22,6 @@ import { InMemoryGivingRepository } from "./modules/giving/in-memory-giving.repo
 import { PostgresGivingRepository } from "./modules/giving/postgres-giving.repository.js";
 import { InMemoryGroupRepository } from "./modules/groups/in-memory-group.repository.js";
 import { PostgresGroupRepository } from "./modules/groups/postgres-group.repository.js";
-import { InMemoryJobRepository } from "./modules/jobs/in-memory-job.repository.js";
-import { PostgresJobRepository } from "./modules/jobs/postgres-job.repository.js";
 import { InMemoryLifePostRepository } from "./modules/life/in-memory-life-post.repository.js";
 import { PostgresLifePostRepository } from "./modules/life/postgres-life-post.repository.js";
 import { InMemoryMemberRepository } from "./modules/members/in-memory-member.repository.js";
@@ -92,9 +90,6 @@ export function createAppRepositories(
   const bibleVerseNoteRepository = db
     ? new PostgresBibleVerseNoteRepository(db)
     : new InMemoryBibleVerseNoteRepository(auditRepository);
-  const jobRepository = db
-    ? new PostgresJobRepository(db)
-    : new InMemoryJobRepository();
   const { mediaRepository, mediaCleanupRepository } = db
     ? {
         mediaRepository: new PostgresMediaRepository(db),
@@ -168,7 +163,6 @@ export function createAppRepositories(
     adminAuthRepository,
     bibleKnowledgeRepository,
     bibleVerseNoteRepository,
-    jobRepository,
     mediaCleanupRepository,
     mediaRepository,
     lifePostRepository,

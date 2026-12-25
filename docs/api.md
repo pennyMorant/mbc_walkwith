@@ -182,7 +182,6 @@ mbc_walkwith/
         giving/
         groups/
         health/
-        jobs/
         life/
         media/
         members/
@@ -2074,7 +2073,7 @@ GET /v1/admin/dashboard
 
 Requires `dashboard:read`. The backend uses the authenticated admin role to decide which
 canonical feature services may be queried. A finance role receives giving metrics only;
-metrics, job health, and drill-down paths for unauthorized features are omitted.
+metrics and drill-down paths for unauthorized features are omitted.
 
 Response data is validated by `adminDashboardResponseSchema` and includes:
 
@@ -2082,13 +2081,10 @@ Response data is validated by `adminDashboardResponseSchema` and includes:
   optional structured error code.
 - `metrics`: exact repository count/summary values with a stable localization key,
   display format, tone, and permitted drill-down path.
-- `actionItems`: non-zero review or failure queues derived from canonical metrics, with
+- `actionItems`: non-zero review queues derived from canonical metrics, with
   role-filtered drill-down paths.
 - `recentContent`: the six most recently updated sermon or church-life records visible
   to the admin role. It contains operational metadata only, not private body content.
-- `health`: role-filtered operational health summaries with stable localization keys,
-  semantic status, count, and drill-down path.
-- `jobs`: queue health when the role has `jobs:read`, otherwise `null`.
 
 Counts must not be derived from paginated list lengths. If a live refresh fails, the
 backend returns the last successful in-process snapshot for that role as `stale`. If no
@@ -2601,16 +2597,6 @@ the previous page, naming its last record. Clients must not construct a cursor
 from a timestamp or infer that the first 50 records are the complete audit
 history. A malformed cursor, or one naming a time that does not exist, is
 `400 validation_failed`.
-
-### 11.9 Job Diagnostics
-
-```text
-GET /v1/admin/jobs?type=&status=&resourceType=&resourceId=&limit=50&cursor=
-```
-
-Read-only job history for `jobs:read`. Pages are ordered by `createdAt`, then
-id, both newest first; `nextCursor` names the page's last job and is passed
-back unchanged as `cursor`. A malformed cursor is `400 validation_failed`.
 
 Audit log should include:
 

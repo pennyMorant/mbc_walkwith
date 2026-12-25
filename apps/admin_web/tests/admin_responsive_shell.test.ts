@@ -70,6 +70,6 @@ describe("admin responsive shell", () => {
     expect(component).toContain('color="surface"');
     expect(component).toContain("overscroll-behavior: contain");
     expect(sources.some((source) => source.includes("<v-navigation-drawer"))).toBe(false);
-    expect(sources.filter((source) => source.includes("<AdminResponsiveDrawer"))).toHaveLength(20);
+    expect(sources.filter((source) => source.includes("<AdminResponsiveDrawer"))).toHaveLength(19);
   });
 });

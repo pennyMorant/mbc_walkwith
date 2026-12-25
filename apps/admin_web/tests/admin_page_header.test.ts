@@ -23,7 +23,6 @@ describe("admin page header", () => {
       "../src/features/settings/pages/SettingsPage.vue",
       "../src/features/ai/pages/AiManagementPage.vue",
       "../src/features/audit/pages/AuditLogsPage.vue",
-      "../src/features/jobs/pages/JobsPage.vue",
       "../src/features/users/pages/UsersPage.vue",
       "../src/features/members/pages/MembersPage.vue",
       "../src/features/newcomers/pages/NewcomersPage.vue",

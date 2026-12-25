@@ -8,7 +8,6 @@ import * as courses from "./courses.js";
 import * as discipleship from "./discipleship.js";
 import * as giving from "./giving.js";
 import * as groups from "./groups.js";
-import * as jobs from "./jobs.js";
 import * as life from "./life.js";
 import * as media from "./media.js";
 import * as members from "./members.js";
@@ -35,7 +34,6 @@ export const schema = {
   ...discipleship,
   ...giving,
   ...groups,
-  ...jobs,
   ...life,
   ...media,
   ...members,

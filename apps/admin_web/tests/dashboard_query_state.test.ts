@@ -13,13 +13,6 @@ const snapshotNotice = readFileSync(
   ),
   "utf8"
 );
-const systemHealth = readFileSync(
-  new URL(
-    "../src/features/dashboard/components/DashboardSystemHealth.vue",
-    import.meta.url
-  ),
-  "utf8"
-);
 const i18n = readFileSync(
   new URL("../src/core/i18n/i18n.ts", import.meta.url),
   "utf8"
@@ -42,11 +35,6 @@ describe("dashboard query state", () => {
     expect(snapshotNotice).toContain("dashboard.lastSuccessful");
     expect(snapshotNotice).toContain("dashboard.lastAttempted");
     expect(snapshotNotice).toContain('@click="$emit(\'retry\')"');
-  });
-
-  test("renders health rows as buttons only when the backend supplies a path", () => {
-    expect(systemHealth).toContain(":is=\"item.path ? 'button' : 'div'\"");
-    expect(systemHealth).toContain("formatDashboardCount(item.value, locale)");
   });
 
   test("localizes stale snapshot evidence in every supported locale", () => {

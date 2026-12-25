@@ -29,7 +29,6 @@ Use these status labels:
 - Shared response/error envelope: `ready`
 - Admin auth and RBAC: `ready`
 - Audit logging foundation: `ready`
-- Historical job diagnostics: `ready`
 - Production env validation completeness: `partial`
 
 ### Sermons
@@ -291,7 +290,6 @@ Before each release candidate:
 - run `bun run check`
 - run `bun run db:smoke` in Postgres mode
 - run one sermon through import -> audio -> local package -> publish
-- verify Admin Jobs media readiness panel
 - verify one push notification on a real device
 - verify admin login, member login, and logout
 - verify one Stripe test checkout and signed webhook

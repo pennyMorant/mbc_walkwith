@@ -43,7 +43,7 @@ Repository architecture checks:
 - `bun run test:ui-tokens` after a Web palette or scale in `packages/ui_tokens` changes: every role pair keeps its contrast
 - `bun run check:surfaces` after mobile/admin route or surface doc changes
 - `bun run check:capabilities` after provider, storage, notification, PDF, TTS, AI, export, or media-processing boundary changes
-- `bun run check:product-residue` after sermon import, transcription, worker, job-diagnostic, deployment-script, or admin placeholder changes: removed legacy flows such as YouTube import and server-side transcription stay removed
+- `bun run check:product-residue` after sermon import, transcription, worker, deployment-script, or admin placeholder changes: removed legacy flows such as YouTube import and server-side transcription stay removed
 - `bun run check:public-release` before committing new files, config, or docs: no tracked env file or private artifact, no secret-like key, no church street address, map, social-media or telephone link, no fixed public IPv4 address, and no required public document missing
 - `bun run typecheck:tests` after a backend test, or a type it uses, changes; `bun run typecheck` covers only `backend/src`
 - `bun run test:scripts` after one of the checkers with tests in `tools/scripts/tests` changes

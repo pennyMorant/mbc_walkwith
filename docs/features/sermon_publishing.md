@@ -89,7 +89,6 @@ App 不可以：
 - 上传音频和文案。
 - 编辑元数据。
 - 手动上传本地提取的音频和审核后的转录文本。
-- 查看历史任务诊断和本地处理链路就绪状态。
 - 审核并发布。
 - 下架或归档。
 - 在讲道工作区按状态查看音频对象清理任务，并对 `pending` 或 `failed` 任务发起重试。
@@ -263,8 +262,7 @@ Sermon progress service 负责：
 - 本地 media processing 的 provider 错误只属于本地工作站诊断；后端 API
   不暴露 sermon processing provider、timeout 或 retry contract。
 
-历史 job 诊断可以继续展示 `jobId`、`jobType`、`resourceId`、`attempt`、
-`maxAttempts` 等 evidence，但 Admin Web 不能再发起服务器端转录或重跑任务。
+后端不保存讲道处理任务记录，Admin Web 不能发起服务器端转录。
 
 ## Main Logic Chain
 

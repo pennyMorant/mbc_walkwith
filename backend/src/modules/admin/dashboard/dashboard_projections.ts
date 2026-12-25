@@ -1,7 +1,5 @@
 import type {
-  AdminDashboardResponse,
   DashboardActionItem,
-  DashboardHealthItem,
   DashboardMetric,
   DashboardRecentContent
 } from "@mbc/api-contracts";
@@ -23,10 +21,6 @@ const actionMetricDefinitions: Record<
   pending_prayers: {
     labelKey: "dashboard.action.reviewPrayers",
     summaryKey: "dashboard.action.reviewPrayersSummary"
-  },
-  failed_jobs: {
-    labelKey: "dashboard.action.failedJobs",
-    summaryKey: "dashboard.action.failedJobsSummary"
   }
 };
 
@@ -46,28 +40,6 @@ export function buildDashboardActionItems(
       }
     ];
   });
-}
-
-export function buildDashboardHealthItems(
-  jobs: AdminDashboardResponse["jobs"]
-): DashboardHealthItem[] {
-  if (!jobs) return [];
-  return [
-    {
-      id: "active_jobs",
-      labelKey: "dashboard.health.activeJobs",
-      status: jobs.queued + jobs.running > 0 ? "warning" : "healthy",
-      value: jobs.queued + jobs.running,
-      path: "/jobs"
-    },
-    {
-      id: "failed_jobs",
-      labelKey: "dashboard.health.failedJobs",
-      status: jobs.failed > 0 ? "error" : "healthy",
-      value: jobs.failed,
-      path: "/jobs"
-    }
-  ];
 }
 
 export function mergeRecentDashboardContent(

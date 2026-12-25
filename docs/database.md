@@ -441,9 +441,8 @@ whole milliseconds, the time the API serialises and the audit list cursor
 carries, stamped when each row is written rather than at its transaction's
 start.
 
-`jobs.created_at` and `notification_delivery_tasks.created_at` are
-`timestamptz(3)` too, with default `now()`, for the same reason: their admin
-lists page by a `<time>~<id>` cursor in whole milliseconds. Rows of one
+`notification_delivery_tasks.created_at` is `timestamptz(3)` too, with default
+`now()`, for the same reason: its admin list pages by a `<time>~<id>` cursor in whole milliseconds. Rows of one
 transaction share the time and are ordered by id. Any column a keyset list
 sorts by holds whole milliseconds (`docs/api_standards.md` §11): either
 `timestamptz(3)` or a value the backend always writes from a JavaScript date

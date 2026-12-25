@@ -12,7 +12,6 @@ const consumers = await Promise.all(
     "care/components/CareRequestResults.vue",
     "giving/components/GivingProviderEventsCard.vue",
     "giving/components/GivingTransactionsCard.vue",
-    "jobs/components/JobQueueCard.vue",
     "life-posts/components/LifePostLibraryCard.vue",
     "members/components/MemberResults.vue",
     "newcomers/components/NewcomerResults.vue",

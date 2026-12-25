@@ -11,7 +11,6 @@ const namedFeatures = [
   "care",
   "newcomers",
   "notifications",
-  "jobs",
   "audit",
   "discipleship",
   "reading-plans",

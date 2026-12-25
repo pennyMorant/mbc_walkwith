@@ -117,7 +117,7 @@ assertNoPattern(
   "deployment scripts must not manage legacy backend worker services"
 );
 
-const jobContractFiles = walk(root, (file) => {
+const transcriptionContractFiles = walk(root, (file) => {
   const rel = relative(file);
   if (!/\.(ts|vue|md)$/.test(rel)) {
     return false;
@@ -125,16 +125,14 @@ const jobContractFiles = walk(root, (file) => {
 
   return (
     rel.startsWith("packages/api_contracts/src/") ||
-    rel.startsWith("backend/src/modules/jobs/") ||
-    rel.startsWith("apps/admin_web/src/features/jobs/") ||
     rel === "apps/admin_web/src/core/i18n/i18n.ts"
   );
 }).map(relative);
 
 assertNoPattern(
-  jobContractFiles,
+  transcriptionContractFiles,
   /\baudio_transcription\b/,
-  "backend/admin job diagnostics must not expose server-side audio transcription task types"
+  "contracts and admin copy must not expose server-side audio transcription task types"
 );
 
 if (errors.length > 0) {

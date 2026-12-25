@@ -1,7 +1,6 @@
 import type { registerAdminAuditRoutes } from "./modules/admin/audit/admin-audit.routes.js";
 import type { registerAdminAuthRoutes } from "./modules/admin/auth/admin-auth.routes.js";
 import type { registerAdminDashboardRoutes } from "./modules/admin/dashboard/admin-dashboard.routes.js";
-import type { registerAdminJobRoutes } from "./modules/admin/jobs/admin-jobs.routes.js";
 import type { registerAdminMediaRoutes } from "./modules/admin/media/admin-media.routes.js";
 import type { registerAdminNotificationRoutes } from "./modules/admin/notifications/admin_notifications.routes.js";
 import type { registerAdminSearchRoutes } from "./modules/admin/search/admin_search.routes.js";
@@ -52,7 +51,6 @@ export type AppRouteDependencies = {
   givingService: Parameters<typeof registerMemberGivingRoutes>[1];
   groupService: Parameters<typeof registerGroupRoutes>[1];
   healthDatabaseProbe: Parameters<typeof registerHealthRoutes>[2];
-  jobService: Parameters<typeof registerAdminJobRoutes>[1];
   lifePostService: Parameters<typeof registerLifeRoutes>[1];
   mediaService: Parameters<typeof registerMediaRoutes>[1];
   mediaCleanupService: Parameters<typeof registerAdminMediaRoutes>[2];

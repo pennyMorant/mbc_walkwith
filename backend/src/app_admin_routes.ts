@@ -14,7 +14,6 @@ import { registerAdminSearchRoutes } from "./modules/admin/search/admin_search.r
 import { registerAdminDiscipleshipRoutes } from "./modules/admin/discipleship/admin-discipleship.routes.js";
 import { registerAdminGivingRoutes } from "./modules/admin/giving/admin-giving.routes.js";
 import { registerAdminGroupRoutes } from "./modules/admin/groups/admin-groups.routes.js";
-import { registerAdminJobRoutes } from "./modules/admin/jobs/admin-jobs.routes.js";
 import { registerAdminLifePostRoutes } from "./modules/admin/life-posts/admin-life-posts.routes.js";
 import { registerAdminMemberRoutes } from "./modules/admin/members/admin-members.routes.js";
 import { registerAdminMediaRoutes } from "./modules/admin/media/admin-media.routes.js";
@@ -140,12 +139,6 @@ export async function registerAdminAppRoutes(
   await registerAdminSettingsRoutes(
     app,
     dependencies.settingsService,
-    adminPermission
-  );
-  await registerAdminJobRoutes(
-    app,
-    dependencies.jobService,
-    config,
     adminPermission
   );
   await registerAdminNotificationRoutes(

@@ -56,32 +56,9 @@
 - 用户或管理员看到什么。
 - 是否写审计。
 
-## 5. Backend Job Diagnostic Contract
+## 5. Sermon Processing
 
-Backend job records are diagnostic history. New sermon media processing runs on
-the local workstation. Current backend code may list historical jobs, show
-stats, update diagnostic status, and cancel queued/running historical jobs, but
-it must not create or retry sermon processing jobs.
-
-Historical job records may keep:
-
-- `status`
-- `errorMessage`
-- `result`
-- `jobId`
-- `jobType`
-- `resourceType`
-- `resourceId`
-- `attempt`
-- `maxAttempts`
-
-For sermon processing failures, the recovery path is to fix the local
-workstation output and manually upload reviewed audio/text through Admin Web,
-not to requeue backend processing.
-
-## 6. Backend Job Action Guards
-
-Backend service 必须守住 job diagnostic action，不允许 surface 直接决定状态迁移：
-
-- `cancel`：只能作用于 `queued` 或 `running` job；对已 `canceled` job 保持幂等返回。
-- 对 `succeeded`、`failed`、`canceled` 等不合法状态执行动作时，返回结构化 `state_conflict` 错误。
+Sermon media processing runs on the local workstation; the backend has no
+processing queue and keeps no job records. When processing fails, fix the
+local output and import the reviewed package, or upload the reviewed audio and
+text through Admin Web.

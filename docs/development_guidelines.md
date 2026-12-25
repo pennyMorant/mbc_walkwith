@@ -236,7 +236,6 @@ backend/
       giving/
       groups/
       health/
-      jobs/
       life/
       media/
       members/
@@ -1321,7 +1320,6 @@ backend/src/
     giving/
     groups/
     health/
-    jobs/
     life/
     media/
     members/

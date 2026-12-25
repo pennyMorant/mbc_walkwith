@@ -46,31 +46,16 @@ export const dashboardRecentContentSchema = z.object({
   path: z.string().trim().startsWith("/")
 });
 
-export const dashboardHealthItemSchema = z.object({
-  id: z.string().trim().min(1),
-  labelKey: z.string().trim().min(1),
-  status: z.enum(["healthy", "warning", "error"]),
-  value: z.number().int().nonnegative(),
-  path: z.string().trim().startsWith("/").nullable().default(null)
-});
-
 export const adminDashboardResponseSchema = z.object({
   snapshot: dashboardSnapshotSchema,
   metrics: z.array(dashboardMetricSchema),
   actionItems: z.array(dashboardActionItemSchema),
-  recentContent: z.array(dashboardRecentContentSchema),
-  health: z.array(dashboardHealthItemSchema),
-  jobs: z.object({
-    queued: z.number().int().nonnegative(),
-    running: z.number().int().nonnegative(),
-    failed: z.number().int().nonnegative()
-  }).nullable()
+  recentContent: z.array(dashboardRecentContentSchema)
 });
 
 export type DashboardMetric = z.infer<typeof dashboardMetricSchema>;
 export type DashboardActionItem = z.infer<typeof dashboardActionItemSchema>;
 export type DashboardRecentContent = z.infer<typeof dashboardRecentContentSchema>;
-export type DashboardHealthItem = z.infer<typeof dashboardHealthItemSchema>;
 export type AdminDashboardResponse = z.infer<
   typeof adminDashboardResponseSchema
 >;

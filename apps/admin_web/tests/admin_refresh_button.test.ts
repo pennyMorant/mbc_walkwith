@@ -18,8 +18,7 @@ const consumers = await Promise.all(
     "care/pages/CarePage.vue",
     "life-posts/pages/LifePostsPage.vue",
     "newcomers/pages/NewcomersPage.vue",
-    "users/pages/UsersPage.vue",
-    "jobs/pages/JobsPage.vue"
+    "users/pages/UsersPage.vue"
   ].map((path) =>
     Bun.file(new URL(`../src/features/${path}`, import.meta.url)).text()
   )

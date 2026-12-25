@@ -301,19 +301,6 @@ const lists: ListCase[] = [
     typed: ["resourceId", "sermon-1"]
   },
   {
-    name: "jobs",
-    path: "/admin/jobs",
-    mount: async () => {
-      const { useJobQueueQuery } = await import(
-        "../src/features/jobs/composables/use_job_queue_query"
-      );
-      const query = mount((client) => useJobQueueQuery(client));
-      return { form: query.filters, state: query.filterState };
-    },
-    // The sermon picked by title reaches the request as its id.
-    select: ["sermonId", "sermon-1", "resourceId"]
-  },
-  {
     name: "settings",
     path: "/admin/settings",
     mount: async () => {

@@ -5,7 +5,6 @@ import { sermonMessages } from "../src/core/i18n/sermon_messages";
 import {
   dashboardAttentionTone,
   dashboardGreetingKey,
-  dashboardHealthAsOf,
   dashboardRecentStatusLabel,
   dashboardRecentStatusTone,
   dashboardTotals,
@@ -68,7 +67,6 @@ describe("dashboard presenters", () => {
       metric("published_sermons", 12),
       metric("draft_sermons", 0),
       metric("pending_prayers", 3),
-      metric("failed_jobs", 0),
       metric("giving_year_total", 17500)
     ];
     const actionItems = [
@@ -109,7 +107,7 @@ describe("dashboard presenters", () => {
     expect(dashboardRecentStatusTone("draft")).toBe("neutral");
     expect(dashboardAttentionTone("error")).toBe("danger");
     expect(dashboardAttentionTone("warning")).toBe("warning");
-    expect(dashboardAttentionTone("healthy")).toBe("success");
+    expect(dashboardAttentionTone("success")).toBe("success");
     expect(dashboardAttentionTone("primary")).toBe("neutral");
   });
 
@@ -117,13 +115,6 @@ describe("dashboard presenters", () => {
     expect(dashboardGreetingKey(9)).toBe("dashboard.greeting.morning");
     expect(dashboardGreetingKey(12)).toBe("dashboard.greeting.afternoon");
     expect(dashboardGreetingKey(18)).toBe("dashboard.greeting.evening");
-  });
-
-  test("system status says when it was read, in plain words", () => {
-    const t = (key: string) => (key === "dashboard.health.asOf" ? "截至 {time}" : key);
-    expect(dashboardHealthAsOf("2026-05-10T17:00:00.000Z", t, "zh-Hans")).toBe(
-      `截至 ${formatDashboardTimestamp("2026-05-10T17:00:00.000Z", "zh-Hans")}`
-    );
   });
 });
 
@@ -151,17 +142,14 @@ describe("dashboard layout", () => {
   });
 
   test("the recent list keeps its own height beside the right column", async () => {
-    const [page, recent, health] = await Promise.all([
+    const [page, recent] = await Promise.all([
       dashboardSource("pages/DashboardPage.vue"),
-      dashboardSource("components/DashboardRecentContent.vue"),
-      dashboardSource("components/DashboardSystemHealth.vue")
+      dashboardSource("components/DashboardRecentContent.vue")
     ]);
 
-    expect(page).toContain('class="dashboard-page__columns"');
+    expect(page).toContain("'dashboard-page__columns--single': quickActions.length === 0");
     expect(page).toMatch(/\.dashboard-page__columns \{[^}]*align-items: start/);
     expect(recent).not.toContain("h-100");
-    expect(health).not.toContain("h-100");
-    expect(health).not.toContain("dashboard.dataSnapshot");
     expect(recent).not.toContain("t(item.status)");
   });
 });

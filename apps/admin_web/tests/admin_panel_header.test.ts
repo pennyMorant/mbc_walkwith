@@ -17,8 +17,6 @@ describe("admin panel header", () => {
   test("is reused by operational card workspaces", async () => {
     const paths = [
       "../src/features/life-posts/components/LifeEventRegistrationsCard.vue",
-      "../src/features/jobs/components/JobQueueCard.vue",
-      "../src/features/jobs/components/JobPipelineReadinessCard.vue",
       "../src/features/content-localization/components/ContentLocalizationCard.vue",
       "../src/features/serving/components/ServingAssignmentsCard.vue",
       "../src/features/serving/components/ServingSetupCard.vue",

@@ -95,7 +95,6 @@ describe("backend core and auth routes", () => {
     expect(
       dashboard.metrics.map((metric: { id: string }) => metric.id)
     ).toContain("published_sermons");
-    expect(dashboard.jobs?.queued).toEqual(expect.any(Number));
     await harness.close();
   });
 
@@ -145,7 +144,6 @@ describe("backend core and auth routes", () => {
       "giving_year_total",
       "giving_transaction_count"
     ]);
-    expect(dashboard.jobs).toBeNull();
     await harness.close();
   });
 

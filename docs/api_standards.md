@@ -217,7 +217,6 @@ media_missing
 object_upload_failed
 object_read_failed
 notification_provider_unavailable
-job_cancel_invalid_state
 internal_error
 ```
 
@@ -546,7 +545,7 @@ Rules:
   client pages can still shift the pages after it.
 
 Keyset lists: `GET /v1/sermons`, `GET /v1/admin/sermons` (sermon date, id),
-`GET /v1/admin/jobs`, `GET /v1/admin/audit-logs`,
+`GET /v1/admin/audit-logs`,
 `GET /v1/admin/notifications/deliveries` (creation time, id),
 `GET /v1/me/event-registrations` (event start or registration time, id),
 `GET /v1/me/reading-plans` (open first, end time, update time, id). Offset

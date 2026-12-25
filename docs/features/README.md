@@ -59,7 +59,7 @@ feature 文档顶部 `状态` 行为准；跨 feature 是否达到上线测试�
 | [member_profile.md](member_profile.md) | 会员资料、身份、通知偏好和设备 token | App Mine, Admin People, Backend API |
 | [pastoral_care.md](pastoral_care.md) | 关怀请求、负责人、跟进记录、隐私等级和审计 | App Mine, Admin People, Backend API |
 | [notification_delivery.md](notification_delivery.md) | 通知偏好、发送任务、投递状态、失败重试和审计 | App Mine, Admin System, Backend service |
-| [ministry_analytics.md](ministry_analytics.md) | 后台聚合指标、待处理事项、系统健康和数据看板 | Admin Dashboard, Backend API |
+| [ministry_analytics.md](ministry_analytics.md) | 后台聚合指标、待处理事项和数据看板 | Admin Dashboard, Backend API |
 
 这些名称是稳定 `feature_id`。对应文档必须使用 `snake_case.md`，例如 `sermon_discovery.md`。
 

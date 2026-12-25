@@ -36,7 +36,6 @@ describe("admin drawer header", () => {
         "giving/components/GivingProviderEventDrawer.vue",
         "giving/components/GivingTransactionDrawer.vue",
         "groups/components/GroupEditorDrawer.vue",
-        "jobs/pages/JobsPage.vue",
         "life-posts/pages/LifePostsPage.vue",
         "newcomers/pages/NewcomersPage.vue",
         "sermons/pages/SermonsPage.vue"

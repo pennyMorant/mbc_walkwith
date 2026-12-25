@@ -6,7 +6,6 @@ import type {
 
 import { appError } from "../../../shared/http/app-error.js";
 import type { GivingService } from "../../giving/giving.service.js";
-import type { JobService } from "../../jobs/job.service.js";
 import type { LifePostService } from "../../life/life-post.service.js";
 import type { PrayerService } from "../../prayer/prayer.service.js";
 import type { SermonService } from "../../sermons/sermon.service.js";
@@ -14,7 +13,6 @@ import type { SettingsService } from "../../settings/settings.service.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
 import {
   buildDashboardActionItems,
-  buildDashboardHealthItems,
   mergeRecentDashboardContent
 } from "./dashboard_projections.js";
 
@@ -31,7 +29,6 @@ type MinistryAnalyticsDependencies = {
     | "summarizeEventParticipation"
   >;
   prayers: Pick<PrayerService, "countAdminByStatus">;
-  jobs: Pick<JobService, "stats">;
   giving: Pick<GivingService, "summarizeTransactions">;
   settings: Pick<SettingsService, "getByKey">;
   now?: () => Date;
@@ -95,14 +92,12 @@ export class MinistryAnalyticsService {
       sermonMetrics,
       lifeMetrics,
       prayerMetrics,
-      jobMetrics,
       givingMetrics,
       recentContent
     ] = await Promise.all([
         this.sermonMetrics(role),
         this.lifeMetrics(role),
         this.prayerMetrics(role),
-        this.jobMetrics(role),
         this.givingMetrics(role, new Date(generatedAt)),
         this.recentContent(role)
       ]);
@@ -111,18 +106,7 @@ export class MinistryAnalyticsService {
       ...sermonMetrics,
       ...lifeMetrics,
       ...prayerMetrics,
-      ...givingMetrics,
-      ...(jobMetrics
-        ? [
-            metric(
-              "failed_jobs",
-              "dashboard.metric.failedJobs",
-              jobMetrics.failed,
-              jobMetrics.failed > 0 ? "error" : "success",
-              "/jobs"
-            )
-          ]
-        : [])
+      ...givingMetrics
     ];
 
     return {
@@ -134,9 +118,7 @@ export class MinistryAnalyticsService {
       },
       metrics,
       actionItems: buildDashboardActionItems(metrics),
-      recentContent,
-      health: buildDashboardHealthItems(jobMetrics),
-      jobs: jobMetrics
+      recentContent
     };
   }
 
@@ -234,18 +216,6 @@ export class MinistryAnalyticsService {
         "/prayer"
       )
     ];
-  }
-
-  private async jobMetrics(role: AdminRole) {
-    if (!roleHasPermission(role, "jobs:read")) {
-      return null;
-    }
-    const stats = await this.dependencies.jobs.stats();
-    return {
-      queued: stats.byStatus.queued,
-      running: stats.byStatus.running,
-      failed: stats.byStatus.failed
-    };
   }
 
   private async givingMetrics(

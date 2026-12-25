@@ -2,8 +2,7 @@
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
 
-// Shortcuts read as rows between hairlines, like the system status above
-// them: icon, name and a chevron. The page's filled primary action is the
+// Shortcuts read as rows between hairlines: icon, name and a chevron. The page's filled primary action is the
 // header's, so these do not compete with it or with each other.
 export type DashboardQuickAction = { titleKey: string; icon: string; path: string };
 defineProps<{ actions: DashboardQuickAction[] }>();

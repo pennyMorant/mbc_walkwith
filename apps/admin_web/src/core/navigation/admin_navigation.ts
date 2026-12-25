@@ -73,7 +73,6 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     items: [
       { titleKey: "nav.ai", value: "/ai", permission: "ai:read", icon: "mdi-creation-outline" },
       { titleKey: "nav.notifications", value: "/notifications", permission: "notifications:read", icon: "mdi-bell-outline" },
-      { titleKey: "nav.jobs", value: "/jobs", permission: "jobs:read", icon: "mdi-progress-wrench" },
       { titleKey: "nav.audit", value: "/audit", permission: "audit:read", icon: "mdi-file-document-check-outline" },
       { titleKey: "nav.settings", value: "/settings", permission: "settings:read", icon: "mdi-cog-outline" }
     ]

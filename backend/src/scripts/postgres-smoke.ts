@@ -12,7 +12,6 @@ import { PostgresSermonAudioCleanupRepository } from "../modules/sermons/postgre
 import { SermonAudioCleanupService } from "../modules/sermons/sermon_audio_cleanup.service.js";
 import { SermonService } from "../modules/sermons/sermon.service.js";
 import { createManagedDb } from "../shared/db/client.js";
-import { jobs } from "../shared/db/schema/jobs.js";
 import { sermonAudioCleanupTasks } from "../shared/db/schema/sermons.js";
 
 const config = {
@@ -169,21 +168,12 @@ try {
     throw new Error("Published smoke sermon was not visible publicly.");
   }
 
-  const statsResponse = await app.inject({
-    method: "GET",
-    url: "/v1/admin/jobs/stats",
-    headers: { authorization: `Bearer ${accessToken}` }
-  });
-  assertStatus(statsResponse.statusCode, 200, "jobs stats");
-
   console.log("postgres smoke complete", {
     sermonId,
-    storageDriver: config.mediaStorageDriver,
-    failedJobs: statsResponse.json().data.byStatus.failed
+    storageDriver: config.mediaStorageDriver
   });
 } finally {
   if (sermonId) {
-    await db.delete(jobs).where(eq(jobs.resourceId, sermonId));
     const sermon = await sermonService.getById(sermonId);
     if (sermon) {
       await sermonService.delete(sermonId, {

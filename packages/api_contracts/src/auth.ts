@@ -50,8 +50,6 @@ export const adminPermissionSchema = z.enum([
   "ai:usage_export",
   "notifications:read",
   "notifications:manage",
-  "jobs:read",
-  "jobs:manage",
   "settings:read",
   "settings:update"
 ]);

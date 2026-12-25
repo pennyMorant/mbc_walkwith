@@ -14,9 +14,6 @@ const refreshAlert = await Bun.file(
 
 const consumers = await Promise.all(
   [
-    "jobs/components/JobQueueCard.vue",
-    "jobs/components/JobPipelineReadinessCard.vue",
-    "jobs/components/JobStatsWorkspace.vue",
     "bible-notes/components/BibleNoteResults.vue",
     "ai/pages/AiManagementPage.vue",
     "members/components/MemberEditorDrawer.vue",

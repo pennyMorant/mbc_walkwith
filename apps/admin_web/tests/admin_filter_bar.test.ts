@@ -230,7 +230,6 @@ const listFilterRows = [
   "groups/components/GroupCatalogCard.vue",
   "groups/components/GroupMaterialsPanel.vue",
   "groups/components/GroupMembershipsPanel.vue",
-  "jobs/components/JobQueueCard.vue",
   "life-posts/components/LifeEventRegistrationsCard.vue",
   "life-posts/components/LifePostLibraryFilters.vue",
   "media/components/MediaLibraryCard.vue",

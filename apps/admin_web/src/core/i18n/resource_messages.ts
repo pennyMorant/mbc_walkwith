@@ -1,9 +1,8 @@
 import type { AppLocale } from "./i18n";
 
 /**
- * Names for the record types the backend writes in audit rows and jobs
- * (`resourceType`: "sermon", "giving_statement"). Shared by the Audit and
- * Jobs pages, read through `codeLabel(t, "resourceLabel", resourceType)`, so
+ * Names for the record types the backend writes in audit rows
+ * (`resourceType`: "sermon", "giving_statement"), read through `codeLabel(t, "resourceLabel", resourceType)`, so
  * a type without a name yet reads as a phrase. Merged into the admin
  * messages by `i18n.ts`.
  */

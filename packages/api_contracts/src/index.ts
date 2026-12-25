@@ -13,7 +13,6 @@ export * from "./envelope.js";
 export * from "./giving.js";
 export * from "./groups.js";
 export * from "./health.js";
-export * from "./jobs.js";
 export * from "./life.js";
 export * from "./list_cursor.js";
 export * from "./members.js";

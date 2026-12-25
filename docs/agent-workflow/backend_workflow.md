@@ -1,6 +1,6 @@
 # Backend Workflow
 
-Use this file for backend API, database, job diagnostics, contract, and migration changes.
+Use this file for backend API, database, contract, and migration changes.
 
 ## Structure
 

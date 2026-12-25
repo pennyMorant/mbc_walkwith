@@ -10,13 +10,11 @@ import { filterMessages } from "./filter_messages";
 import { formMessages } from "./form_messages";
 import { givingMessages } from "./giving_messages";
 import { bibleContentMessages } from "./bible_content_messages";
-import { dashboardMessages } from "./dashboard_messages";
 import { discussionGuideMessages } from "./discussion_guide_messages";
 import { groupMessages } from "./group_messages";
 import { lifeMessages } from "./life_messages";
 import { mediaMessages } from "./media_messages";
 import { growthMessages } from "./growth_messages";
-import { jobMessages } from "./job_messages";
 import { memberMessages } from "./member_messages";
 import { sentenceMessages } from "./sentence_messages";
 import { sermonMessages } from "./sermon_messages";
@@ -89,7 +87,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "nav.courses": "Courses",
     "nav.care": "Care",
     "nav.serving": "Serving",
-    "nav.jobs": "Diagnostics",
     "nav.notifications": "Notifications",
     "nav.lifePosts": "Life Posts",
     "nav.members": "Members",
@@ -238,7 +235,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "nav.courses": "课程",
     "nav.care": "关怀",
     "nav.serving": "服事",
-    "nav.jobs": "诊断",
     "nav.notifications": "通知运营",
     "nav.lifePosts": "生活内容",
     "nav.members": "会友",
@@ -334,12 +330,10 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Attempts": "尝试次数",
     "Audio": "音频",
     "Audio file": "音频文件",
-    "Available": "可执行时间",
     "Before": "更新前",
     "Body": "正文",
     "Category": "分类",
     "Create admin user": "创建后台用户",
-    "Create job": "创建任务",
     "Created": "创建时间",
     "Date": "日期",
     "Description": "描述",
@@ -351,17 +345,13 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Duration": "时长",
     "Edit form with validation and audit trail": "带校验和审计记录的编辑表单",
     "Email": "邮箱",
-    "Failure health": "失败任务健康度",
     "Fellowship group": "团契小组",
     "File": "文件",
-    "Finished": "完成时间",
     "Generate statement": "生成奉献证明",
     "Given": "奉献时间",
     "Group": "小组",
     "Group ID": "小组 ID",
     "ID": "ID",
-    "Job health": "任务健康度",
-    "Job queue": "任务队列",
     "Latest CSV export": "最近 CSV 导出",
     "List view with filters and status chips": "带筛选和状态标签的列表视图",
     "Locale": "语言",
@@ -374,7 +364,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Note": "备注",
     "Operational focus": "运营关注点",
     "Outline": "大纲",
-    "Payload": "任务参数",
     "Payload JSON": "任务参数 JSON",
     "PDF key": "PDF 路径",
     "Pending review": "待审核",
@@ -383,21 +372,16 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Planned structure": "计划结构",
     "Prayer updates": "祷告更新",
     "Publish, archive, and rollback actions": "发布、归档和回滚操作",
-    "Queued": "排队中",
-    "Recent completed": "最近完成",
-    "Recent failures": "最近失败",
     "Reference": "经文引用",
     "References": "经文",
     "Refresh": "刷新",
     "Reset password": "重置密码",
-    "Resource": "资源",
     "Resource ID": "资源 ID",
     "Resource type": "资源类型",
     "Result": "结果",
     "Review": "审核",
     "Role": "角色",
     "Running": "运行中",
-    "Running now": "正在运行",
     "Search": "搜索",
     "Sections": "段落",
     "Sermon date": "讲道日期",
@@ -405,14 +389,12 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Series": "系列",
     "Size": "大小",
     "Speaker": "讲员",
-    "Started": "开始时间",
     "Start seconds": "开始秒数",
     "Status": "状态",
     "Submitter": "提交者",
     "Summary": "摘要",
     "Tax year": "税务年度",
     "Temporary password": "临时密码",
-    "Timing": "时间",
     "Title": "标题",
     "Transactions": "交易数",
     "Transcript": "转录",
@@ -428,20 +410,10 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Weekly bulletin": "每周周报",
     "Year": "年份",
     "dashboard.subtitle": "查看讲道、教会生活内容、审核和发布工作的运行概况。",
-    "dashboard.focus.jobs": "本地处理讲道文案后上传审核包。",
     "dashboard.focus.sermons": "发布前审核待处理讲道。",
     "dashboard.focus.prayer": "公开显示前审核祷告请求。",
     "dashboard.focus.failures": "检查历史失败诊断并修复本地处理包。",
     "dashboard.lastUpdated": "最后更新",
-    "jobs.subtitle": "查看后台任务历史、系统状态和讲道生产诊断。",
-    "jobs.readinessTitle": "讲道生产准备度",
-    "jobs.readinessSubtitle": "确认数据存储、音频存储和本地处理上传链路。",
-    "jobs.loadedJobs": "已加载任务",
-    "jobs.failures": "失败任务",
-    "jobs.noRunning": "当前没有运行中的任务。",
-    "jobs.noFailures": "没有最近失败任务。",
-    "jobs.noCompleted": "没有最近完成任务。",
-    "jobs.noJobs": "没有符合筛选条件的任务。",
     "sermons.subtitle": "创建、补全、发布、归档并管理教会讲道资源。",
     "sermons.pipelineTitle": "讲道流程",
     "sermons.pipelineSubtitle": "按顺序处理元数据、音频、转录、审核和发布。",
@@ -660,11 +632,6 @@ Object.assign(messages.en, {
   "sermons.reviewMetric.references": "references",
   "sermons.audioUploadHelp":
     "Supported formats: MP3, M4A/AAC, or WAV. Maximum file size: 250 MB.",
-  "jobs.pipelineChecks":
-    "Checks Postgres, audio storage, and the local sermon package workflow.",
-  "Local package workflow": "Local package workflow",
-  "Sermon text, outline, and Scripture references are prepared locally. The server only stores reviewed packages and historical diagnostics.":
-    "Sermon text, outline, and Scripture references are prepared locally. The server only stores reviewed packages and historical diagnostics.",
   "Sermon transcript, outline, and Scripture references are prepared locally and edited here before review.":
     "Sermon transcript, outline, and Scripture references are prepared locally and edited here before review.",
   "Upload reviewed local transcript": "Upload reviewed local transcript",
@@ -673,28 +640,8 @@ Object.assign(messages.en, {
   "Edit transcript": "Edit transcript",
   "Edit outline": "Edit outline",
   "Edit references": "Edit references",
-  "jobs.filterSubtitle": "Filter by status, kind or sermon.",
-  "jobs.batchResult.processed": "Processed",
-  "jobs.batchResult.succeeded": "succeeded",
-  "jobs.batchResult.failed": "failed",
-  "jobs.batchResult.requeued": "requeued",
-  "jobs.batchResult.stopped": "stopped",
-  "jobs.started": "started",
-  "jobs.finished": "finished",
-  "jobs.updated": "updated",
-  "jobs.attempt": "attempt",
-  "jobs.failureDiagnostics": "Failure diagnostics",
-  "jobs.diagnosticsEvidence": "Evidence",
-  "jobs.diagnosticsDetails": "Details",
-  "failed_recoverable": "recoverable failure",
-  "failed_terminal": "terminal failure",
   "Code": "Code",
   "Category": "Category",
-  "Phase": "Phase",
-  "Owner layer": "Owner layer",
-  "Recoverable": "Recoverable",
-  "Next action": "Next action",
-  "Suggested action": "Suggested action",
   "settings.timezone.central": "Central Time - Chicago",
   "settings.timezone.eastern": "Eastern Time - New York",
   "settings.timezone.mountain": "Mountain Time - Denver",
@@ -878,10 +825,6 @@ Object.assign(messages["zh-Hans"], {
   "sermons.reviewMetric.references": "引用",
   "sermons.audioUploadHelp":
     "支持 MP3、M4A/AAC 或 WAV，最大文件 250 MB。",
-  "jobs.pipelineChecks": "检查 Postgres、音频存储和本地讲道包上传链路。",
-  "Local package workflow": "本地讲道包流程",
-  "Sermon text, outline, and Scripture references are prepared locally. The server only stores reviewed packages and historical diagnostics.":
-    "讲道文稿、大纲和经文引用在本地准备；服务器只保存已审核的讲道包和历史诊断。",
   "Sermon transcript, outline, and Scripture references are prepared locally and edited here before review.":
     "讲道文稿、大纲和经文引用在本地处理后，在这里编辑并提交审核。",
   "Upload reviewed local transcript": "上传已审核的本地文稿",
@@ -890,27 +833,7 @@ Object.assign(messages["zh-Hans"], {
   "Edit transcript": "编辑文稿",
   "Edit outline": "编辑大纲",
   "Edit references": "编辑经文",
-  "jobs.filterSubtitle": "按状态、类型或讲道筛选。",
-  "jobs.batchResult.processed": "已处理",
-  "jobs.batchResult.succeeded": "成功",
-  "jobs.batchResult.failed": "失败",
-  "jobs.batchResult.requeued": "重新入队",
-  "jobs.batchResult.stopped": "停止原因",
-  "jobs.started": "开始",
-  "jobs.finished": "完成",
-  "jobs.updated": "更新",
-  "jobs.attempt": "尝试",
-  "jobs.failureDiagnostics": "失败诊断",
-  "jobs.diagnosticsEvidence": "诊断证据",
-  "jobs.diagnosticsDetails": "错误详情",
-  "failed_recoverable": "可恢复失败",
-  "failed_terminal": "终止失败",
   "Code": "错误码",
-  "Phase": "阶段",
-  "Owner layer": "归属层",
-  "Recoverable": "可恢复",
-  "Next action": "下一步",
-  "Suggested action": "建议操作",
   "settings.timezone.central": "中部时间 - 芝加哥",
   "settings.timezone.eastern": "东部时间 - 纽约",
   "settings.timezone.mountain": "山地时间 - 丹佛",
@@ -945,7 +868,6 @@ Object.assign(messages["zh-Hans"], {
   "Delete": "删除",
   "Delete audio": "删除音频",
   "Draft/private": "草稿/私密",
-  "Exhausted": "已耗尽",
   "Export CSV": "导出 CSV",
   "Filter by status, type, or resource.": "按状态、类型或资源筛选。",
   "Generate": "生成",
@@ -959,13 +881,10 @@ Object.assign(messages["zh-Hans"], {
   "Import transcript": "导入转录",
   "Incomplete": "未完成",
   "In review": "审核中",
-  "Job failed.": "任务失败。",
-  "System diagnostics": "系统诊断",
   "Latest CSV export": "最近 CSV 导出",
   "Load more": "加载更多",
   "Load preview": "加载预览",
   "Manual sermon record": "手动讲道记录",
-  "Mark succeeded": "标记成功",
   "Missing": "缺失",
   "Move down": "下移",
   "Move section down": "下移段落",
@@ -974,7 +893,6 @@ Object.assign(messages["zh-Hans"], {
   "Needs attention": "需要处理",
   "Needs audio": "需要音频",
   "Needs sermon text": "需要讲道文本",
-  "Needs setup": "需要配置",
   "Needs transcript": "需要转录",
   "New entity": "新建实体",
   "New life post": "新建生活内容",
@@ -982,14 +900,10 @@ Object.assign(messages["zh-Hans"], {
   "New post": "新建内容",
   "No audio uploaded.": "暂无音频。",
   "No body text.": "暂无正文。",
-  "No completed jobs yet.": "还没有已完成任务。",
   "No date": "未填写日期",
   "No ID": "无 ID",
-  "No jobs found for this sermon.": "这篇讲道暂无任务。",
   "No meta": "暂无元信息",
   "No outline sections": "暂无大纲段落",
-  "No recent failures.": "暂无最近失败任务。",
-  "No running jobs.": "当前没有运行中的任务。",
   "No Scripture references": "暂无经文引用",
   "No speaker": "未填写讲员",
   "No title": "未填写标题",
@@ -1001,17 +915,14 @@ Object.assign(messages["zh-Hans"], {
   "Publish only": "仅发布",
   "Published to app": "已发布到 App",
   "Queue active": "历史队列",
-  "Queue job": "历史任务",
   "Queue outline": "编辑大纲",
   "Queue pipeline": "处理流程",
-  "Queue transcript job": "编辑文稿",
   "Ready": "就绪",
   "Ready for review": "可送审",
   "Ready to publish": "可发布",
   "Remove": "移除",
   "Remove section": "移除段落",
   "Retry": "重试",
-  "Retryable": "可重试",
   "Review and publish": "审核并发布",
   "Review notes": "审核备注",
   "Review readiness": "审核准备度",
@@ -1060,7 +971,6 @@ Object.assign(messages["zh-Hans"], {
   "member": "会友",
   "members": "会友可见",
   "needs_review": "待审核",
-  "outline_generation": "大纲生成",
   "owner": "所有者",
   "pastor": "牧者",
   "pending": "待处理",
@@ -1075,7 +985,6 @@ Object.assign(messages["zh-Hans"], {
   "received": "已接收",
   "refunded": "已退款",
   "running": "运行中",
-  "scripture_extraction": "经文抽取",
   "sent": "已发送",
   "processed": "已处理",
   "service_opportunity": "服事机会",
@@ -1083,14 +992,12 @@ Object.assign(messages["zh-Hans"], {
   "stopped": "已停止",
   "succeeded": "成功",
   "sunday": "主日",
-  "transcript_import": "文稿导入",
   "viewer": "只读",
-  "web": "WEB",
+  "web": "WEB"
 });
 
 Object.assign(messages.en, {
   "Actions": "Actions",
-  "Active jobs": "Active",
   "Absent": "Absent",
   "Add": "Add",
   "Add registration": "Add registration",
@@ -1124,10 +1031,6 @@ Object.assign(messages.en, {
   "Import transcript file": "Import transcript file",
   "Image file is empty.": "Image file is empty.",
   "Image file is too large.": "Image file is larger than 8 MB.",
-  "Jobs": "Jobs",
-  "Jobs and sermon update access required":
-    "Jobs and sermon update access required",
-  "System diagnostics": "System diagnostics",
   "Max party size": "Max party size",
   "Manage fellowship groups, applications, and member assignment.":
     "Manage fellowship groups, applications, and member assignment.",
@@ -1194,7 +1097,6 @@ Object.assign(messages.en, {
 
 Object.assign(messages["zh-Hans"], {
   "Actions": "操作",
-  "Active jobs": "活跃",
   "Absent": "标记缺席",
   "Add": "添加",
   "Add registration": "新增报名",
@@ -1222,8 +1124,6 @@ Object.assign(messages["zh-Hans"], {
   "Failed": "失败",
   "Group": "小组",
   "Groups": "小组",
-  "Jobs": "任务",
-  "Jobs and sermon update access required": "需要任务和讲道编辑权限",
   "Max party size": "每次最多人数",
   "Manage fellowship groups, applications, and member assignment.":
     "管理团契小组、加入申请和会友归属。",
@@ -1436,7 +1336,6 @@ Object.assign(messages.en, {
   "No Bible knowledge entity selected.": "No Bible knowledge entity selected.",
   "No admin user selected.": "No admin user selected.",
   "No care request selected.": "No care request selected.",
-  "No job selected.": "No job selected.",
   "No life post selected.": "No life post selected.",
   "No member selected.": "No member selected.",
   "No prayer request selected.": "No prayer request selected.",
@@ -1590,7 +1489,6 @@ Object.assign(messages["zh-Hans"], {
   "No Bible knowledge entity selected.": "未选择圣经知识条目。",
   "No admin user selected.": "未选择后台用户。",
   "No care request selected.": "未选择关怀请求。",
-  "No job selected.": "未选择任务。",
   "No life post selected.": "未选择生活内容。",
   "No member selected.": "未选择会友。",
   "No prayer request selected.": "未选择祷告请求。",
@@ -1687,7 +1585,6 @@ Object.assign(messages.es, messages.en, {
   "nav.sermonGuides": "Guías de sermón",
   "nav.care": "Cuidado",
   "nav.serving": "Servicio",
-  "nav.jobs": "Diagnóstico",
   "nav.notifications": "Notificaciones",
   "nav.lifePosts": "Vida de iglesia",
   "nav.members": "Miembros",
@@ -1947,7 +1844,6 @@ Object.assign(messages["zh-Hant"], messages["zh-Hans"], {
   "nav.sermonGuides": "講道討論包",
   "nav.care": "關懷",
   "nav.serving": "服事",
-  "nav.jobs": "診斷",
   "nav.notifications": "通知營運",
   "nav.lifePosts": "生活內容",
   "nav.members": "會友",
@@ -2930,7 +2826,6 @@ Object.assign(messages.en, {
   "dashboard.metric.lifePosts": "Church life posts",
   "dashboard.metric.eventRegistrants": "Event registrants",
   "dashboard.metric.pendingPrayers": "Prayers awaiting moderation",
-  "dashboard.metric.failedJobs": "Failed jobs",
   "dashboard.metric.givingYearTotal": "Giving this year",
   "dashboard.metric.givingTransactions": "Successful gifts this year",
   "dashboard.snapshotStale":
@@ -2946,7 +2841,6 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.metric.lifePosts": "教会生活内容",
   "dashboard.metric.eventRegistrants": "活动报名人数",
   "dashboard.metric.pendingPrayers": "待审核代祷",
-  "dashboard.metric.failedJobs": "失败任务",
   "dashboard.metric.givingYearTotal": "本年度奉献",
   "dashboard.metric.givingTransactions": "本年度成功奉献笔数",
   "dashboard.snapshotStale": "部分数据暂时无法刷新，当前显示上一次成功生成的看板快照。",
@@ -2961,7 +2855,6 @@ Object.assign(messages.es, {
   "dashboard.metric.lifePosts": "Contenido de vida de la iglesia",
   "dashboard.metric.eventRegistrants": "Personas inscritas en eventos",
   "dashboard.metric.pendingPrayers": "Oraciones pendientes de moderación",
-  "dashboard.metric.failedJobs": "Tareas fallidas",
   "dashboard.metric.givingYearTotal": "Ofrendas de este año",
   "dashboard.metric.givingTransactions": "Ofrendas exitosas de este año",
   "dashboard.snapshotStale":
@@ -2977,7 +2870,6 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.metric.lifePosts": "教會生活內容",
   "dashboard.metric.eventRegistrants": "活動報名人數",
   "dashboard.metric.pendingPrayers": "待審核代禱",
-  "dashboard.metric.failedJobs": "失敗任務",
   "dashboard.metric.givingYearTotal": "本年度奉獻",
   "dashboard.metric.givingTransactions": "本年度成功奉獻筆數",
   "dashboard.snapshotStale": "部分資料暫時無法更新，目前顯示上一次成功產生的看板快照。",
@@ -3966,10 +3858,6 @@ for (const locale of Object.keys(lifeMessages) as AppLocale[]) {
   Object.assign(messages[locale], lifeMessages[locale]);
 }
 
-for (const locale of Object.keys(dashboardMessages) as AppLocale[]) {
-  Object.assign(messages[locale], dashboardMessages[locale]);
-}
-
 for (const locale of Object.keys(bibleContentMessages) as AppLocale[]) {
   Object.assign(messages[locale], bibleContentMessages[locale]);
 }
@@ -3992,7 +3880,6 @@ for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
     ministryLabelMessages[locale],
     careMessages[locale],
     notificationMessages[locale],
-    jobMessages[locale],
     resourceMessages[locale],
     auditMessages[locale]
   );
@@ -4388,7 +4275,6 @@ Object.assign(messages.en, {
   "dashboard.greeting.evening": "Good evening, team",
   "dashboard.newLifePost": "New life post",
   "dashboard.metricsTitle": "Overview",
-  "dashboard.systemStatus": "System status",
   "dashboard.quickActions": "Quick actions",
   "dashboard.action.sermon": "New sermon",
   "dashboard.action.member": "Add member"
@@ -4399,7 +4285,6 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.greeting.evening": "晚上好，同工",
   "dashboard.newLifePost": "新建生活内容",
   "dashboard.metricsTitle": "运营概览",
-  "dashboard.systemStatus": "系统状态",
   "dashboard.quickActions": "快捷操作",
   "dashboard.action.sermon": "新建讲道",
   "dashboard.action.member": "添加会友"
@@ -4410,7 +4295,6 @@ Object.assign(messages.es, {
   "dashboard.greeting.evening": "Buenas noches, equipo",
   "dashboard.newLifePost": "Nueva publicación",
   "dashboard.metricsTitle": "Resumen operativo",
-  "dashboard.systemStatus": "Estado del sistema",
   "dashboard.quickActions": "Acciones rápidas",
   "dashboard.action.sermon": "Nuevo sermón",
   "dashboard.action.member": "Añadir miembro"
@@ -4421,7 +4305,6 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.greeting.evening": "晚安，同工",
   "dashboard.newLifePost": "新增生活內容",
   "dashboard.metricsTitle": "營運概覽",
-  "dashboard.systemStatus": "系統狀態",
   "dashboard.quickActions": "快速操作",
   "dashboard.action.sermon": "新增講道",
   "dashboard.action.member": "新增會友"
@@ -4437,8 +4320,6 @@ Object.assign(messages.en, {
   "dashboard.action.reviewLifePostsSummary": "Church life posts waiting for review",
   "dashboard.action.reviewPrayers": "Review prayer requests",
   "dashboard.action.reviewPrayersSummary": "Requests waiting for pastoral moderation",
-  "dashboard.action.failedJobs": "Resolve failed tasks",
-  "dashboard.action.failedJobsSummary": "Background tasks need attention",
   "dashboard.recentContent": "Recently updated",
   "dashboard.noRecentContent": "No recently updated content.",
   "dashboard.column.title": "Title",
@@ -4447,9 +4328,7 @@ Object.assign(messages.en, {
   "dashboard.column.updated": "Updated",
   "dashboard.resource.sermon": "Sermon",
   "dashboard.resource.life_post": "Church life",
-  "dashboard.resource.member": "Member",
-  "dashboard.health.activeJobs": "Active tasks",
-  "dashboard.health.failedJobs": "Failed tasks"
+  "dashboard.resource.member": "Member"
 });
 Object.assign(messages["zh-Hans"], {
   "dashboard.metric.lifeReviewQueue": "待审核生活内容",
@@ -4461,8 +4340,6 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.action.reviewLifePostsSummary": "等待审核的教会生活内容",
   "dashboard.action.reviewPrayers": "待处理代祷",
   "dashboard.action.reviewPrayersSummary": "等待牧养审核的代祷请求",
-  "dashboard.action.failedJobs": "失败任务",
-  "dashboard.action.failedJobsSummary": "需要处理的后台任务",
   "dashboard.recentContent": "最近更新",
   "dashboard.noRecentContent": "暂无最近更新的内容。",
   "dashboard.column.title": "标题",
@@ -4471,9 +4348,7 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.column.updated": "更新时间",
   "dashboard.resource.sermon": "讲道",
   "dashboard.resource.life_post": "教会生活",
-  "dashboard.resource.member": "会友",
-  "dashboard.health.activeJobs": "执行中任务",
-  "dashboard.health.failedJobs": "失败任务"
+  "dashboard.resource.member": "会友"
 });
 Object.assign(messages.es, {
   "dashboard.metric.lifeReviewQueue": "Contenido pendiente de revisión",
@@ -4485,8 +4360,6 @@ Object.assign(messages.es, {
   "dashboard.action.reviewLifePostsSummary": "Contenido de vida de iglesia pendiente",
   "dashboard.action.reviewPrayers": "Revisar peticiones",
   "dashboard.action.reviewPrayersSummary": "Peticiones pendientes de moderación pastoral",
-  "dashboard.action.failedJobs": "Resolver tareas fallidas",
-  "dashboard.action.failedJobsSummary": "Tareas del sistema que requieren atención",
   "dashboard.recentContent": "Actualizado recientemente",
   "dashboard.noRecentContent": "No hay contenido actualizado recientemente.",
   "dashboard.column.title": "Título",
@@ -4495,9 +4368,7 @@ Object.assign(messages.es, {
   "dashboard.column.updated": "Actualizado",
   "dashboard.resource.sermon": "Sermón",
   "dashboard.resource.life_post": "Vida de iglesia",
-  "dashboard.resource.member": "Miembro",
-  "dashboard.health.activeJobs": "Tareas activas",
-  "dashboard.health.failedJobs": "Tareas fallidas"
+  "dashboard.resource.member": "Miembro"
 });
 Object.assign(messages["zh-Hant"], {
   "dashboard.metric.lifeReviewQueue": "待審核生活內容",
@@ -4509,8 +4380,6 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.action.reviewLifePostsSummary": "等待審核的教會生活內容",
   "dashboard.action.reviewPrayers": "待處理代禱",
   "dashboard.action.reviewPrayersSummary": "等待牧養審核的代禱請求",
-  "dashboard.action.failedJobs": "失敗任務",
-  "dashboard.action.failedJobsSummary": "需要處理的後台任務",
   "dashboard.recentContent": "最近更新",
   "dashboard.noRecentContent": "暫無最近更新的內容。",
   "dashboard.column.title": "標題",
@@ -4519,9 +4388,7 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.column.updated": "更新時間",
   "dashboard.resource.sermon": "講道",
   "dashboard.resource.life_post": "教會生活",
-  "dashboard.resource.member": "會友",
-  "dashboard.health.activeJobs": "執行中任務",
-  "dashboard.health.failedJobs": "失敗任務"
+  "dashboard.resource.member": "會友"
 });
 
 Object.assign(messages.en, {
@@ -5022,32 +4889,6 @@ Object.assign(messages["zh-Hant"], {
   "members.emergencyContact": "緊急聯絡人",
   "members.yearInvalid": "請輸入 1900 至 2100 之間的四位年份。",
   "members.refreshFailed": "會友列表重新整理失敗，已保留上次成功載入的結果。"
-});
-
-Object.assign(messages.en, {
-  "jobs.subtitle":
-    "Review background job history, system health, and sermon production diagnostics.",
-  "jobs.readinessTitle": "Sermon production readiness"
-});
-
-Object.assign(messages.es, {
-  "System diagnostics": "Diagnóstico del sistema",
-  "Job queue": "Cola de tareas",
-  "jobs.subtitle":
-    "Revise el historial de tareas en segundo plano, el estado del sistema y los diagnósticos de producción de sermones.",
-  "jobs.readinessTitle": "Preparación de producción de sermones",
-  "jobs.pipelineChecks":
-    "Comprueba Postgres, el almacenamiento de audio y el flujo local de paquetes de sermones.",
-  "jobs.filterSubtitle": "Filtre por estado, tipo o sermón."
-});
-
-Object.assign(messages["zh-Hant"], {
-  "System diagnostics": "系統診斷",
-  "Job queue": "任務佇列",
-  "jobs.subtitle": "查看背景任務歷史、系統狀態和講道製作診斷。",
-  "jobs.readinessTitle": "講道製作準備度",
-  "jobs.pipelineChecks": "檢查 Postgres、音訊儲存和本地講道包上傳鏈路。",
-  "jobs.filterSubtitle": "按狀態、類型或講道篩選。"
 });
 
 Object.assign(messages.en, {

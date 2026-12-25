@@ -104,7 +104,7 @@ describe("admin API client failures", () => {
   test("reads a JSON body without the backend's error object as unexpected", async () => {
     answer(() => Response.json({ message: "Bad gateway" }, { status: 504 }));
 
-    const error = await failureOf(client.get("/admin/jobs"));
+    const error = await failureOf(client.get("/admin/sermons"));
     expect(error.kind).toBe("unexpected_response");
     expect(error.statusCode).toBe(504);
   });

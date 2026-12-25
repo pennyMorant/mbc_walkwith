@@ -109,11 +109,6 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
 - Users and roles: `apps/admin_web/src/core/api/admin_users.ts`
   - `useAdminAccountNameOptions` reads `listAdminUsers()` under `users:read`
     to name assignees and audit actors.
-- Jobs: `apps/admin_web/src/core/api/jobs.ts`
-  - The job queue pages with the backend's `nextCursor` (creation time and
-    id) through an infinite query and passes it back unchanged. Its record
-    filter is a sermon picked by title and sends `resourceType=sermon` with
-    the sermon id.
 - Audit logs: `apps/admin_web/src/core/api/audit_logs.ts`
   - The helper returns the typed audit page (`items` plus `nextCursor`) and
     accepts the backend-issued composite cursor. Callers query with the applied

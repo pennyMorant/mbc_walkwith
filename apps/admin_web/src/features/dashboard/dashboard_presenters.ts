@@ -1,6 +1,5 @@
 import type {
   DashboardActionItem,
-  DashboardHealthItem,
   DashboardMetric,
   DashboardRecentContent
 } from "@mbc/api-contracts";
@@ -60,14 +59,6 @@ export function dashboardRecentStatusLabel(
     : lifeLabel(t, "status", item.status);
 }
 
-/** When the system status was read: "As of {time}" in the admin's language. */
-export function dashboardHealthAsOf(value: string, t: Translate, locale: AppLocale) {
-  return t("dashboard.health.asOf").replace(
-    "{time}",
-    formatDashboardTimestamp(value, locale)
-  );
-}
-
 /** The page title greets the admin by the time of day. */
 export function dashboardGreetingKey(hour: number) {
   if (hour < 12) return "dashboard.greeting.morning";
@@ -93,24 +84,18 @@ export function dashboardRecentStatusTone(status: string): AdminStatusTone {
   return "neutral";
 }
 
-/** A work item or health check that needs attention shows it; others stay quiet. */
+/** A work item that needs attention shows it; others stay quiet. */
 export function dashboardAttentionTone(
-  tone: DashboardActionItem["tone"] | DashboardHealthItem["status"]
+  tone: DashboardActionItem["tone"]
 ): AdminStatusTone {
   if (tone === "error") return "danger";
   if (tone === "warning") return "warning";
-  if (tone === "healthy" || tone === "success") return "success";
+  if (tone === "success") return "success";
   return "neutral";
 }
 
 /** The line icon for a work item. */
 export function dashboardQueueIcon(id: string) {
   if (id === "pending_prayers") return "mdi-hands-pray";
-  if (id === "failed_jobs") return "mdi-alert-circle-outline";
   return "mdi-clipboard-text-outline";
-}
-
-/** The line icon for a health check. */
-export function dashboardHealthIcon(id: string) {
-  return id === "failed_jobs" ? "mdi-alert-circle-outline" : "mdi-progress-clock";
 }

@@ -15,8 +15,7 @@ const consumers = await Promise.all(
     "prayer/components/PrayerRequestsTable.vue",
     "dashboard/components/DashboardRecentContent.vue",
     "sermons/components/SermonLibraryCard.vue",
-    "life-posts/components/LifePostLibraryCard.vue",
-    "jobs/components/JobQueueCard.vue"
+    "life-posts/components/LifePostLibraryCard.vue"
   ].map((path) =>
     Bun.file(new URL(`../src/features/${path}`, import.meta.url)).text()
   )
