@@ -10,6 +10,8 @@ import {
   groupTaskStatusOptions
 } from "@/core/api/group_activity";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -30,6 +32,7 @@ const materialType = defineModel<GroupMaterialType | "">("materialType", {
 defineProps<{
   filterState: AdminFilterBarState;
   materials: GroupMaterialAssignment[];
+  pages: ListPages;
   pending: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
@@ -161,6 +164,7 @@ function updateStatus(
         </div>
       </template>
     </AdminResponsiveTable>
+    <AdminLoadMore :pages="pages" />
 
     <div v-if="canManage" class="group-inline-form ma-4">
       <AdminSection :title="t('Assign material')" :level="3">

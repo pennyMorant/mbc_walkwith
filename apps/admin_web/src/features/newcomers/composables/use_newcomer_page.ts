@@ -61,6 +61,7 @@ export function useNewcomerPage() {
     filters,
     newcomers,
     newcomersQuery,
+    pages,
     refreshList
   } = listQuery;
   const followUpsQuery = useQuery({
@@ -296,6 +297,7 @@ export function useNewcomerPage() {
     form,
     newcomers,
     newcomersQuery,
+    pages,
     listErrorMessage,
     listRefreshErrorMessage,
     mutationErrorMessage,

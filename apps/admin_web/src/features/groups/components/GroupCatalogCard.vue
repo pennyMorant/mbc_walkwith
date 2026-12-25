@@ -2,6 +2,8 @@
 import type { MinistryGroup } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
@@ -21,6 +23,7 @@ defineProps<{
   filterState: AdminFilterBarState;
   refreshErrorMessage: string;
   groups: MinistryGroup[];
+  pages: ListPages;
   pending: boolean;
   selectedGroupId: string | null;
   statusItems: Array<{ title: string; value: string }>;
@@ -112,6 +115,7 @@ const { t } = useI18n();
           </template>
         </v-list-item>
       </v-list>
+      <AdminLoadMore :pages="pages" />
     </AdminDataState>
   </v-card>
 </template>

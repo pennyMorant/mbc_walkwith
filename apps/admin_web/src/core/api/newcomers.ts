@@ -15,6 +15,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type NewcomerFilters = QueryWithSelectAll<
@@ -24,18 +25,17 @@ export type NewcomerFilters = QueryWithSelectAll<
 
 export async function listNewcomers(
   filters: NewcomerFilters = {}
-): Promise<NewcomerProfile[]> {
+): Promise<ListPage<NewcomerProfile>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
   appendParam(params, "assigneeAdminUserId", filters.assigneeAdminUserId);
-  return (
-    await apiClient.getData(
-      `/admin/newcomers?${params.toString()}`,
-      newcomerProfileListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/newcomers?${params.toString()}`,
+    newcomerProfileListResponseSchema
+  );
 }
 
 export async function getNewcomer(

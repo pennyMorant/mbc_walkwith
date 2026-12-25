@@ -73,6 +73,7 @@ const {
   initialError,
   refreshError,
   filterState,
+  pages,
   refreshList
 } = useMemberListQuery(queryClient);
 const canPickGroup = computed(() => authStore.can("groups:read"));
@@ -311,12 +312,13 @@ watch(drawer, (open) => {
           :no-data-text="t('filters.noMatches')"
         />
         <template #meta>
-          <AdminShownCount :count="members.length" />
+          <AdminShownCount :count="members.length" :more="pages.more" />
         </template>
       </AdminFilterBar>
       <v-divider />
       <MemberResults
         :members="members"
+        :pages="pages"
         :pending="membersQuery.isPending.value"
         :error-message="listErrorMessage"
         :refresh-error-message="refreshErrorMessage"

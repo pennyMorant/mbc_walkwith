@@ -6,6 +6,8 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
@@ -31,6 +33,7 @@ defineProps<{
   filterState: AdminFilterBarState;
   course: Course;
   enrollments: CourseEnrollment[];
+  pages: ListPages;
   canManage: boolean;
   pending: boolean;
   mutationPending: boolean;
@@ -187,5 +190,6 @@ const { t } = useI18n();
         </div>
       </template>
     </AdminResponsiveTable>
+    <AdminLoadMore :pages="pages" />
   </div>
 </template>

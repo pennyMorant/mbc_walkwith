@@ -13,12 +13,14 @@ import { groupLabelItems, groupVisibilityItems } from "../group_presenters";
 const {
   applicationFilterState,
   applicationFilters,
+  applicationPages,
   applications,
   applicationsCommandErrorMessage,
   applicationsErrorMessage,
   applicationsQuery,
   applicationsRefreshErrorMessage,
   attendance,
+  attendancePages,
   attendanceCommandErrorMessage,
   attendanceErrorMessage,
   attendanceErrors,
@@ -39,6 +41,7 @@ const {
   filters,
   filteredMemberships,
   form,
+  groupPages,
   groups,
   groupsQuery,
   listErrorMessage,
@@ -48,6 +51,7 @@ const {
   materialFilters,
   materialForm,
   materialMutationPending,
+  materialPages,
   materials,
   materialsCommandErrorMessage,
   materialsErrorMessage,
@@ -110,6 +114,7 @@ const {
           :error-message="listErrorMessage"
           :refresh-error-message="listRefreshErrorMessage"
           :groups="groups"
+          :pages="groupPages"
           :pending="groupsQuery.isPending.value"
           :selected-group-id="selectedGroup?.id ?? null"
           @edit="editGroup"
@@ -135,10 +140,13 @@ const {
           v-model:attendance-form="attendanceForm"
           :group="selectedGroup"
           :applications="applications"
+          :application-pages="applicationPages"
           :memberships="filteredMemberships"
           :attendance-memberships="memberships"
           :materials="materials"
+          :material-pages="materialPages"
           :attendance="attendance"
+          :attendance-pages="attendancePages"
           :applications-pending="applicationsQuery.isPending.value"
           :applications-error-message="applicationsErrorMessage"
           :applications-refresh-error-message="applicationsRefreshErrorMessage"

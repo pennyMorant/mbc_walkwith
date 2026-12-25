@@ -1,14 +1,14 @@
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import type { QueryClient } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
 import { listPrayerRequests } from "@/core/api/prayer_requests";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createPrayerListFilterForm,
   prayerListFilterSnapshot,
-  samePrayerListFilters,
-  type PrayerListFilterSnapshot
+  samePrayerListFilters
 } from "../prayer_workspace_models";
 
 type PrayerListQueryClient = Pick<QueryClient, "invalidateQueries">;
@@ -23,16 +23,15 @@ export function usePrayerListQuery(queryClient: PrayerListQueryClient) {
     searchKeys: ["query"]
   });
   const appliedFilters = filterState.applied;
-  const requestsQuery = useQuery({
-    queryKey: ["prayer-requests", appliedFilters],
-    queryFn: ({ queryKey }) =>
-      listPrayerRequests({
-        ...(queryKey[1] as PrayerListFilterSnapshot),
-        limit: 50
-      })
+  const {
+    query: requestsQuery,
+    rows: requests,
+    pages
+  } = usePagedListQuery({
+    queryKey: () => ["prayer-requests", appliedFilters.value] as const,
+    readPage: ([, filterSnapshot], cursor) =>
+      listPrayerRequests({ ...filterSnapshot, limit: 50, cursor })
   });
-
-  const requests = computed(() => requestsQuery.data.value ?? []);
   const initialError = computed(() =>
     requestsQuery.data.value === undefined ? requestsQuery.error.value : null
   );
@@ -49,6 +48,7 @@ export function usePrayerListQuery(queryClient: PrayerListQueryClient) {
 
   return {
     filterState,
+    pages,
     filters,
     initialError,
     refreshError,

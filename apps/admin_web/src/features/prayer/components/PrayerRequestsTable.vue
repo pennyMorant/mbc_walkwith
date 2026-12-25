@@ -2,6 +2,8 @@
 import type { AdminPrayerRequest } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
@@ -30,6 +32,7 @@ const filters = defineModel<PrayerListFilterForm>("filters", {
 });
 defineProps<{
   requests: AdminPrayerRequest[];
+  pages: ListPages;
   pending: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
@@ -78,7 +81,7 @@ const { locale, t } = useI18n();
         :no-data-text="t('filters.noMatches')"
       />
       <template #meta>
-        <AdminShownCount :count="requests.length" />
+        <AdminShownCount :count="requests.length" :more="pages.more" />
       </template>
     </AdminFilterBar>
 
@@ -167,6 +170,7 @@ const { locale, t } = useI18n();
       </div>
         </template>
       </AdminResponsiveTable>
+      <AdminLoadMore :pages="pages" />
     </AdminDataState>
   </v-card>
 </template>

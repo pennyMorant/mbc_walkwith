@@ -3,6 +3,8 @@ import type { CareRequestAdmin } from "@mbc/api-contracts";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -18,6 +20,7 @@ import {
 
 defineProps<{
   requests: CareRequestAdmin[];
+  pages: ListPages;
   pending: boolean;
   errorMessage: string;
 }>();
@@ -109,5 +112,6 @@ const { locale, t } = useI18n();
     </div>
       </template>
     </AdminResponsiveTable>
+    <AdminLoadMore :pages="pages" />
   </AdminDataState>
 </template>

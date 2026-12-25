@@ -24,7 +24,7 @@ const sermon = (id: string, title: string) => ({
 describe("names in pickers", () => {
   test("a group just added is offered at once", async () => {
     const groups: object[] = [];
-    api.on("GET /groups", () => ({ items: groups }));
+    api.on("GET /groups", () => ({ items: groups, nextCursor: null }));
     api.on("POST /groups", ({ body }) => {
       const group = {
         ...(body as object), id: "g1", memberCount: 0, myApplicationId: null,

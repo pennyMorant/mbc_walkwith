@@ -1,7 +1,8 @@
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import type { QueryClient } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
 import { listMembers } from "@/core/api/members";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -22,12 +23,15 @@ export function useMemberListQuery(queryClient: MemberListQueryClient) {
     searchKeys: ["query"]
   });
   const appliedFilters = filterState.applied;
-  const membersQuery = useQuery({
-    queryKey: ["members", appliedFilters],
-    queryFn: ({ queryKey }) => listMembers(queryKey[1] as typeof appliedFilters.value)
+  const {
+    query: membersQuery,
+    rows: members,
+    pages
+  } = usePagedListQuery({
+    queryKey: () => ["members", appliedFilters.value] as const,
+    readPage: ([, filterSnapshot], cursor) =>
+      listMembers({ ...filterSnapshot, cursor })
   });
-
-  const members = computed(() => membersQuery.data.value ?? []);
   const initialError = computed(() =>
     membersQuery.data.value === undefined ? membersQuery.error.value : null
   );
@@ -49,6 +53,7 @@ export function useMemberListQuery(queryClient: MemberListQueryClient) {
     initialError,
     refreshError,
     filterState,
+    pages,
     refreshList
   };
 }

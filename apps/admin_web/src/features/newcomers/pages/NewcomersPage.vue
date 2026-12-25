@@ -45,6 +45,7 @@ const {
   form,
   newcomers,
   newcomersQuery,
+  pages,
   listErrorMessage,
   listRefreshErrorMessage,
   mutationErrorMessage,
@@ -75,10 +76,12 @@ const {
         :filter-state="filterState"
         :status-items="newcomerStatusItems(t, t('common.all'))"
         :shown-count="newcomers.length"
+        :has-more="pages.more"
       />
       <v-divider />
       <NewcomerResults
         :newcomers="newcomers"
+        :pages="pages"
         :pending="newcomersQuery.isPending.value"
         :error-message="listErrorMessage"
         :refresh-error-message="listRefreshErrorMessage"

@@ -1,14 +1,14 @@
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import type { QueryClient } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
 import { listNewcomers } from "@/core/api/newcomers";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createNewcomerListFilterForm,
   newcomerListFilterSnapshot,
-  sameNewcomerListFilters,
-  type NewcomerListFilterSnapshot
+  sameNewcomerListFilters
 } from "../newcomer_workspace_models";
 
 type NewcomerListQueryClient = Pick<QueryClient, "invalidateQueries">;
@@ -23,16 +23,15 @@ export function useNewcomerListQuery(queryClient: NewcomerListQueryClient) {
     searchKeys: ["query"]
   });
   const appliedFilters = filterState.applied;
-  const newcomersQuery = useQuery({
-    queryKey: ["newcomers", appliedFilters],
-    queryFn: ({ queryKey }) =>
-      listNewcomers({
-        ...(queryKey[1] as NewcomerListFilterSnapshot),
-        limit: 100
-      })
+  const {
+    query: newcomersQuery,
+    rows: newcomers,
+    pages
+  } = usePagedListQuery({
+    queryKey: () => ["newcomers", appliedFilters.value] as const,
+    readPage: ([, filterSnapshot], cursor) =>
+      listNewcomers({ ...filterSnapshot, limit: 100, cursor })
   });
-
-  const newcomers = computed(() => newcomersQuery.data.value ?? []);
   const initialError = computed(() =>
     newcomersQuery.data.value === undefined ? newcomersQuery.error.value : null
   );
@@ -54,6 +53,7 @@ export function useNewcomerListQuery(queryClient: NewcomerListQueryClient) {
     initialError,
     refreshError,
     filterState,
+    pages,
     refreshList
   };
 }

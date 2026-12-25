@@ -11,6 +11,7 @@ defineProps<{
   filterState: AdminFilterBarState;
   statusItems: Array<{ title: string; value: string }>;
   shownCount: number;
+  hasMore: boolean;
 }>();
 
 const query = defineModel<string>("query", { required: true });
@@ -35,7 +36,7 @@ const { t } = useI18n();
     </template>
     <AdminFilterSelect v-model="status" :label="t('Status')" :items="statusItems" />
     <template #meta>
-      <AdminShownCount :count="shownCount" />
+      <AdminShownCount :count="shownCount" :more="hasMore" />
     </template>
   </AdminFilterBar>
 </template>

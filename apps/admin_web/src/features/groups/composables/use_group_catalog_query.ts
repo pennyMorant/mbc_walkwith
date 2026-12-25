@@ -1,14 +1,14 @@
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import type { QueryClient } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
 import { listGroups } from "@/core/api/groups";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createGroupCatalogFilterForm,
   groupCatalogFilterSnapshot,
-  sameGroupCatalogFilters,
-  type GroupCatalogFilterSnapshot
+  sameGroupCatalogFilters
 } from "../group_workspace_models";
 
 type GroupCatalogQueryClient = Pick<QueryClient, "invalidateQueries">;
@@ -23,16 +23,15 @@ export function useGroupCatalogQuery(queryClient: GroupCatalogQueryClient) {
     searchKeys: ["query"]
   });
   const appliedFilters = filterState.applied;
-  const groupsQuery = useQuery({
-    queryKey: ["groups", appliedFilters],
-    queryFn: ({ queryKey }) =>
-      listGroups({
-        ...(queryKey[1] as GroupCatalogFilterSnapshot),
-        limit: 50
-      })
+  const {
+    query: groupsQuery,
+    rows: groups,
+    pages
+  } = usePagedListQuery({
+    queryKey: () => ["groups", appliedFilters.value] as const,
+    readPage: ([, filterSnapshot], cursor) =>
+      listGroups({ ...filterSnapshot, limit: 50, cursor })
   });
-
-  const groups = computed(() => groupsQuery.data.value ?? []);
   const initialError = computed(() =>
     groupsQuery.data.value === undefined ? groupsQuery.error.value : null
   );
@@ -54,6 +53,7 @@ export function useGroupCatalogQuery(queryClient: GroupCatalogQueryClient) {
     initialError,
     refreshError,
     filterState,
+    pages,
     refreshList
   };
 }

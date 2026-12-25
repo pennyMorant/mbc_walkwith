@@ -7,6 +7,8 @@ import { computed } from "vue";
 
 import type { ServingAvailabilityFilters } from "@/core/api/serving";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -35,6 +37,7 @@ const filters = defineModel<ServingAvailabilityFilters>("filters", {
 const props = defineProps<{
   filterState: AdminFilterBarState;
   records: ServingAvailabilityRecord[];
+  pages: ListPages;
   members: ServingMemberOption[];
   selectableMembers: ServingMemberOption[];
   errorMessage: string;
@@ -224,6 +227,7 @@ const filterMemberItems = computed(() =>
           </div>
         </template>
       </AdminResponsiveTable>
+      <AdminLoadMore :pages="pages" />
     </AdminDataState>
   </div>
 </template>

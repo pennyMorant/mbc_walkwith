@@ -29,6 +29,7 @@ function render(groupNames: ReadonlyMap<string, string> | null, showGroup = true
   return renderComponent(MemberResults, {
     props: {
       members,
+      pages: { more: false, loading: false, load() {} },
       pending: false,
       errorMessage: "",
       refreshErrorMessage: "",

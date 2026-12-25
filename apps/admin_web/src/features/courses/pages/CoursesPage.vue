@@ -16,6 +16,7 @@ const {
   courseFilterState,
   courseStatusOptions,
   courseMutationErrorMessage,
+  coursePages,
   courses,
   coursesQuery,
   createLesson,
@@ -29,6 +30,7 @@ const {
   enrollmentMutation,
   pendingEnrollmentId,
   pendingEnrollmentStatus,
+  enrollmentPages,
   enrollments,
   lessonEditor,
   lessonErrors,
@@ -87,6 +89,7 @@ const {
           :visibility-items="codeLabelItems(t, 'visibilityLabel', ['public', 'members', 'private'], t('common.all'))"
           :filter-state="courseFilterState"
           :courses="courses"
+          :pages="coursePages"
           :error-message="listErrorMessage"
           :refresh-error-message="listRefreshErrorMessage"
           :pending="coursesQuery.isPending.value"
@@ -105,6 +108,7 @@ const {
           :course="selectedCourse"
           :lessons="lessons"
           :enrollments="enrollments"
+          :enrollment-pages="enrollmentPages"
           :can-manage="canManage"
           :lesson-errors="lessonErrors"
           :lessons-pending="lessonsQuery.isPending.value"

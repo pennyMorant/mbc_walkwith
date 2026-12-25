@@ -2,7 +2,6 @@
 import type {
   DiscipleshipAssignment,
   DiscipleshipAssignmentCreateRequest,
-  DiscipleshipAssignmentStatus,
   DiscipleshipStage,
   DiscipleshipTask,
   DiscipleshipTaskStatus
@@ -14,25 +13,23 @@ import {
   usePersonNames,
   type AdminNameOption
 } from "@/core/query/use_admin_name_options";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import type { FormErrors } from "@/core/ui/use_form_check";
+import type { DiscipleshipAssignmentFilterForm } from "../discipleship_workspace_models";
 import DiscipleshipAssignmentResults from "./DiscipleshipAssignmentResults.vue";
 import DiscipleshipProgressDrawer from "./DiscipleshipProgressDrawer.vue";
 import DiscipleshipRecoveryAlerts from "./DiscipleshipRecoveryAlerts.vue";
 
-type AssignmentFilters = {
-  status: DiscipleshipAssignmentStatus | "";
-  userId: string;
-};
-
 const props = defineProps<{
-  assignmentFilters: AssignmentFilters;
+  assignmentFilters: DiscipleshipAssignmentFilterForm;
   filterState: AdminFilterBarState;
   assignmentForm: DiscipleshipAssignmentCreateRequest;
   assignments: DiscipleshipAssignment[];
+  pages: ListPages;
   assignmentSourceTypeItems: unknown[];
   assignmentStatusItems: unknown[];
   canManage: boolean;
@@ -186,6 +183,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
     <DiscipleshipAssignmentResults
       v-else
       :assignments="assignments"
+      :pages="pages"
       :has-tasks="tasks.length > 0"
       :task-titles="taskTitles"
       :member-names="memberNames"

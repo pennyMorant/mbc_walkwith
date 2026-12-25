@@ -18,6 +18,7 @@ const {
   assignmentCommandError,
   assignmentFilters,
   assignmentForm,
+  assignmentPages,
   assignments,
   assignmentsErrorMessage,
   assignmentsPending,
@@ -39,6 +40,7 @@ const {
   journeyErrors,
   journeyFilterStatusItems,
   journeyStatusItems,
+  journeyPages,
   journeys,
   journeysFetching,
   journeysPending,
@@ -104,6 +106,7 @@ const {
           :error-message="listErrorMessage"
           :fetching="journeysFetching"
           :journeys="journeys"
+          :pages="journeyPages"
           :pending="journeysPending"
           :refresh-error-message="listRefreshErrorMessage"
           :selected-journey-id="selectedJourney?.id ?? null"
@@ -162,6 +165,7 @@ const {
             :assignment-filters="assignmentFilters"
             :assignment-form="assignmentForm"
             :assignments="assignments"
+            :pages="assignmentPages"
             :assignment-source-type-items="assignmentSourceTypeItems"
             :assignment-status-items="assignmentStatusItems"
             :can-manage="canManage"

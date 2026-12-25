@@ -16,7 +16,7 @@ describe("prayer query and command state", () => {
       Bun.file(new URL(paths.table, import.meta.url)).text()
     ]);
 
-    expect(query).toContain('queryKey: ["prayer-requests", appliedFilters]');
+    expect(query).toContain('["prayer-requests", appliedFilters.value] as const');
     expect(query).toContain("useAdminFilters({");
     expect(query).toContain("snapshot: prayerListFilterSnapshot");
     expect(query).toContain('searchKeys: ["query"]');

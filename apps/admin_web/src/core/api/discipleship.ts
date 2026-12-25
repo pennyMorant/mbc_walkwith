@@ -39,6 +39,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type DiscipleshipJourneyFilters = QueryWithSelectAll<
@@ -53,17 +54,16 @@ export type DiscipleshipAssignmentFilters = QueryWithSelectAll<
 
 export async function listDiscipleshipJourneys(
   filters: DiscipleshipJourneyFilters = {}
-): Promise<DiscipleshipJourney[]> {
+): Promise<ListPage<DiscipleshipJourney>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
-  return (
-    await apiClient.getData(
-      `/admin/discipleship/journeys?${params.toString()}`,
-      discipleshipJourneyListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/discipleship/journeys?${params.toString()}`,
+    discipleshipJourneyListResponseSchema
+  );
 }
 
 export async function createDiscipleshipJourney(
@@ -137,18 +137,17 @@ export async function listDiscipleshipTasks(
 
 export async function listDiscipleshipAssignments(
   filters: DiscipleshipAssignmentFilters = {}
-): Promise<DiscipleshipAssignment[]> {
+): Promise<ListPage<DiscipleshipAssignment>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "status", filters.status);
   appendParam(params, "userId", filters.userId);
   appendParam(params, "journeyId", filters.journeyId);
-  return (
-    await apiClient.getData(
-      `/admin/discipleship/assignments?${params.toString()}`,
-      discipleshipAssignmentListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/discipleship/assignments?${params.toString()}`,
+    discipleshipAssignmentListResponseSchema
+  );
 }
 
 export async function createDiscipleshipAssignment(

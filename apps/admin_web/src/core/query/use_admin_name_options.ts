@@ -11,6 +11,7 @@ import {
 
 import { listAdminUsers } from "@/core/api/admin_users";
 import { listGroups } from "@/core/api/groups";
+import { loadAllPages } from "@/core/api/list_page";
 import { getMember, listMembers } from "@/core/api/members";
 import { getNewcomer, listNewcomers } from "@/core/api/newcomers";
 import { getAdminSermon, listAdminSermons } from "@/core/api/sermons";
@@ -30,14 +31,15 @@ export function refreshAdminNameOptions(queryClient: {
 
 /**
  * Group names for pickers that store a group id (a filter or a field), read
- * from the groups list API. The picker shows names; the page still sends the
- * id. `enabled` is false when the account cannot read groups, so no request
+ * from every page of the groups list API. The picker shows names; the page
+ * still sends the id. `enabled` is false when the account cannot read groups, so no request
  * is made and the picker is not offered.
  */
 export function useGroupNameOptions(enabled: MaybeRefOrGetter<boolean>) {
   const query = useQuery({
     queryKey: ["admin-name-options", "groups"],
-    queryFn: () => listGroups({ limit: 100 }),
+    queryFn: () =>
+      loadAllPages((cursor) => listGroups({ limit: 100, cursor })),
     enabled: computed(() => toValue(enabled)),
     staleTime: 60_000
   });
@@ -95,11 +97,13 @@ const personSources: Record<
   }
 > = {
   members: {
-    search: (query) => listMembers({ query, limit: personPickerLimit }),
+    search: async (query) =>
+      (await listMembers({ query, limit: personPickerLimit })).items,
     byId: getMember
   },
   newcomers: {
-    search: (query) => listNewcomers({ query, limit: personPickerLimit }),
+    search: async (query) =>
+      (await listNewcomers({ query, limit: personPickerLimit })).items,
     byId: getNewcomer
   },
   sermons: {

@@ -30,6 +30,7 @@ const {
   moderationErrors,
   mutationErrorMessage,
   openRequest,
+  pages,
   requests,
   requestsQuery,
   refreshList,
@@ -57,6 +58,7 @@ const {
     <PrayerRequestsTable
       v-model:filters="filters"
       :requests="requests"
+      :pages="pages"
       :pending="requestsQuery.isPending.value"
       :error-message="listErrorMessage"
       :refresh-error-message="listRefreshErrorMessage"

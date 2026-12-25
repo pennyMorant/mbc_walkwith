@@ -1,5 +1,4 @@
 import type {
-  GroupAttendanceRecord,
   GroupAttendanceStatus,
   GroupAttendanceUpsertRequest,
   GroupMaterialAssignment,
@@ -9,7 +8,7 @@ import type {
   GroupTaskStatus,
   MinistryGroup
 } from "@mbc/api-contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, type ComputedRef, type Ref } from "vue";
 
 import {
@@ -19,6 +18,7 @@ import {
   updateGroupMaterial,
   upsertGroupAttendance
 } from "@/core/api/group_activity";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
@@ -82,35 +82,35 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
   });
   const selectedGroupId = computed(() => input.selectedGroup.value?.id ?? null);
 
-  const materialsQuery = useQuery({
-    queryKey: computed(() => [
-      "group-materials",
-      selectedGroupId.value,
-      { ...appliedMaterialFilters.value, limit: 100 }
-    ]),
-    enabled: computed(() => Boolean(selectedGroupId.value)),
-    queryFn: ({ queryKey }) => {
-      const groupId = queryKey[1] as string | null;
-      const query = queryKey[2] as typeof materialFilters & { limit: number };
-      return groupId
-        ? listGroupMaterials(groupId, query)
-        : Promise.resolve([] as GroupMaterialAssignment[]);
-    }
+  const {
+    query: materialsQuery,
+    rows: materials,
+    pages: materialPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      [
+        "group-materials",
+        selectedGroupId.value,
+        { ...appliedMaterialFilters.value, limit: 100 }
+      ] as const,
+    enabled: () => Boolean(selectedGroupId.value),
+    readPage: ([, groupId, query], cursor) =>
+      listGroupMaterials(groupId!, { ...query, cursor })
   });
-  const attendanceQuery = useQuery({
-    queryKey: computed(() => [
-      "group-attendance",
-      selectedGroupId.value,
-      { ...appliedAttendanceFilters.value, limit: 100 }
-    ]),
-    enabled: computed(() => Boolean(selectedGroupId.value)),
-    queryFn: ({ queryKey }) => {
-      const groupId = queryKey[1] as string | null;
-      const query = queryKey[2] as typeof attendanceFilters & { limit: number };
-      return groupId
-        ? listGroupAttendance(groupId, query)
-        : Promise.resolve([] as GroupAttendanceRecord[]);
-    }
+  const {
+    query: attendanceQuery,
+    rows: attendance,
+    pages: attendancePages
+  } = usePagedListQuery({
+    queryKey: () =>
+      [
+        "group-attendance",
+        selectedGroupId.value,
+        { ...appliedAttendanceFilters.value, limit: 100 }
+      ] as const,
+    enabled: () => Boolean(selectedGroupId.value),
+    readPage: ([, groupId, query], cursor) =>
+      listGroupAttendance(groupId!, { ...query, cursor })
   });
 
   function assertManage() {
@@ -193,8 +193,6 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
       input.feedback.capture(error, variables, context)
   });
 
-  const materials = computed(() => materialsQuery.data.value ?? []);
-  const attendance = computed(() => attendanceQuery.data.value ?? []);
   const invalidDate = () => input.t("A valid date and time is required.");
   const materialCheck = useFormCheck(() => ({
     title: materialForm.title.trim() ? null : input.t("form.required"),
@@ -298,6 +296,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
     attendanceForm,
     attendanceMutationPending,
     attendanceInitialError,
+    attendancePages,
     attendanceQuery,
     attendanceRefreshError,
     createMaterial,
@@ -306,6 +305,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
     materialFilters,
     materialForm,
     materialMutationPending,
+    materialPages,
     materials,
     materialsInitialError,
     materialsQuery,

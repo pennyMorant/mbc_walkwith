@@ -23,6 +23,7 @@ import {
 } from "@/core/api/care";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
@@ -83,9 +84,14 @@ type CareFollowUpIntent = {
   payload: CareFollowUpCreateRequest;
 };
 
-const requestsQuery = useQuery({
-  queryKey: ["care-requests", appliedFilters],
-  queryFn: () => listCareRequests(appliedFilters.value)
+const {
+  query: requestsQuery,
+  rows: requests,
+  pages
+} = usePagedListQuery({
+  queryKey: () => ["care-requests", appliedFilters.value] as const,
+  readPage: ([, filterSnapshot], cursor) =>
+    listCareRequests({ ...filterSnapshot, cursor })
 });
 const assigneesQuery = useQuery({
   queryKey: ["care-assignees"],
@@ -161,7 +167,6 @@ const followUpMutation = useMutation({
   }
 });
 
-const requests = computed(() => requestsQuery.data.value ?? []);
 const assignees = computed(() => assigneesQuery.data.value ?? []);
 const followUps = computed(() => followUpsQuery.data.value ?? []);
 const canManage = computed(() => authStore.can("care:manage"));
@@ -307,12 +312,13 @@ function addCareFollowUp() {
           :items="careStatusItems(t, t('common.all'))"
         />
         <template #meta>
-          <AdminShownCount :count="requests.length" />
+          <AdminShownCount :count="requests.length" :more="pages.more" />
         </template>
       </AdminFilterBar>
       <v-divider />
       <CareRequestResults
         :requests="requests"
+        :pages="pages"
         :pending="requestsQuery.isPending.value"
         :error-message="listErrorMessage"
         @open="openRequest"

@@ -20,6 +20,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type GroupMaterialFilters = QueryWithSelectAll<
@@ -39,17 +40,16 @@ export const groupAttendanceStatusOptions = groupAttendanceStatusSchema.options;
 export async function listGroupMaterials(
   groupId: string,
   filters: GroupMaterialFilters = {}
-): Promise<GroupMaterialAssignment[]> {
+): Promise<ListPage<GroupMaterialAssignment>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "status", filters.status);
   appendParam(params, "materialType", filters.materialType);
-  return (
-    await apiClient.getData(
-      `/admin/groups/${pathSegment(groupId)}/materials?${params.toString()}`,
-      groupMaterialAssignmentListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/groups/${pathSegment(groupId)}/materials?${params.toString()}`,
+    groupMaterialAssignmentListResponseSchema
+  );
 }
 
 export async function createGroupMaterial(
@@ -80,18 +80,17 @@ export async function updateGroupMaterial(
 export async function listGroupAttendance(
   groupId: string,
   filters: GroupAttendanceFilters = {}
-): Promise<GroupAttendanceRecord[]> {
+): Promise<ListPage<GroupAttendanceRecord>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "from", filters.from);
   appendParam(params, "to", filters.to);
   appendParam(params, "status", filters.status);
-  return (
-    await apiClient.getData(
-      `/admin/groups/${pathSegment(groupId)}/attendance?${params.toString()}`,
-      groupAttendanceListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/groups/${pathSegment(groupId)}/attendance?${params.toString()}`,
+    groupAttendanceListResponseSchema
+  );
 }
 
 export async function upsertGroupAttendance(

@@ -1,5 +1,4 @@
 import type {
-  CourseEnrollment,
   CourseEnrollmentStatus,
   CourseLesson
 } from "@mbc/api-contracts";
@@ -11,6 +10,7 @@ import {
   listCourseEnrollments,
   listCourseLessons
 } from "@/core/api/courses";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 type CourseWorkspaceQueryClient = Pick<QueryClient, "invalidateQueries">;
@@ -46,24 +46,23 @@ export function useCourseWorkspaceQueries(
         : Promise.resolve([] as CourseLesson[]);
     }
   });
-  const enrollmentsQuery = useQuery({
-    queryKey: computed(() => [
-      "course-enrollments",
-      selectedCourseId.value,
-      appliedEnrollmentFilters.value
-    ]),
-    enabled: computed(() => Boolean(selectedCourseId.value)),
-    queryFn: ({ queryKey }) => {
-      const courseId = queryKey[1] as string | null;
-      const query = queryKey[2] as typeof appliedEnrollmentFilters.value;
-      return courseId
-        ? listCourseEnrollments(courseId, query)
-        : Promise.resolve([] as CourseEnrollment[]);
-    }
+  const {
+    query: enrollmentsQuery,
+    rows: enrollments,
+    pages: enrollmentPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      [
+        "course-enrollments",
+        selectedCourseId.value,
+        appliedEnrollmentFilters.value
+      ] as const,
+    enabled: () => Boolean(selectedCourseId.value),
+    readPage: ([, courseId, query], cursor) =>
+      listCourseEnrollments(courseId!, { ...query, cursor })
   });
 
   const lessons = computed(() => lessonsQuery.data.value ?? []);
-  const enrollments = computed(() => enrollmentsQuery.data.value ?? []);
   const lessonsErrorMessage = computed(() =>
     queryErrorMessage(lessonsQuery.data.value, lessonsQuery.error.value, false)
   );
@@ -115,6 +114,7 @@ export function useCourseWorkspaceQueries(
   return {
     enrollmentFilterState,
     enrollmentFilters,
+    enrollmentPages,
     enrollments,
     enrollmentsErrorMessage,
     enrollmentsQuery,

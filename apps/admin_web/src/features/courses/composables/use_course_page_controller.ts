@@ -55,6 +55,7 @@ export function useCoursePageController() {
     initialError: coursesError,
     refreshError: coursesRefreshError,
     filterState: courseFilterState,
+    pages: coursePages,
     refreshList: refreshCourses
   } = useCourseCatalogQuery(queryClient);
   const form = reactive<CourseUpsertRequest>(emptyCourseForm());
@@ -68,6 +69,7 @@ export function useCoursePageController() {
   const {
     enrollmentFilterState,
     enrollmentFilters,
+    enrollmentPages,
     enrollments,
     enrollmentsErrorMessage,
     enrollmentsQuery,
@@ -281,7 +283,7 @@ export function useCoursePageController() {
       return;
     }
     selectedCourse.value =
-      coursesQuery.data.value?.find((course) => course.id === courseId) ??
+      courses.value.find((course) => course.id === courseId) ??
       selectedCourse.value;
   }
 
@@ -400,6 +402,7 @@ export function useCoursePageController() {
     courseFilterState,
     courseStatusOptions,
     courseMutationErrorMessage,
+    coursePages,
     courses,
     coursesQuery,
     createLesson,
@@ -413,6 +416,7 @@ export function useCoursePageController() {
     enrollmentMutation,
     pendingEnrollmentId,
     pendingEnrollmentStatus,
+    enrollmentPages,
     enrollments,
     enrollmentsErrorMessage,
     enrollmentsQuery,

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, reactive, watch } from "vue";
 
+import { loadAllPages } from "@/core/api/list_page";
 import {
   listServingAssignments,
   listServingAvailability,
@@ -12,6 +13,7 @@ import {
   type ServingAvailabilityFilters,
   type ServingCheckInFilters
 } from "@/core/api/serving";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import { servingCheckInRequiresReason } from "../serving_presenters";
@@ -70,9 +72,11 @@ export function useServingWorkspaceState(t: (key: string) => string) {
   const appliedAvailabilityFilters = availabilityFilterState.applied;
   const appliedCheckInFilters = checkInFilterState.applied;
 
+  // Pickers and names need every row, so these read all pages.
   const membersQuery = useQuery({
     queryKey: ["serving-members"],
-    queryFn: () => listServingMembers({ limit: 200 })
+    queryFn: () =>
+      loadAllPages((cursor) => listServingMembers({ limit: 200, cursor }))
   });
   const teamsQuery = useQuery({
     queryKey: ["serving-teams"],
@@ -84,47 +88,45 @@ export function useServingWorkspaceState(t: (key: string) => string) {
   });
   const assignmentDirectoryQuery = useQuery({
     queryKey: ["serving-assignments", "directory"],
-    queryFn: () => listServingAssignments({ limit: 500 })
+    queryFn: () =>
+      loadAllPages((cursor) =>
+        listServingAssignments({ limit: 500, cursor })
+      )
   });
-  const assignmentsQuery = useQuery({
-    queryKey: computed(() => [
-      "serving-assignments",
-      "workspace",
-      appliedAssignmentFilters.value
-    ]),
-    queryFn: ({ queryKey }) =>
-      listServingAssignments({
-        ...(queryKey[2] as ServingAssignmentFilters),
-        limit: 100
-      })
+  const {
+    query: assignmentsQuery,
+    rows: assignments,
+    pages: assignmentPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      ["serving-assignments", "workspace", appliedAssignmentFilters.value] as const,
+    readPage: ([, , filterSnapshot], cursor) =>
+      listServingAssignments({ ...filterSnapshot, limit: 100, cursor })
   });
-  const availabilityQuery = useQuery({
-    queryKey: computed(() => [
-      "serving-availability",
-      "workspace",
-      appliedAvailabilityFilters.value
-    ]),
-    queryFn: ({ queryKey }) =>
-      listServingAvailability({
-        ...(queryKey[2] as ServingAvailabilityFilters),
-        limit: 100
-      })
+  const {
+    query: availabilityQuery,
+    rows: availability,
+    pages: availabilityPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      ["serving-availability", "workspace", appliedAvailabilityFilters.value] as const,
+    readPage: ([, , filterSnapshot], cursor) =>
+      listServingAvailability({ ...filterSnapshot, limit: 100, cursor })
   });
   const checkInDirectoryQuery = useQuery({
     queryKey: ["serving-check-ins", "directory"],
-    queryFn: () => listServingCheckIns({ limit: 500 })
+    queryFn: () =>
+      loadAllPages((cursor) => listServingCheckIns({ limit: 500, cursor }))
   });
-  const checkInsQuery = useQuery({
-    queryKey: computed(() => [
-      "serving-check-ins",
-      "workspace",
-      appliedCheckInFilters.value
-    ]),
-    queryFn: ({ queryKey }) =>
-      listServingCheckIns({
-        ...(queryKey[2] as ServingCheckInFilters),
-        limit: 100
-      })
+  const {
+    query: checkInsQuery,
+    rows: checkIns,
+    pages: checkInPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      ["serving-check-ins", "workspace", appliedCheckInFilters.value] as const,
+    readPage: ([, , filterSnapshot], cursor) =>
+      listServingCheckIns({ ...filterSnapshot, limit: 100, cursor })
   });
 
   const members = computed(() => membersQuery.data.value ?? []);
@@ -133,12 +135,9 @@ export function useServingWorkspaceState(t: (key: string) => string) {
   );
   const teams = computed(() => teamsQuery.data.value ?? []);
   const roles = computed(() => rolesQuery.data.value ?? []);
-  const assignments = computed(() => assignmentsQuery.data.value ?? []);
   const assignmentDirectory = computed(
     () => assignmentDirectoryQuery.data.value ?? []
   );
-  const availability = computed(() => availabilityQuery.data.value ?? []);
-  const checkIns = computed(() => checkInsQuery.data.value ?? []);
   const checkInDirectory = computed(
     () => checkInDirectoryQuery.data.value ?? []
   );
@@ -241,9 +240,11 @@ export function useServingWorkspaceState(t: (key: string) => string) {
     assignmentDirectoryQuery,
     assignmentFilters,
     assignmentForm,
+    assignmentPages,
     assignments,
     assignmentsQuery,
     availability,
+    availabilityPages,
     availabilityFilters,
     availabilityForm,
     availabilityCheck,
@@ -253,6 +254,7 @@ export function useServingWorkspaceState(t: (key: string) => string) {
     checkInFilters,
     checkInForm,
     checkInNeedsReason,
+    checkInPages,
     checkIns,
     checkInsQuery,
     members,

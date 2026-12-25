@@ -12,6 +12,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type PrayerRequestListFilters = QueryWithSelectAll<
@@ -21,19 +22,18 @@ export type PrayerRequestListFilters = QueryWithSelectAll<
 
 export async function listPrayerRequests(
   filters: PrayerRequestListFilters = {}
-): Promise<AdminPrayerRequest[]> {
+): Promise<ListPage<AdminPrayerRequest>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
   appendParam(params, "visibility", filters.visibility);
   appendParam(params, "groupId", filters.groupId);
-  return (
-    await apiClient.getData(
-      `/admin/prayer-requests?${params.toString()}`,
-      adminPrayerRequestListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/prayer-requests?${params.toString()}`,
+    adminPrayerRequestListResponseSchema
+  );
 }
 
 export async function updatePrayerRequest(

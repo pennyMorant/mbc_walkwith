@@ -62,7 +62,8 @@ export function usePrayerPage() {
     forms: { moderation: () => form }
   });
   const listQuery = usePrayerListQuery(queryClient);
-  const { filterState, filters, refreshList, requests, requestsQuery } = listQuery;
+  const { filterState, filters, pages, refreshList, requests, requestsQuery } =
+    listQuery;
   const canReadGroups = computed(() => authStore.can("groups:read"));
   const { options: groupOptions } = useGroupNameOptions(canReadGroups);
   const canModerate = computed(() => authStore.can("prayer:moderate"));
@@ -284,6 +285,7 @@ export function usePrayerPage() {
     openRequest,
     requests,
     requestsQuery,
+    pages,
     refreshList,
     save,
     selectedRequest,

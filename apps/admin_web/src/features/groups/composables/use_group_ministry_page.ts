@@ -1,5 +1,4 @@
 import type {
-  GroupApplication,
   GroupApplicationStatus,
   GroupMembership,
   GroupMembershipStatus,
@@ -12,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { loadAllPages } from "@/core/api/list_page";
 import {
   createGroup,
   listGroupApplications,
@@ -24,6 +24,7 @@ import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { refreshAdminNameOptions } from "@/core/query/use_admin_name_options";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
@@ -77,6 +78,7 @@ export function useGroupMinistryPage() {
     initialError: groupsError,
     refreshError: groupsRefreshError,
     filterState: groupFilterState,
+    pages: groupPages,
     refreshList: refreshGroups
   } = useGroupCatalogQuery(queryClient);
   const createApplicationFilters = (): GroupApplicationFilterForm => ({
@@ -120,28 +122,31 @@ export function useGroupMinistryPage() {
   });
   const editor = useDrawerDirtyGuard({ drawer, forms: { group: () => form } });
   const selectedGroupId = computed(() => selectedGroup.value?.id ?? null);
-  const applicationsQuery = useQuery({
-    queryKey: computed(() => [
-      "group-applications",
-      selectedGroupId.value,
-      { ...appliedApplicationFilters.value, limit: 100 }
-    ]),
-    enabled: computed(() => Boolean(selectedGroupId.value)),
-    queryFn: ({ queryKey }) => {
-      const groupId = queryKey[1] as string | null;
-      const query = queryKey[2] as typeof applicationFilters & { limit: number };
-      return groupId
-        ? listGroupApplications(groupId, query)
-        : Promise.resolve([] as GroupApplication[]);
-    }
+  const {
+    query: applicationsQuery,
+    rows: applications,
+    pages: applicationPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      [
+        "group-applications",
+        selectedGroupId.value,
+        { ...appliedApplicationFilters.value, limit: 100 }
+      ] as const,
+    enabled: () => Boolean(selectedGroupId.value),
+    readPage: ([, groupId, query], cursor) =>
+      listGroupApplications(groupId!, { ...query, cursor })
   });
+  // The whole roster: attendance is taken from it, and it is filtered here.
   const membershipsQuery = useQuery({
     queryKey: computed(() => ["group-memberships", selectedGroupId.value]),
     enabled: computed(() => Boolean(selectedGroupId.value)),
     queryFn: ({ queryKey }) => {
       const groupId = queryKey[1] as string | null;
       return groupId
-        ? listGroupMemberships(groupId, { limit: 500 })
+        ? loadAllPages((cursor) =>
+            listGroupMemberships(groupId, { limit: 500, cursor })
+          )
         : Promise.resolve([] as GroupMembership[]);
     }
   });
@@ -149,7 +154,6 @@ export function useGroupMinistryPage() {
   const groupCheck = useFormCheck(() => ({
     name: form.name.trim() ? null : t("form.required")
   }));
-  const applications = computed(() => applicationsQuery.data.value ?? []);
   const memberships = computed(() => membershipsQuery.data.value ?? []);
   const filteredMemberships = computed(() => {
     const query = membershipFilters.query.trim().toLowerCase();
@@ -195,7 +199,7 @@ export function useGroupMinistryPage() {
       return;
     }
     selectedGroup.value =
-      groupsQuery.data.value?.find((group) => group.id === groupId) ??
+      groups.value.find((group) => group.id === groupId) ??
       fallback ??
       selectedGroup.value;
   }
@@ -409,6 +413,7 @@ export function useGroupMinistryPage() {
     ...activity,
     applicationFilterState,
     applicationFilters,
+    applicationPages,
     applications,
     applicationsCommandErrorMessage,
     applicationsErrorMessage,
@@ -428,6 +433,7 @@ export function useGroupMinistryPage() {
       leaveGroupFor(group, () => editGroup(group)),
     filters,
     form,
+    groupPages,
     groups,
     groupsQuery,
     listErrorMessage,

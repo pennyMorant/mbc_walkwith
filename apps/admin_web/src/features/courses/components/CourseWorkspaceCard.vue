@@ -8,6 +8,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
@@ -29,6 +30,7 @@ defineProps<{
   course: Course | null;
   lessons: CourseLesson[];
   enrollments: CourseEnrollment[];
+  enrollmentPages: ListPages;
   canManage: boolean;
   lessonErrors: FormErrors<"title">;
   lessonsPending: boolean;
@@ -122,6 +124,7 @@ const { t } = useI18n();
         v-model:enrollment-query="enrollmentQuery"
         :course="course"
         :enrollments="enrollments"
+        :pages="enrollmentPages"
         :can-manage="canManage"
         :pending="enrollmentsPending"
         :mutation-pending="enrollmentPending"

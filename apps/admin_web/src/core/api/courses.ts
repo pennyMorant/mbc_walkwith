@@ -26,6 +26,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type CourseListFilters = QueryWithSelectAll<
@@ -40,18 +41,17 @@ export type CourseEnrollmentFilters = QueryWithSelectAll<
 
 export async function listCourses(
   filters: CourseListFilters = {}
-): Promise<Course[]> {
+): Promise<ListPage<Course>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
   appendParam(params, "visibility", filters.visibility);
-  return (
-    await apiClient.getData(
-      `/admin/courses?${params.toString()}`,
-      courseListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/courses?${params.toString()}`,
+    courseListResponseSchema
+  );
 }
 
 export async function createCourse(
@@ -112,17 +112,16 @@ export async function updateCourseLesson(
 export async function listCourseEnrollments(
   courseId: string,
   filters: CourseEnrollmentFilters = {}
-): Promise<CourseEnrollment[]> {
+): Promise<ListPage<CourseEnrollment>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
-  return (
-    await apiClient.getData(
-      `/admin/courses/${pathSegment(courseId)}/enrollments?${params.toString()}`,
-      courseEnrollmentListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/courses/${pathSegment(courseId)}/enrollments?${params.toString()}`,
+    courseEnrollmentListResponseSchema
+  );
 }
 
 export async function updateCourseEnrollment(

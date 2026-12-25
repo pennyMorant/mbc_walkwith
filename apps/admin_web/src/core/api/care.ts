@@ -18,6 +18,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type CareRequestFilters = QueryWithSelectAll<
@@ -36,18 +37,17 @@ export async function listCareAssignees(): Promise<CareAssignee[]> {
 
 export async function listCareRequests(
   filters: CareRequestFilters = {}
-): Promise<CareRequestAdmin[]> {
+): Promise<ListPage<CareRequestAdmin>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
   appendParam(params, "userId", filters.userId);
-  return (
-    await apiClient.getData(
-      `/admin/care-requests?${params.toString()}`,
-      careRequestAdminListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/care-requests?${params.toString()}`,
+    careRequestAdminListResponseSchema
+  );
 }
 
 export async function updateCareRequest(

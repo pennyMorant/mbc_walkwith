@@ -21,12 +21,14 @@ const {
   assignmentErrors,
   assignmentFilters,
   assignmentForm,
+  assignmentPages,
   assignments,
   assignmentsCommandErrorMessage,
   assignmentsErrorMessage,
   assignmentsQuery,
   assignmentsRefreshErrorMessage,
   availability,
+  availabilityPages,
   availabilityCommandErrorMessage,
   availabilityErrors,
   availabilityErrorMessage,
@@ -40,6 +42,7 @@ const {
   checkInForm,
   checkInNeedsReason,
   checkInDirectoryQuery,
+  checkInPages,
   checkIns,
   checkInsCommandErrorMessage,
   checkInsErrorMessage,
@@ -128,6 +131,7 @@ const {
           v-model:form="assignmentForm"
           v-model:filters="assignmentFilters"
           :assignments="assignments"
+          :pages="assignmentPages"
           :members="activeMembers"
           :teams="teams"
           :roles="roles"
@@ -164,6 +168,7 @@ const {
             v-model:form="availabilityForm"
             v-model:filters="availabilityFilters"
             :records="availability"
+            :pages="availabilityPages"
             :members="members"
             :selectable-members="activeMembers"
             :error-message="availabilityErrorMessage"
@@ -185,6 +190,7 @@ const {
             v-model:form="checkInForm"
             v-model:filters="checkInFilters"
             :records="checkIns"
+            :pages="checkInPages"
             :assignments="assignmentDirectory"
             :members="members"
             :error-message="checkInsErrorMessage"

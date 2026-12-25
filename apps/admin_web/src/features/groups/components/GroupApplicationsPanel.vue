@@ -6,6 +6,8 @@ import {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
@@ -26,6 +28,7 @@ const query = defineModel<string>("query", { required: true });
 defineProps<{
   filterState: AdminFilterBarState;
   applications: GroupApplication[];
+  pages: ListPages;
   pending: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
@@ -117,6 +120,7 @@ const { t } = useI18n();
         </div>
       </li>
     </ul>
+    <AdminLoadMore :pages="pages" />
   </GroupPanelState>
 </template>
 

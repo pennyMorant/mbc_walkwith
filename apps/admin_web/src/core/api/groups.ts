@@ -25,6 +25,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type GroupListFilters = QueryWithSelectAll<
@@ -47,18 +48,17 @@ export const groupMembershipStatusOptions =
 
 export async function listGroups(
   filters: GroupListFilters = {}
-): Promise<MinistryGroup[]> {
+): Promise<ListPage<MinistryGroup>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
   appendParam(params, "visibility", filters.visibility);
-  return (
-    await apiClient.getData(
-      `/admin/groups?${params.toString()}`,
-      ministryGroupListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/groups?${params.toString()}`,
+    ministryGroupListResponseSchema
+  );
 }
 
 export async function createGroup(
@@ -83,17 +83,16 @@ export async function updateGroup(
 export async function listGroupApplications(
   groupId: string,
   filters: GroupApplicationFilters = {}
-): Promise<GroupApplication[]> {
+): Promise<ListPage<GroupApplication>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
-  return (
-    await apiClient.getData(
-      `/admin/groups/${pathSegment(groupId)}/applications?${params.toString()}`,
-      groupApplicationListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/groups/${pathSegment(groupId)}/applications?${params.toString()}`,
+    groupApplicationListResponseSchema
+  );
 }
 
 export async function reviewGroupApplication(
@@ -112,17 +111,16 @@ export async function reviewGroupApplication(
 export async function listGroupMemberships(
   groupId: string,
   filters: GroupMembershipFilters = {}
-): Promise<GroupMembership[]> {
+): Promise<ListPage<GroupMembership>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
-  return (
-    await apiClient.getData(
-      `/admin/groups/${pathSegment(groupId)}/memberships?${params.toString()}`,
-      groupMembershipListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/groups/${pathSegment(groupId)}/memberships?${params.toString()}`,
+    groupMembershipListResponseSchema
+  );
 }
 
 export async function updateGroupMembership(

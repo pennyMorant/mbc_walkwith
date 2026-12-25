@@ -42,6 +42,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import type { ListPage } from "./list_page";
 import { pathSegment } from "./path_segments";
 
 export type ServingFilters = QueryWithSelectAll<ServingListQuery, "status">;
@@ -72,14 +73,12 @@ export type ServingCheckInFilters = QueryWithSelectAll<
 
 export async function listServingMembers(
   filters: ServingMemberFilters = {}
-): Promise<ServingMemberOption[]> {
+): Promise<ListPage<ServingMemberOption>> {
   const params = buildParams(filters, 100);
-  return (
-    await apiClient.getData(
-      `/admin/serving/members?${params.toString()}`,
-      servingMemberListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/serving/members?${params.toString()}`,
+    servingMemberListResponseSchema
+  );
 }
 
 export async function listServingTeams(
@@ -147,15 +146,13 @@ export async function updateServingRole(
 
 export async function listServingAssignments(
   filters: ServingAssignmentFilters = {}
-): Promise<ServingAssignment[]> {
+): Promise<ListPage<ServingAssignment>> {
   const params = buildParams(filters, 100);
   appendParam(params, "userId", filters.userId);
-  return (
-    await apiClient.getData(
-      `/admin/serving/assignments?${params.toString()}`,
-      servingAssignmentListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/serving/assignments?${params.toString()}`,
+    servingAssignmentListResponseSchema
+  );
 }
 
 export async function createServingAssignment(
@@ -183,17 +180,15 @@ export async function updateServingAssignment(
 
 export async function listServingAvailability(
   filters: ServingAvailabilityFilters = {}
-): Promise<ServingAvailabilityRecord[]> {
+): Promise<ListPage<ServingAvailabilityRecord>> {
   const params = buildParams(filters, 100);
   appendParam(params, "userId", filters.userId);
   appendParam(params, "from", filters.from);
   appendParam(params, "to", filters.to);
-  return (
-    await apiClient.getData(
-      `/admin/serving/availability?${params.toString()}`,
-      servingAvailabilityListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/serving/availability?${params.toString()}`,
+    servingAvailabilityListResponseSchema
+  );
 }
 
 export async function createServingAvailability(
@@ -209,16 +204,14 @@ export async function createServingAvailability(
 
 export async function listServingCheckIns(
   filters: ServingCheckInFilters = {}
-): Promise<ServingCheckInRecord[]> {
+): Promise<ListPage<ServingCheckInRecord>> {
   const params = buildParams(filters, 100);
   appendParam(params, "assignmentId", filters.assignmentId);
   appendParam(params, "userId", filters.userId);
-  return (
-    await apiClient.getData(
-      `/admin/serving/check-ins?${params.toString()}`,
-      servingCheckInListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/serving/check-ins?${params.toString()}`,
+    servingCheckInListResponseSchema
+  );
 }
 
 export async function updateServingCheckIn(
@@ -238,6 +231,7 @@ function buildParams(
     query?: string | undefined;
     status?: string | undefined;
     limit?: number | undefined;
+    cursor?: string | undefined;
   },
   defaultLimit: number
 ) {
@@ -245,6 +239,7 @@ function buildParams(
   params.set("limit", String(filters.limit ?? defaultLimit));
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
+  appendParam(params, "cursor", filters.cursor);
   return params;
 }
 

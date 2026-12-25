@@ -8,6 +8,8 @@ import { computed } from "vue";
 
 import { groupAttendanceStatusOptions } from "@/core/api/group_activity";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -33,6 +35,7 @@ const status = defineModel<GroupAttendanceStatus | "">("status", {
 const props = defineProps<{
   filterState: AdminFilterBarState;
   attendance: GroupAttendanceRecord[];
+  pages: ListPages;
   memberships: GroupMembership[];
   pending: boolean;
   errorMessage: string;
@@ -137,6 +140,7 @@ const memberItems = computed(() =>
         </div>
       </template>
     </AdminResponsiveTable>
+    <AdminLoadMore :pages="pages" />
 
     <div v-if="canManage" class="group-inline-form ma-4">
       <AdminSection :title="t('Record attendance')" :level="3">

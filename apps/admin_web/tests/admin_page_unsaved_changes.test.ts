@@ -47,7 +47,7 @@ describe("admin pages ask before unsaved edits are lost", () => {
 
   test("a care follow-up keeps the request's edits and takes its new status", async () => {
     let stored: object = request;
-    api.on("GET /care-requests", () => ({ items: [stored] }));
+    api.on("GET /care-requests", () => ({ items: [stored], nextCursor: null }));
     api.on("POST /care-requests/care-1/follow-ups", ({ body }) => {
       stored = { ...stored, status: "in_progress" };
       return { ...(body as object), id: "f", careRequestId: "care-1", ...times };

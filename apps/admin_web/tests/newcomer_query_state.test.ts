@@ -16,7 +16,7 @@ describe("newcomer query state", () => {
       Bun.file(new URL(paths.filters, import.meta.url)).text()
     ]);
 
-    expect(query).toContain('queryKey: ["newcomers", appliedFilters]');
+    expect(query).toContain('["newcomers", appliedFilters.value] as const');
     expect(query).toContain("snapshot: newcomerListFilterSnapshot");
     expect(query).toContain("sameNewcomerListFilters");
     expect(query).toContain("exact: true");

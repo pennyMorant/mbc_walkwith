@@ -14,6 +14,7 @@ import type {
 import { ref } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
@@ -65,10 +66,13 @@ defineProps<{
   attendanceFilterState: AdminFilterBarState;
   group: MinistryGroup | null;
   applications: GroupApplication[];
+  applicationPages: ListPages;
   memberships: GroupMembership[];
   attendanceMemberships: GroupMembership[];
   materials: GroupMaterialAssignment[];
+  materialPages: ListPages;
   attendance: GroupAttendanceRecord[];
+  attendancePages: ListPages;
   applicationsPending: boolean;
   applicationsErrorMessage: string;
   applicationsRefreshErrorMessage: string;
@@ -165,6 +169,7 @@ function forwardMaterialUpdate(
             v-model:status="applicationStatus"
             v-model:query="applicationQuery"
             :applications="applications"
+            :pages="applicationPages"
             :pending="applicationsPending"
             :error-message="applicationsErrorMessage"
             :refresh-error-message="applicationsRefreshErrorMessage"
@@ -198,6 +203,7 @@ function forwardMaterialUpdate(
             v-model:status="materialStatus"
             v-model:material-type="materialType"
             :materials="materials"
+            :pages="materialPages"
             :pending="materialsPending"
             :error-message="materialsErrorMessage"
             :refresh-error-message="materialsRefreshErrorMessage"
@@ -216,6 +222,7 @@ function forwardMaterialUpdate(
             v-model:form="attendanceForm"
             v-model:status="attendanceStatus"
             :attendance="attendance"
+            :pages="attendancePages"
             :memberships="attendanceMemberships"
             :pending="attendancePending"
             :error-message="attendanceErrorMessage"

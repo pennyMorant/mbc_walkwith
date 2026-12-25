@@ -8,6 +8,7 @@ import {
   listDiscipleshipStages,
   listDiscipleshipTasks
 } from "@/core/api/discipleship";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -16,9 +17,7 @@ import {
   sameDiscipleshipAssignmentFilters,
   sameDiscipleshipJourneyFilters,
   snapshotDiscipleshipAssignmentFilters,
-  snapshotDiscipleshipJourneyFilters,
-  type DiscipleshipAssignmentFilterForm,
-  type DiscipleshipJourneyFilterForm
+  snapshotDiscipleshipJourneyFilters
 } from "../discipleship_workspace_models";
 
 export function useDiscipleshipQueries(
@@ -44,26 +43,33 @@ export function useDiscipleshipQueries(
   });
   const appliedAssignmentFilters = assignmentFilterState.applied;
 
-  const journeysQuery = useQuery({
-    queryKey: computed(() => ["discipleship-journeys", appliedFilters.value]),
-    queryFn: ({ queryKey }) =>
-      listDiscipleshipJourneys({
-        ...(queryKey[1] as DiscipleshipJourneyFilterForm),
-        limit: 100
-      })
+  const {
+    query: journeysQuery,
+    rows: journeys,
+    pages: journeyPages
+  } = usePagedListQuery({
+    queryKey: () => ["discipleship-journeys", appliedFilters.value] as const,
+    readPage: ([, filterSnapshot], cursor) =>
+      listDiscipleshipJourneys({ ...filterSnapshot, limit: 100, cursor })
   });
-  const assignmentsQuery = useQuery({
-    queryKey: computed(() => [
-      "discipleship-assignments",
-      selectedJourney.value?.id,
-      appliedAssignmentFilters.value
-    ]),
-    enabled: computed(() => Boolean(selectedJourney.value)),
-    queryFn: ({ queryKey }) =>
+  const {
+    query: assignmentsQuery,
+    rows: assignments,
+    pages: assignmentPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      [
+        "discipleship-assignments",
+        selectedJourney.value?.id,
+        appliedAssignmentFilters.value
+      ] as const,
+    enabled: () => Boolean(selectedJourney.value),
+    readPage: ([, journeyId, filterSnapshot], cursor) =>
       listDiscipleshipAssignments({
-        ...(queryKey[2] as DiscipleshipAssignmentFilterForm),
-        journeyId: queryKey[1] as string,
-        limit: 100
+        ...filterSnapshot,
+        journeyId,
+        limit: 100,
+        cursor
       })
   });
   const stagesQuery = useQuery({
@@ -83,8 +89,6 @@ export function useDiscipleshipQueries(
     queryFn: ({ queryKey }) => listDiscipleshipTasks(queryKey[1] as string)
   });
 
-  const journeys = computed(() => journeysQuery.data.value ?? []);
-  const assignments = computed(() => assignmentsQuery.data.value ?? []);
   const stages = computed(() => stagesQuery.data.value ?? []);
   const tasks = computed(() => tasksQuery.data.value ?? []);
   const journeysPending = computed(() => journeysQuery.isPending.value);
@@ -115,12 +119,14 @@ export function useDiscipleshipQueries(
     assignmentFilterState,
     journeyFilterState,
     assignmentFilters,
+    assignmentPages,
     assignments,
     assignmentsInitialError,
     assignmentsPending,
     assignmentsQuery,
     assignmentsRefreshError,
     filters,
+    journeyPages,
     journeys,
     journeysInitialError,
     journeysPending,
