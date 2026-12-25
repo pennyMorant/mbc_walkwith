@@ -1,9 +1,11 @@
 import {
+  boolean,
   check,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -86,6 +88,8 @@ export const givingTransactions = pgTable(
       .notNull()
       .default("none"),
     disputedAmountCents: integer("disputed_amount_cents").notNull().default(0),
+    // When that dispute was read from Stripe.
+    disputesReadAt: timestamp("disputes_read_at", { withTimezone: true }),
     // Whole milliseconds, the precision of the list cursor that names a row
     // by this time and its id.
     givenAt: timestamp("given_at", {
@@ -142,6 +146,30 @@ export const givingTransactions = pgTable(
     disputeIdx: index("idx_giving_transactions_dispute").on(
       table.provider,
       table.disputeId
+    )
+  })
+);
+
+/**
+ * The charges each payout pays out, kept for the ones no gift has yet: a
+ * payout can be reported before the event that gives a gift its charge id.
+ */
+export const givingPayoutCharges = pgTable(
+  "giving_payout_charges",
+  {
+    provider: text("provider").notNull(),
+    providerChargeId: text("provider_charge_id").notNull(),
+    payoutId: text("payout_id").notNull(),
+    payoutFailed: boolean("payout_failed").notNull().default(false)
+  },
+  (table) => ({
+    primaryKey: primaryKey({
+      name: "giving_payout_charges_pk",
+      columns: [table.provider, table.providerChargeId]
+    }),
+    payoutIdx: index("idx_giving_payout_charges_payout").on(
+      table.provider,
+      table.payoutId
     )
   })
 );

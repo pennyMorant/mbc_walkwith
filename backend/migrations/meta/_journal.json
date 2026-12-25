@@ -652,6 +652,13 @@
       "when": 1798164360770,
       "tag": "0094_note_response_client_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798165505538,
+      "tag": "0095_giving_payout_charges",
+      "breakpoints": true
     }
   ]
 }
