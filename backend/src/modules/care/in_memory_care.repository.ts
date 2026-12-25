@@ -90,10 +90,14 @@ export class InMemoryCareRepository implements CareRepository {
     const id = randomUUID();
     const request = await this.auditedChange(id, async (writer) => {
       const request = this.insert(id, input);
+      this.requestClientRequests.remember(
+        input.userId,
+        input.clientRequest,
+        id
+      );
       await writer.record(audit(request));
       return request;
     });
-    this.requestClientRequests.remember(input.userId, input.clientRequest, id);
     return { status: "created", value: request };
   }
 

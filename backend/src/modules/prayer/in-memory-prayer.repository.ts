@@ -160,9 +160,9 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     };
     await this.audited(request.id, audit, async () => {
       this.requests.set(request.id, request);
+      this.clientRequests.remember(scope, input.clientRequest, request.id);
       return request;
     });
-    this.clientRequests.remember(scope, input.clientRequest, request.id);
     return { status: "created", value: request };
   }
 

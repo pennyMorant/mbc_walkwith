@@ -84,9 +84,9 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
     };
     await this.auditedChange(newcomer.id, async (writer) => {
       this.newcomers.set(newcomer.id, newcomer);
+      this.clientRequests.remember("", input.clientRequest, newcomer.id);
       await writer.record(audit(newcomer));
     });
-    this.clientRequests.remember("", input.clientRequest, newcomer.id);
     return { status: "created", value: newcomer };
   }
 
