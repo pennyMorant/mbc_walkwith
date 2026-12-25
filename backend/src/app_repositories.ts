@@ -29,9 +29,8 @@ import { PostgresLifePostRepository } from "./modules/life/postgres-life-post.re
 import { InMemoryMemberRepository } from "./modules/members/in-memory-member.repository.js";
 import type { MemberRepository } from "./modules/members/member.repository.js";
 import { PostgresMemberRepository } from "./modules/members/postgres-member.repository.js";
-import { InMemoryMediaRepository } from "./modules/media/in-memory-media.repository.js";
+import { inMemoryMediaRepositories } from "./modules/media/in-memory-media.repository.js";
 import { PostgresMediaRepository } from "./modules/media/postgres-media.repository.js";
-import { InMemoryMediaCleanupRepository } from "./modules/media/in_memory_media_cleanup.repository.js";
 import { PostgresMediaCleanupRepository } from "./modules/media/postgres_media_cleanup.repository.js";
 import { InMemoryMemberAuthRepository } from "./modules/members/auth/in-memory-member-auth.repository.js";
 import { PostgresMemberAuthRepository } from "./modules/members/auth/postgres-member-auth.repository.js";
@@ -96,12 +95,12 @@ export function createAppRepositories(
   const jobRepository = db
     ? new PostgresJobRepository(db)
     : new InMemoryJobRepository();
-  const mediaCleanupRepository = db
-    ? new PostgresMediaCleanupRepository(db)
-    : new InMemoryMediaCleanupRepository();
-  const mediaRepository = db
-    ? new PostgresMediaRepository(db)
-    : new InMemoryMediaRepository(mediaCleanupRepository);
+  const { mediaRepository, mediaCleanupRepository } = db
+    ? {
+        mediaRepository: new PostgresMediaRepository(db),
+        mediaCleanupRepository: new PostgresMediaCleanupRepository(db)
+      }
+    : inMemoryMediaRepositories();
   const contentLocalizationRepository = db
     ? new PostgresContentLocalizationRepository(db)
     : new InMemoryContentLocalizationRepository();

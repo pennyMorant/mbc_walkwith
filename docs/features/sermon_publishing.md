@@ -155,6 +155,8 @@ Sermon audio cleanup service 负责：
 - 在讲道聚合事务成功绑定新对象时原子撤销该候选。
 - 在替换、移除或删除讲道时，与 canonical 数据 mutation 原子登记旧对象清理任务。
 - 立即做 best-effort 删除，并持久化 `pending / failed / succeeded`、尝试次数和安全错误摘要。
+- 由 retry scheduler 自动重试失败或未执行的删除（领取、退避和宽限期见
+  [Object Storage](../capabilities/object_storage.md)）。
 - 让有权限的管理员查看和幂等重试清理任务。
 - 不把对象存储路径暴露给 Admin Web 或 App。
 
@@ -242,6 +244,7 @@ Sermon progress service 负责：
 - `sermon_published_asset_locked`
 - `sermon_progress_identity_required`
 - `sermon_audio_cleanup_not_found`
+- `sermon_audio_cleanup_not_ready`
 - `private_asset_url_expired`
 
 专用发布接口和 PATCH 发布路径都必须在讲道 feature 边界返回

@@ -2,16 +2,24 @@ import type {
   SermonAudioCleanupListQuery,
   SermonAudioCleanupTask
 } from "@mbc/api-contracts";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { sermonAudioCleanupTasks } from "../../shared/db/schema/sermons.js";
+import { sermonAudioCleanupTasks, sermons } from "../../shared/db/schema/sermons.js";
+import {
+  cleanupClaimEnd,
+  firstCleanupAttemptAt,
+  type CleanupAttemptResult
+} from "../../shared/object_cleanup/object_cleanup_task.js";
+import { claimPostgresCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
-import type {
-  ScheduleSermonAudioCleanupInput,
-  SermonAudioCleanupRepository,
-  SermonAudioCleanupTaskRecord
+import {
+  toPublicSermonAudioCleanupTask,
+  type ScheduleSermonAudioCleanupInput,
+  type SermonAudioCleanupClaimTarget,
+  type SermonAudioCleanupRepository,
+  type SermonAudioCleanupTaskRecord
 } from "./sermon_audio_cleanup.repository.js";
 
 export class PostgresSermonAudioCleanupRepository
@@ -20,21 +28,17 @@ export class PostgresSermonAudioCleanupRepository
   constructor(private readonly db: AppDb) {}
 
   async schedule(
-    input: ScheduleSermonAudioCleanupInput
+    input: ScheduleSermonAudioCleanupInput,
+    now: Date
   ): Promise<SermonAudioCleanupTaskRecord> {
     const [inserted] = await this.db
       .insert(sermonAudioCleanupTasks)
-      .values(input)
-      .onConflictDoNothing({ target: sermonAudioCleanupTasks.storagePath })
+      .values({
+        ...input,
+        nextAttemptAt: firstCleanupAttemptAt(input.reason, now)
+      })
       .returning();
-    if (inserted) {
-      return toRecord(inserted);
-    }
-    const existing = await this.getByStoragePath(input.storagePath);
-    if (!existing) {
-      throw new Error("Failed to schedule sermon audio cleanup.");
-    }
-    return existing;
+    return toRecord(inserted!);
   }
 
   async list(
@@ -48,7 +52,7 @@ export class PostgresSermonAudioCleanupRepository
       )
       .orderBy(desc(sermonAudioCleanupTasks.updatedAt))
       .limit(query.limit);
-    return rows.map((row) => toPublicTask(toRecord(row)));
+    return rows.map((row) => toPublicSermonAudioCleanupTask(toRecord(row)));
   }
 
   async getById(id: string): Promise<SermonAudioCleanupTaskRecord | null> {
@@ -60,26 +64,25 @@ export class PostgresSermonAudioCleanupRepository
     return row ? toRecord(row) : null;
   }
 
-  async getByStoragePath(
-    storagePath: string
+  async claim(
+    target: SermonAudioCleanupClaimTarget,
+    now: Date
   ): Promise<SermonAudioCleanupTaskRecord | null> {
-    const [row] = await this.db
-      .select()
-      .from(sermonAudioCleanupTasks)
-      .where(eq(sermonAudioCleanupTasks.storagePath, storagePath))
-      .limit(1);
-    return row ? toRecord(row) : null;
-  }
-
-  async discardByStoragePath(storagePath: string): Promise<void> {
-    await this.db
-      .delete(sermonAudioCleanupTasks)
-      .where(eq(sermonAudioCleanupTasks.storagePath, storagePath));
+    const id = await claimPostgresCleanupTask(this.db, {
+      table: sermonAudioCleanupTasks,
+      objectKey: sermonAudioCleanupTasks.storagePath,
+      boundTable: sermons,
+      boundKey: sermons.audioStoragePath,
+      target,
+      now,
+      claimedUntil: cleanupClaimEnd(now)
+    });
+    return id === null ? null : this.getById(id);
   }
 
   async completeAttempt(
-    id: string,
-    result: { succeeded: boolean; error: string | null },
+    claimed: SermonAudioCleanupTaskRecord,
+    result: CleanupAttemptResult,
     audit?: AuditLogBuilder<SermonAudioCleanupTaskRecord>
   ): Promise<SermonAudioCleanupTaskRecord | null> {
     return this.db.transaction(async (transaction) => {
@@ -91,9 +94,11 @@ export class PostgresSermonAudioCleanupRepository
           attempts: sql`${sermonAudioCleanupTasks.attempts} + 1`,
           lastError: result.error,
           completedAt: result.succeeded ? now : null,
+          nextAttemptAt: result.nextAttemptAt,
+          claimedUntil: null,
           updatedAt: now
         })
-        .where(eq(sermonAudioCleanupTasks.id, id))
+        .where(holdsClaim(claimed))
         .returning();
       if (!row) {
         return null;
@@ -105,6 +110,20 @@ export class PostgresSermonAudioCleanupRepository
       return completed;
     });
   }
+
+  async expireClaim(claimed: SermonAudioCleanupTaskRecord, now: Date): Promise<void> {
+    await this.db
+      .update(sermonAudioCleanupTasks)
+      .set({ claimedUntil: now })
+      .where(holdsClaim(claimed));
+  }
+}
+
+function holdsClaim(claimed: SermonAudioCleanupTaskRecord) {
+  return and(
+    eq(sermonAudioCleanupTasks.id, claimed.id),
+    eq(sermonAudioCleanupTasks.claimedUntil, new Date(claimed.claimedUntil!))
+  );
 }
 
 type CleanupRow = typeof sermonAudioCleanupTasks.$inferSelect;
@@ -119,12 +138,9 @@ function toRecord(row: CleanupRow): SermonAudioCleanupTaskRecord {
     attempts: row.attempts,
     lastError: row.lastError,
     completedAt: row.completedAt?.toISOString() ?? null,
+    nextAttemptAt: row.nextAttemptAt.toISOString(),
+    claimedUntil: row.claimedUntil?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString()
   };
-}
-
-function toPublicTask(task: SermonAudioCleanupTaskRecord): SermonAudioCleanupTask {
-  const { storagePath: _storagePath, ...publicTask } = task;
-  return publicTask;
 }

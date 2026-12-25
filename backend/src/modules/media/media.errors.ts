@@ -39,13 +39,28 @@ export function mediaCleanupNotFound(id: string) {
 export function mediaCleanupNotReady(id: string, retryAvailableAt: string) {
   return appError({
     code: "media_cleanup_not_ready",
-    message: "Pending media cleanup cannot be retried while binding may still be active.",
+    message: "The cleanup task is being attempted, or its upload may still be in progress.",
     statusCode: 409,
     category: "state_conflict",
     sourceLayer: "capability",
     recoverable: true,
     retryable: true,
     details: { id, retryAvailableAt },
+    nextAction: "retry_later"
+  });
+}
+
+/** The photo returns to a file that is being deleted at this moment. */
+export function mediaCleanupInProgress(id: string) {
+  return appError({
+    code: "media_cleanup_in_progress",
+    message: "The image's earlier file is still being deleted.",
+    statusCode: 409,
+    category: "state_conflict",
+    sourceLayer: "capability",
+    recoverable: true,
+    retryable: true,
+    details: { id },
     nextAction: "retry_later"
   });
 }

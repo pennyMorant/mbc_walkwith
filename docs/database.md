@@ -267,6 +267,13 @@ inserts the media row and removes its candidate in one Postgres transaction.
 Failed object deletion remains retryable without exposing `storage_key` through
 API or audit projections.
 
+Both cleanup task tables (`media_object_cleanup_tasks`,
+`sermon_audio_cleanup_tasks`) have `next_attempt_at`, when the retry scheduler
+attempts the task next, and `claimed_until`, set while an attempt runs. An
+attempt claims its task with a row lock (`FOR UPDATE SKIP LOCKED`) before it
+deletes the object, and only a `pending` task that was never claimed can be
+removed to bind its object. Both columns are backend-only.
+
 Consent-driven bucket relocation transforms the target object's
 `unbound_upload` candidate into a `relocated_source` candidate in the same
 transaction that switches `media_assets.storage_key`. Therefore a crash before

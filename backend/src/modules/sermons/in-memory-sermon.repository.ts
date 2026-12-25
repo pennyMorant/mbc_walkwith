@@ -69,7 +69,13 @@ export class InMemorySermonRepository implements SermonRepository {
     private readonly audit: AuditLogWriter,
     private readonly notifications: InMemoryNotificationOutbox,
     private readonly audioCleanupRepository?: InMemorySermonAudioCleanupRepository
-  ) {}
+  ) {
+    audioCleanupRepository?.setBoundObjects((storagePath) =>
+      [...this.audioRecords.values()].some(
+        (audio) => audio.storagePath === storagePath
+      )
+    );
+  }
 
   // Newest sermon date first, then the larger id, as the Postgres list.
   async list(query: SermonListQuery): Promise<SermonListResult> {
@@ -307,7 +313,7 @@ export class InMemorySermonRepository implements SermonRepository {
       return null;
     }
     await this.scheduleAudioCleanup(id, options);
-    await this.discardAudioCleanupCandidate(options);
+    this.discardAudioCleanupCandidate(options);
     const updated: Sermon = {
       ...existing,
       revision: existing.revision + 1,
@@ -379,20 +385,20 @@ export class InMemorySermonRepository implements SermonRepository {
     if (!this.audioCleanupRepository) {
       throw new Error("Sermon audio cleanup repository is required.");
     }
-    await this.audioCleanupRepository.schedule({
-      sermonId,
-      ...options.audioCleanup
-    });
+    await this.audioCleanupRepository.schedule(
+      { sermonId, ...options.audioCleanup },
+      new Date()
+    );
   }
 
-  private async discardAudioCleanupCandidate(options: SermonUpdateOptions) {
+  private discardAudioCleanupCandidate(options: SermonUpdateOptions) {
     if (!options.audioCleanupCandidateStoragePath) {
       return;
     }
     if (!this.audioCleanupRepository) {
       throw new Error("Sermon audio cleanup repository is required.");
     }
-    await this.audioCleanupRepository.discardByStoragePath(
+    this.audioCleanupRepository.discardCandidate(
       options.audioCleanupCandidateStoragePath
     );
   }

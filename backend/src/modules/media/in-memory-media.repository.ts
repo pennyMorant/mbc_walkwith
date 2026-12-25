@@ -10,31 +10,41 @@ import type {
   RelocateMediaAssetLifecycle,
   UpdateMediaAssetRecordInput
 } from "./media.repository.js";
-import type { MediaCleanupRepository } from "./media_cleanup.repository.js";
+import { InMemoryMediaCleanupRepository } from "./in_memory_media_cleanup.repository.js";
 
 type StoredMediaAsset = MediaAsset & { storageKey: string };
+
+/** The in-memory media repositories, sharing one cleanup task store. */
+export function inMemoryMediaRepositories() {
+  const mediaCleanupRepository = new InMemoryMediaCleanupRepository();
+  return {
+    mediaRepository: new InMemoryMediaRepository(mediaCleanupRepository),
+    mediaCleanupRepository
+  };
+}
 
 export class InMemoryMediaRepository implements MediaRepository {
   private readonly assets = new Map<string, StoredMediaAsset>();
 
   constructor(
-    private readonly cleanupRepository?: MediaCleanupRepository
-  ) {}
+    private readonly cleanupRepository: InMemoryMediaCleanupRepository
+  ) {
+    cleanupRepository.setBoundObjects((storageKey) =>
+      [...this.assets.values()].some((asset) => asset.storageKey === storageKey)
+    );
+  }
 
   async create(
     input: CreateMediaAssetInput,
-    cleanupTaskId?: string
+    cleanupTaskId: string
   ): Promise<MediaAsset> {
-    if (cleanupTaskId) {
-      const task = await this.cleanupRepository?.getById(cleanupTaskId);
-      if (
-        !task ||
-        task.mediaAssetId !== input.id ||
-        task.storageKey !== input.storageKey
-      ) {
-        throw new Error("Media cleanup candidate was not found during binding.");
-      }
-      await this.cleanupRepository!.discardByStorageKey(input.storageKey);
+    const bound = this.cleanupRepository.bind({
+      id: cleanupTaskId,
+      mediaAssetId: input.id,
+      storageKey: input.storageKey
+    });
+    if (!bound) {
+      throw new Error("Media cleanup candidate was not found during binding.");
     }
     const timestamp = new Date().toISOString();
     const asset: StoredMediaAsset = {
@@ -113,28 +123,30 @@ export class InMemoryMediaRepository implements MediaRepository {
     lifecycle: RelocateMediaAssetLifecycle
   ): Promise<MediaAsset | null> {
     const asset = this.assets.get(id);
-    const targetTask = await this.cleanupRepository?.getById(
-      lifecycle.targetCleanupTaskId
-    );
     if (
       !asset ||
       asset.storageKey !== lifecycle.sourceStorageKey ||
       !input.storageKey ||
-      input.storageKey !== lifecycle.targetStorageKey ||
-      !targetTask ||
-      targetTask.mediaAssetId !== id ||
-      targetTask.storageKey !== lifecycle.targetStorageKey
+      input.storageKey !== lifecycle.targetStorageKey
     ) {
       return null;
     }
-    await this.cleanupRepository!.discardByStorageKey(
-      lifecycle.targetStorageKey
-    );
-    await this.cleanupRepository!.schedule({
+    const bound = this.cleanupRepository.bind({
+      id: lifecycle.targetCleanupTaskId,
       mediaAssetId: id,
-      storageKey: lifecycle.sourceStorageKey,
-      reason: "relocated_source"
+      storageKey: lifecycle.targetStorageKey
     });
+    if (!bound) {
+      throw new Error("Media relocation cleanup candidate was not found.");
+    }
+    this.cleanupRepository.scheduleNow(
+      {
+        mediaAssetId: id,
+        storageKey: lifecycle.sourceStorageKey,
+        reason: "relocated_source"
+      },
+      new Date()
+    );
     return this.update(id, input);
   }
 }

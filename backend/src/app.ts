@@ -63,6 +63,8 @@ import { ServingService } from "./modules/serving/serving.service.js";
 import { FeatureSwitches } from "./modules/settings/feature_switches.js";
 import { SettingsService } from "./modules/settings/settings.service.js";
 import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing_media_usage.provider.js";
+import { ObjectCleanupRetryScheduler } from "./shared/object_cleanup/object_cleanup_retry_scheduler.js";
+import type { IntervalScheduler } from "./shared/scheduling/interval_scheduler.js";
 import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-limiter.js";
 import { registerErrorHandler } from "./shared/http/error-handler.js";
 import {
@@ -348,19 +350,40 @@ export async function buildApp(
     pushProvider,
     memberService
   );
+  // Stopped before the database closes: onClose hooks run last to first.
+  const runUntilClose = (scheduler: IntervalScheduler) => {
+    scheduler.start();
+    app.addHook("onClose", () => scheduler.stop());
+  };
   if (config.notificationRetrySchedulerEnabled) {
-    const notificationRetryScheduler = new NotificationRetryScheduler(
-      notificationService,
-      app.log,
-      {
+    runUntilClose(
+      new NotificationRetryScheduler(notificationService, app.log, {
         intervalMs: config.notificationRetrySchedulerIntervalMs,
         batchSize: config.notificationRetrySchedulerBatchSize
-      }
+      })
     );
-    notificationRetryScheduler.start();
-    app.addHook("onClose", async () => {
-      notificationRetryScheduler.stop();
-    });
+  }
+  if (config.objectCleanupRetrySchedulerEnabled) {
+    const options = {
+      intervalMs: config.objectCleanupRetrySchedulerIntervalMs,
+      batchSize: config.objectCleanupRetrySchedulerBatchSize
+    };
+    runUntilClose(
+      new ObjectCleanupRetryScheduler(
+        "media",
+        mediaCleanupService,
+        app.log,
+        options
+      )
+    );
+    runUntilClose(
+      new ObjectCleanupRetryScheduler(
+        "sermon audio",
+        sermonAudioCleanupService,
+        app.log,
+        options
+      )
+    );
   }
   if (config.bootstrapDevAdmin) {
     await adminAuthService.bootstrapDevAdmin();

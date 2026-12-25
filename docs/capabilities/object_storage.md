@@ -52,12 +52,21 @@ R2 object key；开发和自动化测试可以使用本地 driver，但生产启
 - 业务 feature 必须在 canonical 数据 mutation 中登记可恢复清理记录，不能把“数据库已更新、对象删除失败”返回成虚假的整体失败。
 - 新上传对象在绑定到业务聚合前应先登记清理候选；绑定成功时由同一数据库事务撤销候选，绑定失败时保留候选供恢复。
 - bucket 迁移必须先登记目标候选并复制，再以单一数据库事务切换 canonical key、撤销目标候选并登记旧源对象清理；不得先删除数据库仍引用的源对象。
-- 活跃绑定窗口内的 `pending` 候选禁止人工删除，只有失败任务或超过恢复窗口的陈旧任务可重试。
+- 活跃绑定窗口内的 `pending` 候选禁止人工删除，只有失败任务或已到尝试时间的 `pending` 任务可重试。
 - 对象删除应具备幂等语义：目标已经不存在视为成功；provider 或路径校验失败返回结构化错误。
 - 清理记录可以保留内部 `storagePath`，但 API、SDK、Admin Web、App 和审计投影不得暴露它。
 - 媒体使用位置由引用方 Feature 的 provider 从 canonical repository 实时解析；Object Storage
   和 Media surface 只消费安全 usage 投影，不维护第二份业务引用真相。
-- 清理恢复可以采用请求内 best-effort 尝试和受权限保护的人工重试；这不等于引入媒体处理 worker。
+- 清理恢复由请求内 best-effort 尝试、进程内 retry scheduler（`ObjectCleanupRetryScheduler`，默认开启，
+  `OBJECT_CLEANUP_RETRY_SCHEDULER_*` 见 `docs/operations.md`）和受权限保护的人工重试共同完成；这不等于
+  引入媒体处理 worker。
+- 每次删除前必须先原子领取（claim）任务，多个请求或多个 API 进程不会同时删除同一对象；未完成的领取 5 分钟后
+  失效，可再次领取。失败后的等待时间从 1 分钟翻倍到最长 6 小时，此后一直按 6 小时重试直到成功。
+- `unbound_upload` 候选登记后 15 分钟内不自动删除。候选一旦被领取，其对象就不能再绑定：绑定事务回滚，请求失败
+  可重试。
+- 领取时如果对象正在被业务数据引用，任务被移除，对象保留。
+- 图片切回以前用过的 key 时，该 key 的旧清理任务重置为新的 `unbound_upload` 候选；若该对象此刻正在被删除，
+  请求返回 `media_cleanup_in_progress`（409，可重试）。
 - Admin Web 的上传、授权修改和清理重试是显式命令意图。前端可以保留命令错误供重试，但不得据此改写对象或清理任务的 canonical 状态。
 - Admin Web 刷新失败时可继续显示最近一次成功的媒体或清理投影；该缓存只用于呈现，不得成为对象存在性、授权或删除结果的事实来源。
 - 本地存储 driver 必须把 `MEDIA_UPLOAD_DIR` 解析为明确 root；相对路径基于后端

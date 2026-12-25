@@ -10,6 +10,8 @@ import {
   mediaAssets,
   mediaObjectCleanupTasks
 } from "../../shared/db/schema/media.js";
+import { untouchedCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
+import { schedulePostgresMediaCleanup } from "./postgres_media_cleanup.repository.js";
 import type {
   CreateMediaAssetInput,
   MediaRepository,
@@ -22,15 +24,8 @@ export class PostgresMediaRepository implements MediaRepository {
 
   async create(
     input: CreateMediaAssetInput,
-    cleanupTaskId?: string
+    cleanupTaskId: string
   ): Promise<MediaAsset> {
-    if (!cleanupTaskId) {
-      const [row] = await this.db
-        .insert(mediaAssets)
-        .values(toInsertValues(input))
-        .returning();
-      return mediaAssetFromRow(row!);
-    }
     return this.db.transaction(async (transaction) => {
       const [row] = await transaction
         .insert(mediaAssets)
@@ -41,6 +36,7 @@ export class PostgresMediaRepository implements MediaRepository {
         .where(
           and(
             eq(mediaObjectCleanupTasks.id, cleanupTaskId),
+            untouchedCleanupTask(mediaObjectCleanupTasks),
             eq(mediaObjectCleanupTasks.mediaAssetId, input.id),
             eq(mediaObjectCleanupTasks.storageKey, input.storageKey)
           )
@@ -150,6 +146,7 @@ export class PostgresMediaRepository implements MediaRepository {
         .where(
           and(
             eq(mediaObjectCleanupTasks.id, lifecycle.targetCleanupTaskId),
+            untouchedCleanupTask(mediaObjectCleanupTasks),
             eq(mediaObjectCleanupTasks.mediaAssetId, id),
             eq(mediaObjectCleanupTasks.storageKey, lifecycle.targetStorageKey)
           )
@@ -158,11 +155,18 @@ export class PostgresMediaRepository implements MediaRepository {
       if (!discarded) {
         throw new Error("Media relocation cleanup candidate was not found.");
       }
-      await transaction.insert(mediaObjectCleanupTasks).values({
-        mediaAssetId: id,
-        storageKey: lifecycle.sourceStorageKey,
-        reason: "relocated_source"
-      });
+      const scheduled = await schedulePostgresMediaCleanup(
+        transaction,
+        {
+          mediaAssetId: id,
+          storageKey: lifecycle.sourceStorageKey,
+          reason: "relocated_source"
+        },
+        new Date()
+      );
+      if (!scheduled) {
+        throw new Error("Media relocation source is already being deleted.");
+      }
       return mediaAssetFromRow(row);
     });
   }

@@ -88,7 +88,10 @@ export class MediaService implements MediaReferenceValidator {
         cleanupTask.id
       );
     } catch (error) {
-      await this.cleanupService.processBestEffortByStorageKey(stored.storageKey);
+      await this.cleanupService.processBestEffort(
+        stored.storageKey,
+        "unbound_upload"
+      );
       throw error;
     }
   }
@@ -190,8 +193,9 @@ export class MediaService implements MediaReferenceValidator {
     try {
       await this.storage.copyRelocation(relocation, relocationInput);
     } catch (error) {
-      await this.cleanupService.processBestEffortByStorageKey(
-        relocation.storageKey
+      await this.cleanupService.processBestEffort(
+        relocation.storageKey,
+        "unbound_upload"
       );
       throw error;
     }
@@ -212,19 +216,22 @@ export class MediaService implements MediaReferenceValidator {
         }
       );
     } catch (error) {
-      await this.cleanupService.processBestEffortByStorageKey(
-        relocation.storageKey
+      await this.cleanupService.processBestEffort(
+        relocation.storageKey,
+        "unbound_upload"
       );
       throw error;
     }
     if (!asset) {
-      await this.cleanupService.processBestEffortByStorageKey(
-        relocation.storageKey
+      await this.cleanupService.processBestEffort(
+        relocation.storageKey,
+        "unbound_upload"
       );
       throw mediaAssetNotFound(id);
     }
-    await this.cleanupService.processBestEffortByStorageKey(
-      relocation.sourceStorageKey
+    await this.cleanupService.processBestEffort(
+      relocation.sourceStorageKey,
+      "relocated_source"
     );
     return asset;
   }

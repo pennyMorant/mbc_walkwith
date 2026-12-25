@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -69,6 +70,13 @@ export const mediaObjectCleanupTasks = pgTable(
     attempts: integer("attempts").notNull().default(0),
     lastError: text("last_error"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // When the retry scheduler attempts the task next; a pending upload's
+    // is the end of its binding window.
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    // Set while an attempt runs (object_cleanup_task.ts).
+    claimedUntil: timestamp("claimed_until", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -80,6 +88,9 @@ export const mediaObjectCleanupTasks = pgTable(
     storageKeyIdx: uniqueIndex("idx_media_object_cleanup_storage_key").on(
       table.storageKey
     ),
+    openNextAttemptIdx: index("idx_media_object_cleanup_open_next_attempt")
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} <> 'succeeded'`),
     statusUpdatedIdx: index("idx_media_object_cleanup_status_updated").on(
       table.status,
       table.updatedAt

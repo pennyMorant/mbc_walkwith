@@ -100,6 +100,20 @@ these timeouts. When Postgres restarts or drops a connection, the API logs
 `database connection lost` with the error code and message, fails only the
 queries running on that connection, and connects again for the next query.
 
+Each API process also retries failed deletions of stored media and sermon
+audio. Keep it on in production: until the deletion succeeds, the public file
+of a restricted photo stays reachable by its link.
+
+| Variable | Default | Range | Meaning |
+| --- | ---: | --- | --- |
+| `OBJECT_CLEANUP_RETRY_SCHEDULER_ENABLED` | true | true, false | Off, only an administrator's retry deletes them. |
+| `OBJECT_CLEANUP_RETRY_SCHEDULER_INTERVAL_MS` | 60000 | 1000-3600000 | Time between runs. |
+| `OBJECT_CLEANUP_RETRY_SCHEDULER_BATCH_SIZE` | 20 | 1-500 | Most deletions per run, for media and for sermon audio each. |
+
+The wait after a failure doubles from 1 minute to 6 hours and then stays there.
+A run with failures logs `media cleanup retry scheduler could not delete
+objects` (or `sermon audio ...`) with the counts.
+
 When Admin Settings enables `member.requireEmailVerification`, configure Resend
 with `MEMBER_EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and
 `MEMBER_EMAIL_FROM`. Without it, registration returns a configuration error

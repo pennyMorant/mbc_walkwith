@@ -1,7 +1,15 @@
 import type { MediaCleanupListQuery } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  cleanupClaimEnd,
+  firstCleanupAttemptAt,
+  isCleanupClaimable,
+  isCleanupClaimed,
+  type CleanupAttemptResult
+} from "../../shared/object_cleanup/object_cleanup_task.js";
 import type {
+  MediaCleanupClaimTarget,
   MediaCleanupRepository,
   MediaCleanupTaskRecord,
   ScheduleMediaCleanupInput
@@ -11,22 +19,41 @@ export class InMemoryMediaCleanupRepository
   implements MediaCleanupRepository
 {
   private readonly tasks = new Map<string, MediaCleanupTaskRecord>();
+  private isBound: (storageKey: string) => boolean = () => false;
+
+  /** The media repository tells which objects are in use. */
+  setBoundObjects(isBound: (storageKey: string) => boolean) {
+    this.isBound = isBound;
+  }
 
   async schedule(
-    input: ScheduleMediaCleanupInput
-  ): Promise<MediaCleanupTaskRecord> {
-    const existing = await this.getByStorageKey(input.storageKey);
-    if (existing) return existing;
-    const now = new Date().toISOString();
+    input: ScheduleMediaCleanupInput,
+    now: Date
+  ): Promise<MediaCleanupTaskRecord | null> {
+    return this.scheduleNow(input, now);
+  }
+
+  scheduleNow(
+    input: ScheduleMediaCleanupInput,
+    now: Date
+  ): MediaCleanupTaskRecord | null {
+    const existing = [...this.tasks.values()].find(
+      (task) => task.storageKey === input.storageKey
+    );
+    if (existing && isCleanupClaimed(existing, now)) {
+      return null;
+    }
     const task: MediaCleanupTaskRecord = {
-      id: randomUUID(),
+      id: existing?.id ?? randomUUID(),
       ...input,
       status: "pending",
       attempts: 0,
       lastError: null,
       completedAt: null,
-      createdAt: now,
-      updatedAt: now
+      nextAttemptAt: firstCleanupAttemptAt(input.reason, now).toISOString(),
+      claimedUntil: null,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString()
     };
     this.tasks.set(task.id, task);
     return task;
@@ -43,27 +70,56 @@ export class InMemoryMediaCleanupRepository
     return this.tasks.get(id) ?? null;
   }
 
-  async getByStorageKey(
-    storageKey: string
+  async claim(
+    target: MediaCleanupClaimTarget,
+    now: Date
   ): Promise<MediaCleanupTaskRecord | null> {
-    return (
-      [...this.tasks.values()].find(
-        (task) => task.storageKey === storageKey
-      ) ?? null
-    );
+    const claimable = [...this.tasks.values()]
+      .filter((task) =>
+        isCleanupClaimable({ ...task, key: task.storageKey }, target, now)
+      )
+      .sort((left, right) =>
+        left.nextAttemptAt.localeCompare(right.nextAttemptAt)
+      );
+    for (const task of claimable) {
+      if (this.isBound(task.storageKey)) {
+        this.tasks.delete(task.id);
+        continue;
+      }
+      const claimed = {
+        ...task,
+        claimedUntil: cleanupClaimEnd(now).toISOString()
+      };
+      this.tasks.set(task.id, claimed);
+      return claimed;
+    }
+    return null;
   }
 
-  async discardByStorageKey(storageKey: string): Promise<void> {
-    const task = await this.getByStorageKey(storageKey);
-    if (task) this.tasks.delete(task.id);
+  /** Removes a new upload's task as its object is bound; false if it cannot. */
+  bind(input: {
+    id: string;
+    mediaAssetId: string;
+    storageKey: string;
+  }): boolean {
+    const task = this.tasks.get(input.id);
+    if (
+      task?.mediaAssetId !== input.mediaAssetId ||
+      task.storageKey !== input.storageKey ||
+      task.status !== "pending" ||
+      task.claimedUntil !== null
+    ) {
+      return false;
+    }
+    return this.tasks.delete(input.id);
   }
 
   async completeAttempt(
-    id: string,
-    result: { succeeded: boolean; error: string | null }
+    claimed: MediaCleanupTaskRecord,
+    result: CleanupAttemptResult
   ): Promise<MediaCleanupTaskRecord | null> {
-    const task = this.tasks.get(id);
-    if (!task) return null;
+    const task = this.tasks.get(claimed.id);
+    if (!task || task.claimedUntil !== claimed.claimedUntil) return null;
     const now = new Date().toISOString();
     const updated: MediaCleanupTaskRecord = {
       ...task,
@@ -71,9 +127,18 @@ export class InMemoryMediaCleanupRepository
       attempts: task.attempts + 1,
       lastError: result.error,
       completedAt: result.succeeded ? now : null,
+      nextAttemptAt: result.nextAttemptAt.toISOString(),
+      claimedUntil: null,
       updatedAt: now
     };
-    this.tasks.set(id, updated);
+    this.tasks.set(task.id, updated);
     return updated;
+  }
+
+  async expireClaim(claimed: MediaCleanupTaskRecord, now: Date): Promise<void> {
+    const task = this.tasks.get(claimed.id);
+    if (task && task.claimedUntil === claimed.claimedUntil) {
+      this.tasks.set(task.id, { ...task, claimedUntil: now.toISOString() });
+    }
   }
 }

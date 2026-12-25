@@ -323,14 +323,16 @@ export class SermonService {
           )
       )
       .catch(async (error: unknown) => {
-        await this.audioCleanupService.processBestEffortByStoragePath(
-          stored.storagePath
+        await this.audioCleanupService.processBestEffort(
+          stored.storagePath,
+          "unbound_upload"
         );
         throw error;
       });
     if (!updated) {
-      await this.audioCleanupService.processBestEffortByStoragePath(
-        stored.storagePath
+      await this.audioCleanupService.processBestEffort(
+        stored.storagePath,
+        "unbound_upload"
       );
       if (await this.repository.getById(id)) {
         throw sermonStateChanged(id);
@@ -341,8 +343,9 @@ export class SermonService {
       existingAudio?.storagePath &&
       existingAudio.storagePath !== stored.storagePath
     ) {
-      await this.audioCleanupService.processBestEffortByStoragePath(
-        existingAudio.storagePath
+      await this.audioCleanupService.processBestEffort(
+        existingAudio.storagePath,
+        "audio_replaced"
       );
     }
     return updated;
@@ -390,8 +393,9 @@ export class SermonService {
       return null;
     }
     if (existingAudio?.storagePath) {
-      await this.audioCleanupService.processBestEffortByStoragePath(
-        existingAudio.storagePath
+      await this.audioCleanupService.processBestEffort(
+        existingAudio.storagePath,
+        "audio_removed"
       );
     }
     return updated;
@@ -454,8 +458,9 @@ export class SermonService {
       throw sermonStateChanged(id);
     }
     if (deleted && existingAudio?.storagePath) {
-      await this.audioCleanupService.processBestEffortByStoragePath(
-        existingAudio.storagePath
+      await this.audioCleanupService.processBestEffort(
+        existingAudio.storagePath,
+        "sermon_deleted"
       );
     }
     return deleted;

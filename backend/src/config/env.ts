@@ -47,6 +47,9 @@ export type AppConfig = {
   notificationRetrySchedulerEnabled: boolean;
   notificationRetrySchedulerIntervalMs: number;
   notificationRetrySchedulerBatchSize: number;
+  objectCleanupRetrySchedulerEnabled: boolean;
+  objectCleanupRetrySchedulerIntervalMs: number;
+  objectCleanupRetrySchedulerBatchSize: number;
   aiProvider: "disabled" | "openai" | "gemini" | "openai_compatible";
   aiApiKey: string | undefined;
   aiBaseUrl: string | undefined;
@@ -201,6 +204,22 @@ export function loadConfig(): AppConfig {
     notificationRetrySchedulerBatchSize: numberFromEnv(
       "NOTIFICATION_RETRY_SCHEDULER_BATCH_SIZE",
       20
+    ),
+    // On by default: a restricted photo's public file stays reachable until
+    // its deletion succeeds.
+    objectCleanupRetrySchedulerEnabled: boolFromEnv(
+      "OBJECT_CLEANUP_RETRY_SCHEDULER_ENABLED",
+      true
+    ),
+    objectCleanupRetrySchedulerIntervalMs: integerFromEnv(
+      "OBJECT_CLEANUP_RETRY_SCHEDULER_INTERVAL_MS",
+      60_000,
+      { min: 1_000, max: 3_600_000 }
+    ),
+    objectCleanupRetrySchedulerBatchSize: integerFromEnv(
+      "OBJECT_CLEANUP_RETRY_SCHEDULER_BATCH_SIZE",
+      20,
+      { min: 1, max: 500 }
     ),
     aiProvider: aiProviderFromEnv(),
     aiApiKey: blankToUndefined(process.env.AI_API_KEY),

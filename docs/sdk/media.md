@@ -52,15 +52,16 @@ GET /v1/media/:mediaId/content
 
 上传对象落盘后，后端会先持久化 `unbound_upload` 清理候选。生产 Postgres 在同一事务中
 创建媒体元数据并撤销候选；绑定失败时立即尝试删除，删除失败则保留不含内部 object key
-的任务投影。仍处于正常绑定窗口内的 `pending` 任务不可人工重试，超过恢复窗口后才由
-后端标记 `retryable=true`。
+的任务投影。仍处于正常绑定窗口内的 `pending` 任务不可重试，超过恢复窗口后才由
+后端标记 `retryable=true`。后端 retry scheduler 自动重试失败和到期的任务，人工重试用于立即处理。
 
 公开/私有状态切换使用双候选流程：先登记目标副本候选并复制对象，再在同一数据库事务中
 切换 canonical `storageKey`、撤销目标候选并登记旧源对象清理。事务前失败时删除目标副本；
 事务后删除旧源对象失败时保留 `relocated_source` 任务。后台 `/media` 页面按
 `media:read` 展示图片库与恢复证据，`media:manage` 上传图片、维护替代文字/说明/版权来源/
 焦点、撤销或恢复发布授权并执行清理重试。授权变化仍由后端完成对象迁移，Admin Web
-不直接访问 bucket 或 object key。该恢复链路不引入常驻媒体 worker。
+不直接访问 bucket 或 object key。该恢复链路只有 API 进程内的
+retry scheduler，不引入常驻媒体 worker。
 
 媒体物理删除暂不开放。生活内容使用数据库外键引用媒体，而官网结构化设置当前保留媒体
 ID；在所有引用方接入统一查询目录并具备原子删除保护前，管理端只能撤销发布授权，不能

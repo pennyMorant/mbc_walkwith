@@ -1,9 +1,19 @@
 import type { MediaCleanupListQuery } from "@mbc/api-contracts";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
-import { mediaObjectCleanupTasks } from "../../shared/db/schema/media.js";
+import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
+import {
+  mediaAssets,
+  mediaObjectCleanupTasks
+} from "../../shared/db/schema/media.js";
+import {
+  cleanupClaimEnd,
+  firstCleanupAttemptAt,
+  type CleanupAttemptResult
+} from "../../shared/object_cleanup/object_cleanup_task.js";
+import { claimPostgresCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
 import type {
+  MediaCleanupClaimTarget,
   MediaCleanupRepository,
   MediaCleanupTaskRecord,
   ScheduleMediaCleanupInput
@@ -12,18 +22,11 @@ import type {
 export class PostgresMediaCleanupRepository implements MediaCleanupRepository {
   constructor(private readonly db: AppDb) {}
 
-  async schedule(
-    input: ScheduleMediaCleanupInput
-  ): Promise<MediaCleanupTaskRecord> {
-    const [inserted] = await this.db
-      .insert(mediaObjectCleanupTasks)
-      .values(input)
-      .onConflictDoNothing({ target: mediaObjectCleanupTasks.storageKey })
-      .returning();
-    if (inserted) return toRecord(inserted);
-    const existing = await this.getByStorageKey(input.storageKey);
-    if (!existing) throw new Error("Failed to schedule media cleanup.");
-    return existing;
+  schedule(
+    input: ScheduleMediaCleanupInput,
+    now: Date
+  ): Promise<MediaCleanupTaskRecord | null> {
+    return schedulePostgresMediaCleanup(this.db, input, now);
   }
 
   async list(query: MediaCleanupListQuery): Promise<MediaCleanupTaskRecord[]> {
@@ -49,26 +52,25 @@ export class PostgresMediaCleanupRepository implements MediaCleanupRepository {
     return row ? toRecord(row) : null;
   }
 
-  async getByStorageKey(
-    storageKey: string
+  async claim(
+    target: MediaCleanupClaimTarget,
+    now: Date
   ): Promise<MediaCleanupTaskRecord | null> {
-    const [row] = await this.db
-      .select()
-      .from(mediaObjectCleanupTasks)
-      .where(eq(mediaObjectCleanupTasks.storageKey, storageKey))
-      .limit(1);
-    return row ? toRecord(row) : null;
-  }
-
-  async discardByStorageKey(storageKey: string): Promise<void> {
-    await this.db
-      .delete(mediaObjectCleanupTasks)
-      .where(eq(mediaObjectCleanupTasks.storageKey, storageKey));
+    const id = await claimPostgresCleanupTask(this.db, {
+      table: mediaObjectCleanupTasks,
+      objectKey: mediaObjectCleanupTasks.storageKey,
+      boundTable: mediaAssets,
+      boundKey: mediaAssets.storageKey,
+      target,
+      now,
+      claimedUntil: cleanupClaimEnd(now)
+    });
+    return id === null ? null : this.getById(id);
   }
 
   async completeAttempt(
-    id: string,
-    result: { succeeded: boolean; error: string | null }
+    claimed: MediaCleanupTaskRecord,
+    result: CleanupAttemptResult
   ): Promise<MediaCleanupTaskRecord | null> {
     const now = new Date();
     const [row] = await this.db
@@ -78,12 +80,61 @@ export class PostgresMediaCleanupRepository implements MediaCleanupRepository {
         attempts: sql`${mediaObjectCleanupTasks.attempts} + 1`,
         lastError: result.error,
         completedAt: result.succeeded ? now : null,
+        nextAttemptAt: result.nextAttemptAt,
+        claimedUntil: null,
         updatedAt: now
       })
-      .where(eq(mediaObjectCleanupTasks.id, id))
+      .where(holdsClaim(claimed))
       .returning();
     return row ? toRecord(row) : null;
   }
+
+  async expireClaim(claimed: MediaCleanupTaskRecord, now: Date): Promise<void> {
+    await this.db
+      .update(mediaObjectCleanupTasks)
+      .set({ claimedUntil: now })
+      .where(holdsClaim(claimed));
+  }
+}
+
+function holdsClaim(claimed: MediaCleanupTaskRecord) {
+  return and(
+    eq(mediaObjectCleanupTasks.id, claimed.id),
+    eq(mediaObjectCleanupTasks.claimedUntil, new Date(claimed.claimedUntil!))
+  );
+}
+
+/** Null when an attempt is deleting the object right now. */
+export async function schedulePostgresMediaCleanup(
+  db: AppDbOrTransaction,
+  input: ScheduleMediaCleanupInput,
+  now: Date
+): Promise<MediaCleanupTaskRecord | null> {
+  const fresh = {
+    mediaAssetId: input.mediaAssetId,
+    reason: input.reason,
+    status: "pending" as const,
+    attempts: 0,
+    lastError: null,
+    completedAt: null,
+    nextAttemptAt: firstCleanupAttemptAt(input.reason, now),
+    claimedUntil: null,
+    createdAt: now,
+    updatedAt: now
+  };
+  const [row] = await db
+    .insert(mediaObjectCleanupTasks)
+    .values({ storageKey: input.storageKey, ...fresh })
+    .onConflictDoUpdate({
+      target: mediaObjectCleanupTasks.storageKey,
+      set: fresh,
+      setWhere: or(
+        isNull(mediaObjectCleanupTasks.claimedUntil),
+        lte(mediaObjectCleanupTasks.claimedUntil, now)
+      )!
+    })
+    .returning();
+  return row ? toRecord(row) : null;
 }
 
 type CleanupRow = typeof mediaObjectCleanupTasks.$inferSelect;
@@ -98,6 +149,8 @@ function toRecord(row: CleanupRow): MediaCleanupTaskRecord {
     attempts: row.attempts,
     lastError: row.lastError,
     completedAt: row.completedAt?.toISOString() ?? null,
+    nextAttemptAt: row.nextAttemptAt.toISOString(),
+    claimedUntil: row.claimedUntil?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString()
   };

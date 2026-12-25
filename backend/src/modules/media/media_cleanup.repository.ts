@@ -4,9 +4,14 @@ import type {
   MediaCleanupTask
 } from "@mbc/api-contracts";
 
-export type MediaCleanupTaskRecord = Omit<MediaCleanupTask, "retryable"> & {
-  storageKey: string;
-};
+import type {
+  CleanupAttemptResult,
+  CleanupClaimTarget,
+  CleanupTaskSchedule
+} from "../../shared/object_cleanup/object_cleanup_task.js";
+
+export type MediaCleanupTaskRecord = Omit<MediaCleanupTask, "retryable"> &
+  CleanupTaskSchedule & { storageKey: string };
 
 export type ScheduleMediaCleanupInput = {
   mediaAssetId: string;
@@ -14,14 +19,31 @@ export type ScheduleMediaCleanupInput = {
   reason: MediaCleanupReason;
 };
 
+export type MediaCleanupClaimTarget = CleanupClaimTarget<MediaCleanupReason>;
+
 export interface MediaCleanupRepository {
-  schedule(input: ScheduleMediaCleanupInput): Promise<MediaCleanupTaskRecord>;
+  // A relocated photo returns to a key it had before, so an earlier task of
+  // the key starts over with the new reason. Null when an attempt is
+  // deleting that object right now.
+  schedule(
+    input: ScheduleMediaCleanupInput,
+    now: Date
+  ): Promise<MediaCleanupTaskRecord | null>;
   list(query: MediaCleanupListQuery): Promise<MediaCleanupTaskRecord[]>;
   getById(id: string): Promise<MediaCleanupTaskRecord | null>;
-  getByStorageKey(storageKey: string): Promise<MediaCleanupTaskRecord | null>;
-  discardByStorageKey(storageKey: string): Promise<void>;
-  completeAttempt(
-    id: string,
-    result: { succeeded: boolean; error: string | null }
+  // Null when no such task can be claimed. A task whose object is in use is
+  // removed instead of claimed.
+  claim(
+    target: MediaCleanupClaimTarget,
+    now: Date
   ): Promise<MediaCleanupTaskRecord | null>;
+  // Null when the claim ended and another attempt took the task.
+  completeAttempt(
+    claimed: MediaCleanupTaskRecord,
+    result: CleanupAttemptResult
+  ): Promise<MediaCleanupTaskRecord | null>;
+  // Ends the claim of an attempt that could not be recorded, so a retry can
+  // claim the task at once. It stays claimed in the past, never unclaimed:
+  // its object may be gone and must not be bound.
+  expireClaim(claimed: MediaCleanupTaskRecord, now: Date): Promise<void>;
 }

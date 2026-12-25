@@ -1,5 +1,6 @@
 import type {
   SermonAudioCleanupListQuery,
+  SermonAudioCleanupReason,
   SermonAudioCleanupTask
 } from "@mbc/api-contracts";
 
@@ -8,19 +9,26 @@ import type {
   AuditLogBuilder,
   AuditLogWriter
 } from "../audit/audit.repository.js";
+import {
+  cleanupRetryAvailableAt,
+  nextCleanupAttemptAt
+} from "../../shared/object_cleanup/object_cleanup_task.js";
 import type { SermonAudioStorageService } from "./sermon-audio-storage.service.js";
 import { sermonAudioCleanupRetryAudit } from "./sermon_audit.js";
-import type {
-  ScheduleSermonAudioCleanupInput,
-  SermonAudioCleanupRepository,
-  SermonAudioCleanupTaskRecord
+import { sermonAudioCleanupNotReady } from "./sermon-errors.js";
+import {
+  toPublicSermonAudioCleanupTask,
+  type ScheduleSermonAudioCleanupInput,
+  type SermonAudioCleanupRepository,
+  type SermonAudioCleanupTaskRecord
 } from "./sermon_audio_cleanup.repository.js";
 
 export class SermonAudioCleanupService {
   constructor(
     private readonly repository: SermonAudioCleanupRepository,
     private readonly storage: SermonAudioStorageService,
-    private readonly audit: AuditLogWriter
+    private readonly audit: AuditLogWriter,
+    private readonly now: () => Date = () => new Date()
   ) {}
 
   list(query: SermonAudioCleanupListQuery) {
@@ -32,24 +40,33 @@ export class SermonAudioCleanupService {
   }
 
   schedule(input: ScheduleSermonAudioCleanupInput) {
-    return this.repository.schedule(input);
+    return this.repository.schedule(input, this.now());
   }
 
-  async processByStoragePath(
-    storagePath: string
-  ): Promise<SermonAudioCleanupTask | null> {
-    const task = await this.repository.getByStoragePath(storagePath);
-    return task ? this.process(task.id) : null;
-  }
-
-  async processBestEffortByStoragePath(
-    storagePath: string
-  ): Promise<SermonAudioCleanupTask | null> {
+  /**
+   * Deletes an object right after the change that left it behind. A failure
+   * stays with the task for the retry scheduler.
+   */
+  async processBestEffort(
+    storagePath: string,
+    reason: SermonAudioCleanupReason
+  ): Promise<void> {
     try {
-      return await this.processByStoragePath(storagePath);
+      const task = await this.repository.claim(
+        { key: storagePath, reason },
+        this.now()
+      );
+      if (task) {
+        await this.attempt(task);
+      }
     } catch {
-      return null;
+      // The task is still scheduled.
     }
+  }
+
+  async retryNextDue(): Promise<SermonAudioCleanupTaskRecord | null> {
+    const task = await this.repository.claim({ due: true }, this.now());
+    return task && (await this.attempt(task));
   }
 
   /**
@@ -66,42 +83,69 @@ export class SermonAudioCleanupService {
     if (!task) {
       return null;
     }
-    const audit = (after: SermonAudioCleanupTaskRecord) =>
-      sermonAudioCleanupRetryAudit(actorUserId, task, after);
     if (task.status === "succeeded") {
-      await this.audit.record(audit(task));
-      return toPublicTask(task);
+      return this.auditFinished(actorUserId, task);
     }
-    return this.attempt(task, audit);
+    const claimed = await this.repository.claim({ id }, this.now());
+    if (!claimed) {
+      return this.refuseRetry(id, actorUserId);
+    }
+    const attempted = await this.attempt(claimed, (after) =>
+      sermonAudioCleanupRetryAudit(actorUserId, claimed, after)
+    );
+    return attempted && toPublicSermonAudioCleanupTask(attempted);
   }
 
-  private async process(id: string): Promise<SermonAudioCleanupTask | null> {
+  private async auditFinished(
+    actorUserId: string | null,
+    task: SermonAudioCleanupTaskRecord
+  ) {
+    await this.audit.record(
+      sermonAudioCleanupRetryAudit(actorUserId, task, task)
+    );
+    return toPublicSermonAudioCleanupTask(task);
+  }
+
+  // Not claimable: too new, being attempted, or finished or removed since
+  // it was read.
+  private async refuseRetry(id: string, actorUserId: string | null) {
     const task = await this.repository.getById(id);
     if (!task) {
       return null;
     }
     if (task.status === "succeeded") {
-      return toPublicTask(task);
+      return this.auditFinished(actorUserId, task);
     }
-    return this.attempt(task);
+    throw sermonAudioCleanupNotReady(
+      id,
+      cleanupRetryAvailableAt(task, this.now())
+    );
   }
 
-  // Deletes the object, then records how that went. Only a storage failure
-  // is recorded as a failed attempt; a failure to record propagates.
+  // Deletes the claimed task's object, then records how that went. Only a
+  // storage failure is recorded as a failed attempt; a failure to record
+  // propagates.
   private async attempt(
     task: SermonAudioCleanupTaskRecord,
     audit?: AuditLogBuilder<SermonAudioCleanupTaskRecord>
-  ): Promise<SermonAudioCleanupTask | null> {
-    const result = await this.storage.deleteAudio(task.storagePath).then(
+  ): Promise<SermonAudioCleanupTaskRecord | null> {
+    const outcome = await this.storage.deleteAudio(task.storagePath).then(
       () => ({ succeeded: true, error: null }),
       (error: unknown) => ({ succeeded: false, error: safeCleanupError(error) })
     );
-    const completed = await this.repository.completeAttempt(
-      task.id,
-      result,
-      audit
-    );
-    return completed ? toPublicTask(completed) : null;
+    try {
+      return await this.repository.completeAttempt(
+        task,
+        {
+          ...outcome,
+          nextAttemptAt: nextCleanupAttemptAt(task.attempts + 1, this.now())
+        },
+        audit
+      );
+    } catch (error) {
+      await this.repository.expireClaim(task, this.now()).catch(() => undefined);
+      throw error;
+    }
   }
 }
 
@@ -110,9 +154,4 @@ function safeCleanupError(error: unknown): string {
     return `${error.code}: ${error.message}`;
   }
   return "object_delete_failed: Audio object deletion failed.";
-}
-
-function toPublicTask(task: SermonAudioCleanupTaskRecord): SermonAudioCleanupTask {
-  const { storagePath: _storagePath, ...publicTask } = task;
-  return publicTask;
 }

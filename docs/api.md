@@ -2204,6 +2204,9 @@ Cleanup list response:
 
 The private object `storagePath` is never returned by list, retry, or audit
 responses. Missing retry targets return `sermon_audio_cleanup_not_found` (404).
+A new upload's task within its first 15 minutes, or a task being attempted,
+returns `sermon_audio_cleanup_not_ready` (409, `evidence.retryAvailableAt`). The
+backend also retries due tasks by itself.
 
 Local draft request:
 
@@ -2393,8 +2396,13 @@ Media upload recovery is available to administrators through
 `POST /v1/admin/media/cleanup-tasks/:cleanupTaskId/retry`. Responses expose the
 asset ID, lifecycle status, attempt count, safe error, and timestamps, but never
 the internal object-storage key. Each task includes backend-owned `retryable`;
-fresh `pending` candidates return `false` and retry requests fail with
-`media_cleanup_not_ready` (409) until the recovery window has elapsed.
+fresh `unbound_upload` candidates and tasks being attempted return `false`, and
+retry requests fail with `media_cleanup_not_ready` (409) until
+`details.retryAvailableAt`. The backend also retries due tasks by itself; see
+[Object Storage](capabilities/object_storage.md).
+
+`PATCH /v1/admin/media/:mediaId` that moves an image back to a file still being
+deleted returns `media_cleanup_in_progress` (409, `nextAction: retry_later`).
 
 `GET /v1/admin/media/:mediaId/usages` returns canonical content references for
 one media asset under `media:read`. Each item contains only a safe source type,

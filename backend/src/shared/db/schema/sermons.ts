@@ -187,6 +187,13 @@ export const sermonAudioCleanupTasks = pgTable(
     attempts: integer("attempts").notNull().default(0),
     lastError: text("last_error"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // When the retry scheduler attempts the task next; a pending upload's
+    // is the end of its binding window.
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    // Set while an attempt runs (object_cleanup_task.ts).
+    claimedUntil: timestamp("claimed_until", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -198,6 +205,9 @@ export const sermonAudioCleanupTasks = pgTable(
     storagePathIdx: uniqueIndex(
       "idx_sermon_audio_cleanup_storage_path"
     ).on(table.storagePath),
+    openNextAttemptIdx: index("idx_sermon_audio_cleanup_open_next_attempt")
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} <> 'succeeded'`),
     statusUpdatedIdx: index("idx_sermon_audio_cleanup_status_updated").on(
       table.status,
       table.updatedAt

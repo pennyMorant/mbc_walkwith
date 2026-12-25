@@ -8,6 +8,7 @@ import {
 import { Readable } from "node:stream";
 
 import type { AppConfig } from "../../config/env.js";
+import { objectDeleteTimeoutMs } from "../../shared/object_cleanup/object_cleanup_task.js";
 import {
   isMissingS3Object,
   objectReadFailed
@@ -87,7 +88,8 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
       new DeleteObjectCommand({
         Bucket: location.bucket,
         Key: location.key
-      })
+      }),
+      { abortSignal: AbortSignal.timeout(objectDeleteTimeoutMs) }
     );
   }
 

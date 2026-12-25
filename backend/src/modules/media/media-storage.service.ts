@@ -13,6 +13,7 @@ import { Readable } from "node:stream";
 import type { MediaAssetKind } from "@mbc/api-contracts";
 
 import type { AppConfig } from "../../config/env.js";
+import { objectDeleteTimeoutMs } from "../../shared/object_cleanup/object_cleanup_task.js";
 import { localMediaUploadDir } from "./local_media_path.js";
 import { mediaObjectUploadFailed } from "./media.errors.js";
 import {
@@ -322,7 +323,8 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
     }
     try {
       await this.client.send(
-        new DeleteObjectCommand({ Bucket: location.bucket, Key: location.key })
+        new DeleteObjectCommand({ Bucket: location.bucket, Key: location.key }),
+        { abortSignal: AbortSignal.timeout(objectDeleteTimeoutMs) }
       );
     } catch {
       throw mediaObjectUploadFailed();

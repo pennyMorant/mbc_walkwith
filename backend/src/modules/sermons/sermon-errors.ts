@@ -150,6 +150,24 @@ export function sermonAudioCleanupNotFound(cleanupTaskId: string) {
   });
 }
 
+/** The task is being attempted, or its upload may still be in progress. */
+export function sermonAudioCleanupNotReady(
+  cleanupTaskId: string,
+  retryAvailableAt: string
+) {
+  return appError({
+    code: "sermon_audio_cleanup_not_ready",
+    category: "state_conflict",
+    sourceLayer: "feature",
+    statusCode: 409,
+    message: "Sermon audio cleanup task cannot be retried yet.",
+    recoverable: true,
+    retryable: true,
+    evidence: { cleanupTaskId, retryAvailableAt },
+    nextAction: "retry_later"
+  });
+}
+
 /**
  * An admin's new draft sent with the clientRequestId of an earlier one that
  * asked for another draft. That request created sermonId, which this one

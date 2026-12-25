@@ -1,10 +1,13 @@
 import type {
   Sermon,
-  SermonAudioCleanupTask,
   SermonStatus
 } from "@mbc/api-contracts";
 
 import type { AuditLogInput } from "../audit/audit.repository.js";
+import {
+  toPublicSermonAudioCleanupTask,
+  type SermonAudioCleanupTaskRecord
+} from "./sermon_audio_cleanup.repository.js";
 
 export type SermonStatusChange = "needs_review" | "draft" | "failed";
 
@@ -122,27 +125,20 @@ export function sermonStatusAction(status: SermonStatusChange) {
 }
 
 /**
- * An admin's retry of an audio cleanup task. The rows hold the task
- * without its storage path, which never leaves the backend.
+ * An admin's retry of an audio cleanup task. The rows hold the task as the
+ * API returns it: its storage path never leaves the backend.
  */
 export function sermonAudioCleanupRetryAudit(
   actorUserId: string | null,
-  before: SermonAudioCleanupTask & { storagePath?: string },
-  after: SermonAudioCleanupTask & { storagePath?: string }
+  before: SermonAudioCleanupTaskRecord,
+  after: SermonAudioCleanupTaskRecord
 ): AuditLogInput {
   return {
     actorUserId,
     action: "sermon.audio_cleanup.retry",
     resourceType: "sermon_audio_cleanup_task",
     resourceId: after.id,
-    beforeJson: withoutStoragePath(before),
-    afterJson: withoutStoragePath(after)
+    beforeJson: toPublicSermonAudioCleanupTask(before),
+    afterJson: toPublicSermonAudioCleanupTask(after)
   };
-}
-
-function withoutStoragePath(
-  task: SermonAudioCleanupTask & { storagePath?: string }
-): SermonAudioCleanupTask {
-  const { storagePath: _storagePath, ...publicTask } = task;
-  return publicTask;
 }

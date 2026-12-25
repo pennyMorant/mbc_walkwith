@@ -25,7 +25,7 @@ export type RelocateMediaAssetLifecycle = {
 export interface MediaRepository {
   create(
     input: CreateMediaAssetInput,
-    cleanupTaskId?: string
+    cleanupTaskId: string
   ): Promise<MediaAsset>;
   getById(id: string): Promise<MediaAsset | null>;
   getStorageKey(id: string): Promise<string | null>;

@@ -33,8 +33,22 @@ describe("loadConfig limits", () => {
     });
   });
 
+  it("retries object cleanup unless it is turned off", () => {
+    vi.stubEnv("OBJECT_CLEANUP_RETRY_SCHEDULER_ENABLED", "");
+    vi.stubEnv("OBJECT_CLEANUP_RETRY_SCHEDULER_INTERVAL_MS", "45000");
+    vi.stubEnv("OBJECT_CLEANUP_RETRY_SCHEDULER_BATCH_SIZE", "8");
+    expect(loadConfig()).toMatchObject({
+      objectCleanupRetrySchedulerEnabled: true,
+      objectCleanupRetrySchedulerIntervalMs: 45_000,
+      objectCleanupRetrySchedulerBatchSize: 8
+    });
+    vi.stubEnv("OBJECT_CLEANUP_RETRY_SCHEDULER_ENABLED", "false");
+    expect(loadConfig().objectCleanupRetrySchedulerEnabled).toBe(false);
+  });
+
   it.each([
     ["DB_POOL_MAX", "0"],
+    ["OBJECT_CLEANUP_RETRY_SCHEDULER_BATCH_SIZE", "0"],
     ["DB_STATEMENT_TIMEOUT_MS", "0"],
     ["DB_STATEMENT_TIMEOUT_MS", "30s"],
     ["DB_CONNECTION_TIMEOUT_MS", "-1"]

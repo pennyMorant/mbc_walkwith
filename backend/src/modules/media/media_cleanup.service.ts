@@ -1,11 +1,20 @@
 import type {
   MediaCleanupListQuery,
+  MediaCleanupReason,
   MediaCleanupTask
 } from "@mbc/api-contracts";
 
 import { isAppError } from "../../shared/http/app-error.js";
+import {
+  cleanupRetryAvailableAt,
+  isCleanupRetryable,
+  nextCleanupAttemptAt
+} from "../../shared/object_cleanup/object_cleanup_task.js";
 import type { MediaStorageService } from "./media-storage.service.js";
-import { mediaCleanupNotReady } from "./media.errors.js";
+import {
+  mediaCleanupInProgress,
+  mediaCleanupNotReady
+} from "./media.errors.js";
 import type {
   MediaCleanupRepository,
   MediaCleanupTaskRecord,
@@ -28,53 +37,76 @@ export class MediaCleanupService {
     return this.repository.getById(id);
   }
 
-  schedule(input: ScheduleMediaCleanupInput) {
-    return this.repository.schedule(input);
+  async schedule(input: ScheduleMediaCleanupInput) {
+    const task = await this.repository.schedule(input, this.now());
+    if (!task) {
+      throw mediaCleanupInProgress(input.mediaAssetId);
+    }
+    return task;
   }
 
-  async processBestEffortByStorageKey(
-    storageKey: string
-  ): Promise<MediaCleanupTask | null> {
+  /**
+   * Deletes an object right after the change that left it behind. A failure
+   * stays with the task for the retry scheduler.
+   */
+  async processBestEffort(
+    storageKey: string,
+    reason: MediaCleanupReason
+  ): Promise<void> {
     try {
-      const task = await this.repository.getByStorageKey(storageKey);
-      return task ? this.process(task.id, true) : null;
+      const task = await this.repository.claim(
+        { key: storageKey, reason },
+        this.now()
+      );
+      if (task) {
+        await this.attempt(task);
+      }
     } catch {
-      return null;
+      // The task is still scheduled.
     }
   }
 
-  retry(id: string) {
-    return this.process(id, false);
+  async retryNextDue(): Promise<MediaCleanupTaskRecord | null> {
+    const task = await this.repository.claim({ due: true }, this.now());
+    return task && (await this.attempt(task));
   }
 
-  private async process(
-    id: string,
-    allowActivePending: boolean
-  ): Promise<MediaCleanupTask | null> {
+  async retry(id: string): Promise<MediaCleanupTask | null> {
     const task = await this.repository.getById(id);
     if (!task) return null;
-    const now = this.now();
-    if (task.status === "succeeded") return toPublicTask(task, now);
-    if (
-      task.status === "pending" &&
-      !allowActivePending &&
-      !isPendingRetryable(task, now)
-    ) {
-      throw mediaCleanupNotReady(task.id, retryAvailableAt(task).toISOString());
+    if (task.status === "succeeded") return toPublicTask(task, this.now());
+    const claimed = await this.repository.claim({ id }, this.now());
+    if (!claimed) {
+      return this.refuseRetry(id);
     }
+    const attempted = await this.attempt(claimed);
+    return attempted && toPublicTask(attempted, this.now());
+  }
+
+  // Not claimable: too new, being attempted, or finished or removed since
+  // it was read.
+  private async refuseRetry(id: string): Promise<MediaCleanupTask | null> {
+    const task = await this.repository.getById(id);
+    if (!task || task.status === "succeeded") {
+      return task && toPublicTask(task, this.now());
+    }
+    throw mediaCleanupNotReady(id, cleanupRetryAvailableAt(task, this.now()));
+  }
+
+  // Deletes the claimed task's object, then records how that went.
+  private async attempt(task: MediaCleanupTaskRecord) {
+    const outcome = await this.storage.delete(task.storageKey).then(
+      () => ({ succeeded: true, error: null }),
+      (error: unknown) => ({ succeeded: false, error: safeCleanupError(error) })
+    );
     try {
-      await this.storage.delete(task.storageKey);
-      const completed = await this.repository.completeAttempt(task.id, {
-        succeeded: true,
-        error: null
+      return await this.repository.completeAttempt(task, {
+        ...outcome,
+        nextAttemptAt: nextCleanupAttemptAt(task.attempts + 1, this.now())
       });
-      return completed ? toPublicTask(completed, this.now()) : null;
     } catch (error) {
-      const failed = await this.repository.completeAttempt(task.id, {
-        succeeded: false,
-        error: safeCleanupError(error)
-      });
-      return failed ? toPublicTask(failed, this.now()) : null;
+      await this.repository.expireClaim(task, this.now()).catch(() => undefined);
+      throw error;
     }
   }
 }
@@ -84,25 +116,15 @@ function safeCleanupError(error: unknown): string {
   return "object_delete_failed: Media object deletion failed.";
 }
 
-const pendingRetryDelayMs = 15 * 60 * 1000;
-
-function retryAvailableAt(task: MediaCleanupTaskRecord) {
-  return new Date(new Date(task.createdAt).getTime() + pendingRetryDelayMs);
-}
-
-function isPendingRetryable(task: MediaCleanupTaskRecord, now: Date) {
-  return now.getTime() >= retryAvailableAt(task).getTime();
-}
-
 function toPublicTask(
   task: MediaCleanupTaskRecord,
   now: Date
 ): MediaCleanupTask {
-  const { storageKey: _storageKey, ...publicTask } = task;
-  return {
-    ...publicTask,
-    retryable:
-      task.status === "failed" ||
-      (task.status === "pending" && isPendingRetryable(task, now))
-  };
+  const {
+    storageKey: _storageKey,
+    nextAttemptAt: _nextAttemptAt,
+    claimedUntil: _claimedUntil,
+    ...publicTask
+  } = task;
+  return { ...publicTask, retryable: isCleanupRetryable(task, now) };
 }

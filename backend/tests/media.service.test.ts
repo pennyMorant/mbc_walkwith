@@ -196,11 +196,11 @@ describe("MediaService", () => {
       }
     });
     const repository = new InMemoryMediaCleanupRepository();
-    const task = await repository.schedule({
+    const task = (await repository.schedule({
       mediaAssetId: "00000000-0000-4000-8000-000000000001",
       storageKey: "local:active.png",
       reason: "unbound_upload"
-    });
+    }, new Date()))!;
     const activeService = new MediaCleanupService(
       repository,
       storage,
@@ -289,17 +289,27 @@ describe("MediaService", () => {
     });
 
     sourceDeletionFails = false;
-    await cleanupService.retry(failed!.id);
+    // The retry scheduler deletes it without an admin.
+    const laterCleanupService = new MediaCleanupService(
+      cleanupRepository,
+      storage,
+      () => new Date(Date.now() + 2 * 60_000)
+    );
+    await expect(laterCleanupService.retryNextDue()).resolves.toMatchObject({
+      id: failed!.id,
+      status: "succeeded",
+      attempts: 2
+    });
     expect(deleted.filter((key) => key.startsWith("s3:private:"))).toHaveLength(2);
   });
 
   it("does not consume a cleanup candidate owned by another media asset", async () => {
     const cleanupRepository = new InMemoryMediaCleanupRepository();
-    const task = await cleanupRepository.schedule({
+    const task = (await cleanupRepository.schedule({
       mediaAssetId: "00000000-0000-4000-8000-000000000001",
       storageKey: "local:shared.png",
       reason: "unbound_upload"
-    });
+    }, new Date()))!;
     const repository = new InMemoryMediaRepository(cleanupRepository);
 
     await expect(
