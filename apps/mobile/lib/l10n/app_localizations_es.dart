@@ -1723,7 +1723,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get eventCheckInScanPrompt =>
-      'Escanea el QR de asistencia impreso por un lider.';
+      'Escanea el QR de asistencia impreso por un líder.';
 
   @override
   String get eventCheckInScanSuccessTitle => 'Asistencia registrada';
@@ -1736,7 +1736,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get eventCheckInScanSignInRequired =>
-      'Inicia sesion antes de escanear un QR de asistencia.';
+      'Inicia sesión antes de escanear un QR de asistencia.';
 
   @override
   String get eventCheckInCameraPermissionTitle =>
@@ -1755,19 +1755,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get eventCheckInQrInvalid =>
-      'Este QR de asistencia no es valido. Escanealo de nuevo.';
+      'Este QR de asistencia no es válido. Escanéalo de nuevo.';
 
   @override
   String get eventCheckInQrExpired =>
-      'Este QR de asistencia vencio. Consulta a un lider.';
+      'Este QR de asistencia venció. Consulta a un líder.';
 
   @override
   String get eventCheckInQrDisabled =>
-      'Este QR de asistencia fue desactivado. Consulta a un lider.';
+      'Este QR de asistencia fue desactivado. Consulta a un líder.';
 
   @override
   String get eventCheckInQrRegistrationRequired =>
-      'No encontramos tu registro del evento. Registrate primero o consulta a un lider.';
+      'No encontramos tu registro del evento. Regístrate primero o consulta a un líder.';
 
   @override
   String get eventRegistrationRegistered => 'Inscrito';
