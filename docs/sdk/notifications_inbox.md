@@ -21,7 +21,14 @@ Permission, delivery and Admin rules stay in the
   change neither copy (the header disables them) until a sync brings the
   backend inbox back. Tapping a notification
   still opens its screen. Guests change their device inbox at any time.
-- Inbox mutations run one at a time through `NotificationInboxNotifier`'s
+- Tapping an item opens its screen at once, also during a sync, and marks an
+  unread one read in the background: a member's through
+  `PushTapReads.markTapped`, as a tapped push, a guest's in the device copy.
+  A failure is reported, not shown.
+- The unread count is the backend's, over the whole inbox; the App loads only
+  its first page, so it never counts the loaded items for it. A confirmed read
+  takes one off.
+- Mark-all-read and clear run one at a time through `NotificationInboxNotifier`'s
   `_mutate`, on the inbox of the account shown
   (`notification_inbox_account.dart` holds that account and the scope that
   drops work an earlier account started).
@@ -79,7 +86,7 @@ Permission, delivery and Admin rules stay in the
   push (`PushInboxReceived`) reloads the guest list or resyncs the member
   backend inbox (queued once during a sync); one marked read or removed
   (`PushInboxUpdated`) only refreshes the device copies shown.
-- A tapped member push's backend item (`PushTapReads`, see the
+- A tapped member push's or inbox item's backend item (`PushTapReads`, see the
   [Notification Opening SDK](notifications_opening.md)) shows read as soon as
   the backend confirms the mark: the inbox notifier listens to
   `PushTapReads.changes` and lays the confirmed reads over the backend inbox
@@ -89,7 +96,9 @@ Permission, delivery and Admin rules stay in the
   (`PushTapReadQueue`, SharedPreferences key `push_tap_read_queue_v1`) under
   the account the push was sent to, so it outlives the App process, and is
   sent again before that member's next inbox sync (`sendQueued`), only with
-  that member's session: another member signing in sends nothing of it. A
+  that member's session: another member signing in sends nothing of it. The
+  first mark that again gets no answer ends that round, so an offline sync
+  waits for one timeout, not one per mark. A
   mark the backend refuses, or whose answer the App cannot read, is dropped,
   and so is a mark still unsent 30 days after its tap
   (`PushTapReadQueue.maxAge`). Only a failure in the App is reported

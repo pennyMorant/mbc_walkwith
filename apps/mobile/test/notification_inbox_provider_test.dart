@@ -45,8 +45,8 @@ void main() {
       'remote-1',
     );
 
-    remote.failMarkRead = true;
-    await notifier.markRead('remote-1');
+    remote.failMarkAllRead = true;
+    await notifier.markAllRead();
     final afterMutationFailure = container.read(notificationInboxProvider);
     expect(afterMutationFailure.isRemote, isTrue);
     expect(afterMutationFailure.items.single.id, 'remote-1');
@@ -104,7 +104,7 @@ void main() {
     // A member's read state lives on the backend, and the device copy has no
     // backend ids: neither copy changes until the backend inbox is back.
     final notifier = container.read(notificationInboxProvider.notifier);
-    await notifier.markRead('member-local-push');
+    notifier.markRead(fallback.items.single);
     await notifier.markAllRead();
     await notifier.clear();
     expect(container.read(notificationInboxProvider), same(fallback));
@@ -306,15 +306,15 @@ void main() {
     remote.listError = const FormatException('unreadCount must be an integer.');
     await notifier.refresh();
     remote.listError = null;
-    remote.failMarkRead = true;
-    await notifier.markRead('remote-1');
+    remote.failMarkAllRead = true;
+    await notifier.markAllRead();
 
     final state = container.read(notificationInboxProvider);
     expect(state.isRemote, isTrue);
     expect(state.lastError, isA<StateError>());
     expect(reporter.recentReports.map((report) => report.context), [
       'syncing the notification inbox',
-      'marking a notification read',
+      'marking all notifications read',
     ]);
   });
 }
@@ -333,7 +333,7 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
 
   bool failList = false;
   Object? listError;
-  bool failMarkRead = false;
+  bool failMarkAllRead = false;
   int archiveAllCalls = 0;
   final mutationCalls = <String>[];
 
@@ -355,15 +355,15 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
     required String notificationId,
   }) async {
     mutationCalls.add('read:$notificationId');
-    if (failMarkRead) {
-      throw StateError('remote mutation failed');
-    }
     return _remoteItem.copyWith(readAt: DateTime.utc(2026, 7, 14, 12, 5));
   }
 
   @override
   Future<int> markAllInboxRead({required MemberSession session}) async {
     mutationCalls.add('read-all');
+    if (failMarkAllRead) {
+      throw StateError('remote mutation failed');
+    }
     return 1;
   }
 

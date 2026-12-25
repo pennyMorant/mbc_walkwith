@@ -91,19 +91,12 @@ class NotificationCenterPage extends ConsumerWidget {
                           context,
                           item.receivedAt,
                         ),
-                        onTap: inboxState.isSyncing
-                            ? null
-                            : () async {
-                                // Read before the await: the inbox may close
-                                // while the item is marked read.
-                                final opener = ref.read(
-                                  notificationOpenerProvider,
-                                );
-                                await inboxNotifier.markRead(item.id);
-                                if (context.mounted) {
-                                  opener.openNamed(item.targetRoute);
-                                }
-                              },
+                        onTap: () {
+                          inboxNotifier.markRead(item);
+                          ref
+                              .read(notificationOpenerProvider)
+                              .openNamed(item.targetRoute);
+                        },
                       ),
                     ),
                 ],
@@ -133,7 +126,7 @@ class _NotificationInboxTile extends StatelessWidget {
 
   final PushNotificationInboxItem item;
   final String receivedAtLabel;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {

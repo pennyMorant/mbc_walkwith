@@ -69,13 +69,6 @@ class NotificationInboxState {
         .copyWith(readOnly: member, lastError: error);
   }
 
-  /// The backend inbox with [updated] in place of the item with its id.
-  NotificationInboxState withRemoteItem(PushNotificationInboxItem updated) {
-    return _remote(
-      items.map((item) => item.id == updated.id ? updated : item).toList(),
-    );
-  }
-
   /// The backend inbox with each item in [readAt] read at its time: items
   /// the backend marked read for a tapped push (`PushTapReads`), which an
   /// inbox read before that mark still shows unread. Anything else, a
@@ -118,6 +111,8 @@ class NotificationInboxState {
     );
   }
 
+  /// [unreadCount] stays unless given: the backend counts the whole inbox,
+  /// [items] is only its first page.
   NotificationInboxState copyWith({
     List<PushNotificationInboxItem>? items,
     int? unreadCount,
@@ -127,11 +122,9 @@ class NotificationInboxState {
     Object? lastError,
     bool clearError = false,
   }) {
-    final nextItems = items ?? this.items;
     return NotificationInboxState(
-      items: nextItems,
-      unreadCount:
-          unreadCount ?? nextItems.where((item) => !item.isRead).length,
+      items: items ?? this.items,
+      unreadCount: unreadCount ?? this.unreadCount,
       isSyncing: isSyncing ?? this.isSyncing,
       isRemote: isRemote ?? this.isRemote,
       readOnly: readOnly ?? this.readOnly,

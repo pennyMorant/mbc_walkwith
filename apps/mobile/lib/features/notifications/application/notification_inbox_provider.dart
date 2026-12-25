@@ -86,23 +86,21 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     }
   }
 
-  Future<void> markRead(String itemId) {
-    return _mutate(
-      'marking a notification read',
-      guest: () =>
-          _localRepository.markRead(itemId, accountKey: _guestAccountKey),
-      member: (session, scope) async {
-        final updated = await _remoteRepository.markInboxItemRead(
-          session: session,
-          notificationId: itemId,
-        );
-        if (!_account.isCurrent(scope)) return;
-        if (updated == null) {
-          await _syncRemote(session, scope);
-          return;
-        }
-        state = state.withRemoteItem(updated);
-      },
+  /// Marks an [item] the inbox shows read, in the background: opening it
+  /// never waits for this, and a failure is reported, not shown. The inbox
+  /// shows the item read once the backend, or the device for a guest, has it.
+  void markRead(PushNotificationInboxItem item) {
+    final accountKey = _account.key;
+    if (accountKey == null || item.isRead || state.readOnly) return;
+    if (state.isRemote) {
+      unawaited(
+        _tapReads.markTapped((accountKey: accountKey, itemId: item.id)),
+      );
+      return;
+    }
+    _reporter.reportFailureOf(
+      _localRepository.markRead(item.id, accountKey: accountKey),
+      context: 'marking a notification read',
     );
   }
 
@@ -226,7 +224,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         if (change.accountKey == accountKey &&
             !state.isRemote &&
             !state.isSyncing) {
-          state = state.copyWith(items: _localItems());
+          state = NotificationInboxState.local(_localItems())
+              .copyWith(readOnly: state.readOnly, lastError: state.lastError);
         }
     }
   }

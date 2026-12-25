@@ -50,8 +50,8 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   opens only a screen it names (`openNamed`), else leaves the screen as it
   is: a push shown while the App was open, which marks its kept item read
   (`PushNotificationInboxRepository.markRead`, as a tray push is kept
-  read), and an inbox item, marked read first (the page reads the opener
-  before that await). `WalkWithApp` starts the opener after the first
+  read), and an inbox item, which opens at once and is marked read in the
+  background (`NotificationInboxNotifier.markRead`). `WalkWithApp` starts the opener after the first
   frame with `openAppLocation` (`app/app_location_opening.dart`) and on
   each return to the App, which retries a failed start (reported as
   `starting local notifications`); the launch notification opens once, and
@@ -69,7 +69,8 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   marks nothing. A failure is reported once (`reportUnlessExpected`, as
   `marking a tapped notification read on the backend`). A mark that got no
   answer is kept on the device under that member's account and sent before
-  their next inbox sync (see the
+  their next inbox sync, which stops at the first mark that again gets no
+  answer (see the
   [Notification Inbox SDK](notifications_inbox.md)).
 - The App owns the screen a notification opens
   (`notifications/domain/notification_route.dart`): it builds it from the
