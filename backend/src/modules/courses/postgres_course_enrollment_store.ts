@@ -6,11 +6,18 @@ import type {
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   courseEnrollments,
   courseLessons,
   courses
 } from "../../shared/db/schema/courses.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -28,7 +35,7 @@ export class PostgresCourseEnrollmentStore {
   async list(
     courseId: string,
     query: CourseEnrollmentListQuery
-  ): Promise<CourseEnrollment[]> {
+  ): Promise<ListPage<CourseEnrollment>> {
     const filters = [
       eq(courseEnrollments.courseId, courseId),
       query.status ? eq(courseEnrollments.status, query.status) : undefined,
@@ -38,15 +45,26 @@ export class PostgresCourseEnrollmentStore {
             ilike(courseEnrollments.memberEmail, `%${query.query}%`),
             ilike(courseEnrollments.note, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        courseEnrollments.updatedAt,
+        courseEnrollments.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(courseEnrollments)
       .where(and(...filters))
-      .orderBy(desc(courseEnrollments.updatedAt))
-      .limit(query.limit);
-    return rows.map(courseEnrollmentFromRow);
+      .orderBy(desc(courseEnrollments.updatedAt), desc(courseEnrollments.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.updatedAt,
+        id: row.id
+      })),
+      courseEnrollmentFromRow
+    );
   }
 
   async getById(courseId: string, enrollmentId: string) {

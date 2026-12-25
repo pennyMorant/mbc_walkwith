@@ -58,9 +58,10 @@ async function transition(
   status: "approved" | "withdrawn",
   action: "group.application.review" | "group.application.withdraw"
 ) {
-  const [application] = await fixture.groups.listApplications(fixture.groupId, {
+  const { items } = await fixture.groups.listApplications(fixture.groupId, {
     limit: 10
   });
+  const application = items[0];
   return fixture.groups.transitionApplication(
     {
       groupId: fixture.groupId,
@@ -158,14 +159,14 @@ describeIfDatabase("group audits in Postgres", () => {
       const state = async () => ({
         applications: (
           await groups.listApplications(group.id, { limit: 10 })
-        ).map((application) => application.status),
+        ).items.map((application) => application.status),
         memberships: (
           await groups.listMemberships(group.id, { limit: 10 })
-        ).map((membership) => membership.status)
+        ).items.map((membership) => membership.status)
       });
       // Every audit row of this group's applications and membership.
       const resourceIds = async () => [
-        ...(await groups.listApplications(group.id, { limit: 10 })).map(
+        ...(await groups.listApplications(group.id, { limit: 10 })).items.map(
           (application) => application.id
         ),
         `${group.id}:${fixture.memberId}`
@@ -243,7 +244,7 @@ describeIfDatabase("course enrollment audit in Postgres", () => {
           )
       );
     const statuses = async () =>
-      (await repository.listEnrollments(course.id, { limit: 10 })).map(
+      (await repository.listEnrollments(course.id, { limit: 10 })).items.map(
         (enrollment) => enrollment.status
       );
     const auditActions = async () =>

@@ -1,10 +1,11 @@
 import type {
+  MemberServingAssignmentListQuery,
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
   ServingAssignmentUpsertRequest
 } from "@mbc/api-contracts";
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, eq, ilike, ne, or, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 import type {
@@ -12,11 +13,18 @@ import type {
   AppDbOrTransaction,
   AppTransaction
 } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   servingAssignments,
   servingRoles,
   servingTeams
 } from "../../shared/db/schema/serving.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { assignmentFromJoinedRow } from "./postgres_serving_mappers.js";
@@ -32,16 +40,18 @@ export class PostgresServingAssignmentStore {
 
   async list(
     query: ServingAssignmentListQuery
-  ): Promise<ServingAssignment[]> {
-    const rows = await this.selectAssignments(query);
-    return rows.map(assignmentFromJoinedRow);
+  ): Promise<ListPage<ServingAssignment>> {
+    return this.selectAssignments(query);
   }
 
-  async listForUser(userId: string): Promise<ServingAssignment[]> {
-    const rows = await this.selectAssignments({ userId, limit: 100 });
-    return rows
-      .map(assignmentFromJoinedRow)
-      .filter((assignment) => assignment.status !== "cancelled");
+  async listForUser(
+    userId: string,
+    query: MemberServingAssignmentListQuery
+  ): Promise<ListPage<ServingAssignment>> {
+    return this.selectAssignments(
+      { ...query, userId },
+      ne(servingAssignments.status, "cancelled")
+    );
   }
 
   async getById(assignmentId: string): Promise<ServingAssignment | null> {
@@ -196,8 +206,12 @@ export class PostgresServingAssignmentStore {
     });
   }
 
-  private async selectAssignments(query: ServingAssignmentListQuery) {
+  private async selectAssignments(
+    query: ServingAssignmentListQuery,
+    extraFilter?: SQL
+  ): Promise<ListPage<ServingAssignment>> {
     const filters = [
+      extraFilter,
       query.status ? eq(servingAssignments.status, query.status) : undefined,
       query.userId ? eq(servingAssignments.userId, query.userId) : undefined,
       query.query
@@ -208,9 +222,15 @@ export class PostgresServingAssignmentStore {
             ilike(servingTeams.name, `%${query.query}%`),
             ilike(servingRoles.name, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        servingAssignments.startsAt,
+        servingAssignments.id,
+        query.cursor ? decodeListCursor(query.cursor) : null,
+        "oldest_first"
+      )
     ].filter((filter) => filter !== undefined);
-    return this.db
+    const rows = await this.db
       .select({
         assignment: servingAssignments,
         team: servingTeams,
@@ -220,8 +240,15 @@ export class PostgresServingAssignmentStore {
       .innerJoin(servingTeams, eq(servingAssignments.teamId, servingTeams.id))
       .innerJoin(servingRoles, eq(servingAssignments.roleId, servingRoles.id))
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(asc(servingAssignments.startsAt))
-      .limit(query.limit);
+      .orderBy(asc(servingAssignments.startsAt), asc(servingAssignments.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, ({ assignment }) => ({
+        at: assignment.startsAt,
+        id: assignment.id
+      })),
+      assignmentFromJoinedRow
+    );
   }
 }
 

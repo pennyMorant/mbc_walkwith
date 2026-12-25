@@ -4,6 +4,7 @@ import {
   courseEnrollmentSchema,
   courseLessonSchema,
   courseListResponseSchema,
+  myCourseListResponseSchema,
   courseSchema
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
@@ -295,7 +296,7 @@ describe("course learning routes", () => {
         url: "/v1/me/courses",
         headers: { authorization: `Bearer ${member.accessToken}` }
       }),
-      courseListResponseSchema,
+      myCourseListResponseSchema,
       "member course history"
     );
     expect(myCourses.items.find((item) => item.id === courseId)).toMatchObject({
@@ -463,7 +464,7 @@ describe("course learning routes", () => {
         url: "/v1/me/courses",
         headers: { authorization: `Bearer ${member.accessToken}` }
       }),
-      courseListResponseSchema,
+      myCourseListResponseSchema,
       "cancelled course history"
     );
     expect(myCourses.items.map((item) => item.id)).not.toContain(course.id);

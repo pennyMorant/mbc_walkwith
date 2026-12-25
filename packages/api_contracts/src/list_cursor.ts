@@ -11,8 +11,9 @@ export const listCursorIdPattern = "[A-Za-z0-9_-]{1,128}";
  * A keyset list cursor, `<time>~<id>`: the `nextCursor` of the page before,
  * naming the last row that page returned by its sort time (ISO 8601 UTC, in
  * whole milliseconds) and its id. The next page holds the rows after that
- * one in the list's order, newest time first and, within one time, the
- * larger id first. Clients pass it back unchanged and never build one.
+ * one in the list's order: newest time first and, within one time, the
+ * larger id first, or for a schedule the earliest time and smaller id
+ * first. Clients pass it back unchanged and never build one.
  */
 export const listCursorSchema = z
   .string()
@@ -24,8 +25,9 @@ export const listCursorSchema = z
 
 /**
  * A `listCursorSchema` cursor whose id is a uuid, for lists whose
- * repositories compare the id as one (audit logs, notification deliveries,
- * the member's event registrations).
+ * repositories compare the id as one, or hold only uuid ids in memory too
+ * (audit logs, notification deliveries, the member's event registrations,
+ * members, care requests).
  */
 export const uuidListCursorSchema = z
   .string()

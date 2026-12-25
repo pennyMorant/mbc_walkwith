@@ -5,7 +5,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import {
@@ -30,9 +30,11 @@ export async function registerCourseRoutes(
     { preHandler: optionalMemberPreHandler },
     async (request) => {
       const query = parseRequest(courseListQuerySchema, request.query);
-      return ok({
-        items: await service.listVisible(query, request.member?.id ?? null)
-      });
+      const page = await service.listVisible(
+        query,
+        request.member?.id ?? null
+      );
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

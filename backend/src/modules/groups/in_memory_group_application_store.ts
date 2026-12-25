@@ -5,6 +5,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
@@ -27,30 +31,35 @@ export class InMemoryGroupApplicationStore {
     private readonly memberships: Map<string, InMemoryGroupMembership>
   ) {}
 
-  list(groupId: string, query: GroupApplicationListQuery): GroupApplication[] {
+  list(
+    groupId: string,
+    query: GroupApplicationListQuery
+  ): ListPage<GroupApplication> {
     const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.applications.values()]
-      .filter((application) => {
-        if (application.groupId !== groupId) {
-          return false;
-        }
-        if (query.status && application.status !== query.status) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [
-            application.memberDisplayName,
-            application.memberEmail,
-            application.note
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    const applications = [...this.applications.values()].filter((application) => {
+      if (application.groupId !== groupId) {
+        return false;
+      }
+      if (query.status && application.status !== query.status) {
+        return false;
+      }
+      if (normalizedQuery) {
+        return [
+          application.memberDisplayName,
+          application.memberEmail,
+          application.note
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      }
+      return true;
+    });
+    return pageAfterListCursor(
+      applications,
+      (application) => ({ at: application.updatedAt, id: application.id }),
+      query
+    );
   }
 
   getById(groupId: string, applicationId: string): GroupApplication | null {

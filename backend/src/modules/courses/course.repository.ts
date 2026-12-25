@@ -13,6 +13,7 @@ import type {
   CourseUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 /**
@@ -20,9 +21,9 @@ import type { AuditLogBuilder } from "../audit/audit.repository.js";
  * transaction: the change and its audit commit or roll back together.
  */
 export interface CourseRepository {
-  list(query: CourseListQuery): Promise<Course[]>;
-  listForMember(query: CourseListQuery, userId: string): Promise<Course[]>;
-  listForPublic(query: CourseListQuery): Promise<Course[]>;
+  list(query: CourseListQuery): Promise<ListPage<Course>>;
+  listForMember(query: CourseListQuery, userId: string): Promise<ListPage<Course>>;
+  listForPublic(query: CourseListQuery): Promise<ListPage<Course>>;
   listMine(userId: string): Promise<Course[]>;
   getById(id: string): Promise<Course | null>;
   getByIdForMember(id: string, userId: string): Promise<Course | null>;
@@ -54,7 +55,7 @@ export interface CourseRepository {
   listEnrollments(
     courseId: string,
     query: CourseEnrollmentListQuery
-  ): Promise<CourseEnrollment[]>;
+  ): Promise<ListPage<CourseEnrollment>>;
   getEnrollmentById(
     courseId: string,
     enrollmentId: string

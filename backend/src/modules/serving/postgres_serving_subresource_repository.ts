@@ -9,11 +9,18 @@ import type {
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   servingAssignments,
   servingAvailabilityRecords,
   servingCheckIns
 } from "../../shared/db/schema/serving.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -35,7 +42,7 @@ export class PostgresServingSubresourceRepository {
 
   async listAvailability(
     query: ServingAvailabilityListQuery
-  ): Promise<ServingAvailabilityRecord[]> {
+  ): Promise<ListPage<ServingAvailabilityRecord>> {
     const filters = [
       query.userId
         ? eq(servingAvailabilityRecords.userId, query.userId)
@@ -48,15 +55,30 @@ export class PostgresServingSubresourceRepository {
         : undefined,
       query.to
         ? lte(servingAvailabilityRecords.startsAt, new Date(query.to))
-        : undefined
+        : undefined,
+      afterListCursor(
+        servingAvailabilityRecords.startsAt,
+        servingAvailabilityRecords.id,
+        query.cursor ? decodeListCursor(query.cursor) : null,
+        "oldest_first"
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(servingAvailabilityRecords)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(asc(servingAvailabilityRecords.startsAt))
-      .limit(query.limit);
-    return rows.map(availabilityFromRow);
+      .orderBy(
+        asc(servingAvailabilityRecords.startsAt),
+        asc(servingAvailabilityRecords.id)
+      )
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.startsAt,
+        id: row.id
+      })),
+      availabilityFromRow
+    );
   }
 
   async createAvailability(
@@ -104,21 +126,32 @@ export class PostgresServingSubresourceRepository {
 
   async listCheckIns(
     query: ServingCheckInListQuery
-  ): Promise<ServingCheckInRecord[]> {
+  ): Promise<ListPage<ServingCheckInRecord>> {
     const filters = [
       query.assignmentId
         ? eq(servingCheckIns.assignmentId, query.assignmentId)
         : undefined,
       query.userId ? eq(servingCheckIns.userId, query.userId) : undefined,
-      query.status ? eq(servingCheckIns.status, query.status) : undefined
+      query.status ? eq(servingCheckIns.status, query.status) : undefined,
+      afterListCursor(
+        servingCheckIns.updatedAt,
+        servingCheckIns.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(servingCheckIns)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(servingCheckIns.updatedAt))
-      .limit(query.limit);
-    return rows.map(checkInFromRow);
+      .orderBy(desc(servingCheckIns.updatedAt), desc(servingCheckIns.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.updatedAt,
+        id: row.id
+      })),
+      checkInFromRow
+    );
   }
 
   async upsertCheckIn(

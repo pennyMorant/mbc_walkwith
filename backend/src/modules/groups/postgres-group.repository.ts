@@ -19,6 +19,7 @@ import type {
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -26,6 +27,11 @@ import {
   groupMemberships,
   ministryGroups
 } from "../../shared/db/schema/groups.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
@@ -56,26 +62,35 @@ export class PostgresGroupRepository implements GroupRepository {
     this.membershipStore = new PostgresGroupMembershipStore(db);
   }
 
-  async list(query: MinistryGroupListQuery): Promise<MinistryGroup[]> {
-    const rows = await this.selectGroups(query);
-    return Promise.all(rows.map((row) => this.groupFromRow(row)));
+  async list(query: MinistryGroupListQuery): Promise<ListPage<MinistryGroup>> {
+    const { items, nextCursor } = await this.selectGroups(query);
+    return {
+      items: await Promise.all(items.map((row) => this.groupFromRow(row))),
+      nextCursor
+    };
   }
 
-  async listForPublic(query: MinistryGroupListQuery): Promise<MinistryGroup[]> {
-    const rows = await this.selectGroups(query, undefined, true);
-    return Promise.all(rows.map((row) => this.groupFromRow(row)));
+  async listForPublic(query: MinistryGroupListQuery): Promise<ListPage<MinistryGroup>> {
+    const { items, nextCursor } = await this.selectGroups(query, undefined, true);
+    return {
+      items: await Promise.all(items.map((row) => this.groupFromRow(row))),
+      nextCursor
+    };
   }
 
   async listForMember(
     query: MinistryGroupListQuery,
     userId: string
-  ): Promise<MinistryGroup[]> {
-    const rows = await this.selectGroups(query, userId);
-    return Promise.all(
-      rows.map(async (row) =>
-        this.withMemberState(await this.groupFromRow(row), userId)
-      )
-    );
+  ): Promise<ListPage<MinistryGroup>> {
+    const { items, nextCursor } = await this.selectGroups(query, userId);
+    return {
+      items: await Promise.all(
+        items.map(async (row) =>
+          this.withMemberState(await this.groupFromRow(row), userId)
+        )
+      ),
+      nextCursor
+    };
   }
 
   async listMine(userId: string): Promise<MinistryGroup[]> {
@@ -244,7 +259,7 @@ export class PostgresGroupRepository implements GroupRepository {
   async listApplications(
     groupId: string,
     query: GroupApplicationListQuery
-  ): Promise<GroupApplication[]> {
+  ): Promise<ListPage<GroupApplication>> {
     return this.applicationStore.list(groupId, query);
   }
 
@@ -285,7 +300,7 @@ export class PostgresGroupRepository implements GroupRepository {
   async listMemberships(
     groupId: string,
     query: GroupMembershipListQuery
-  ): Promise<GroupMembership[]> {
+  ): Promise<ListPage<GroupMembership>> {
     return this.membershipStore.list(groupId, query);
   }
 
@@ -308,7 +323,7 @@ export class PostgresGroupRepository implements GroupRepository {
   async listMaterialAssignments(
     groupId: string,
     query: GroupMaterialAssignmentListQuery
-  ): Promise<GroupMaterialAssignment[]> {
+  ): Promise<ListPage<GroupMaterialAssignment>> {
     return this.activityStore.listMaterialAssignments(groupId, query);
   }
 
@@ -344,7 +359,7 @@ export class PostgresGroupRepository implements GroupRepository {
   async listAttendanceRecords(
     groupId: string,
     query: GroupAttendanceListQuery
-  ): Promise<GroupAttendanceRecord[]> {
+  ): Promise<ListPage<GroupAttendanceRecord>> {
     return this.activityStore.listAttendanceRecords(groupId, query);
   }
 
@@ -382,14 +397,23 @@ export class PostgresGroupRepository implements GroupRepository {
             ilike(ministryGroups.location, `%${query.query}%`),
             ilike(ministryGroups.leaderName, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        ministryGroups.updatedAt,
+        ministryGroups.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
-    return this.db
+    const rows = await this.db
       .select()
       .from(ministryGroups)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(ministryGroups.updatedAt))
-      .limit(query.limit);
+      .orderBy(desc(ministryGroups.updatedAt), desc(ministryGroups.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(rows, query.limit, (row) => ({
+      at: row.updatedAt,
+      id: row.id
+    }));
   }
 
   private async groupFromRow(

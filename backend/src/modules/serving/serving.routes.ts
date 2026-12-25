@@ -1,4 +1,6 @@
 import {
+  memberServingAssignmentListQuerySchema,
+  memberServingRecordListQuerySchema,
   servingAssignmentActionRequestSchema,
   servingAvailabilityUpsertRequestSchema,
   servingCheckInUpsertRequestSchema
@@ -6,7 +8,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
@@ -23,8 +25,11 @@ export async function registerServingRoutes(
   app.get(
     "/v1/me/serving-assignments",
     { preHandler: memberPreHandler },
-    async (request) =>
-      ok({ items: await service.listAssignmentsForUser(request.member!.id) })
+    async (request) => {
+      const query = parseRequest(memberServingAssignmentListQuerySchema, request.query);
+      const page = await service.listAssignmentsForUser(request.member!.id, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.post(
@@ -66,15 +71,21 @@ export async function registerServingRoutes(
   app.get(
     "/v1/me/serving-availability",
     { preHandler: memberPreHandler },
-    async (request) =>
-      ok({ items: await service.listAvailabilityForUser(request.member!.id) })
+    async (request) => {
+      const query = parseRequest(memberServingRecordListQuerySchema, request.query);
+      const page = await service.listAvailabilityForUser(request.member!.id, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.get(
     "/v1/me/serving-check-ins",
     { preHandler: memberPreHandler },
-    async (request) =>
-      ok({ items: await service.listCheckInsForUser(request.member!.id) })
+    async (request) => {
+      const query = parseRequest(memberServingRecordListQuerySchema, request.query);
+      const page = await service.listCheckInsForUser(request.member!.id, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.post(

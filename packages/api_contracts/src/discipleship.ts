@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { uuidListCursorSchema } from "./list_cursor.js";
 import { positionValueSchema } from "./position.js";
 
 export const discipleshipJourneyStatusSchema = z.enum([
@@ -170,18 +171,27 @@ export const discipleshipTaskProgressUpdateRequestSchema = z.object({
 export const discipleshipJourneyListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(500).default(100),
   status: discipleshipJourneyStatusSchema.optional(),
-  query: z.string().optional()
+  query: z.string().optional(),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const discipleshipAssignmentListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(500).default(100),
   status: discipleshipAssignmentStatusSchema.optional(),
   userId: z.string().optional(),
-  journeyId: z.string().uuid().optional()
+  journeyId: z.string().uuid().optional(),
+  cursor: uuidListCursorSchema.optional()
+});
+
+/** A page of the member's own journeys. */
+export const memberDiscipleshipAssignmentListQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(100).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const discipleshipJourneyListResponseSchema = z.object({
-  items: z.array(discipleshipJourneySchema)
+  items: z.array(discipleshipJourneySchema),
+  nextCursor: z.string().nullable()
 });
 
 export const discipleshipStageListResponseSchema = z.object({
@@ -193,11 +203,13 @@ export const discipleshipTaskListResponseSchema = z.object({
 });
 
 export const discipleshipAssignmentListResponseSchema = z.object({
-  items: z.array(discipleshipAssignmentSchema)
+  items: z.array(discipleshipAssignmentSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const memberDiscipleshipAssignmentListResponseSchema = z.object({
-  items: z.array(memberDiscipleshipAssignmentSchema)
+  items: z.array(memberDiscipleshipAssignmentSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type DiscipleshipJourneyStatus = z.infer<
@@ -244,6 +256,9 @@ export type DiscipleshipTaskProgressUpdateRequest = z.infer<
 >;
 export type DiscipleshipJourneyListQuery = z.infer<
   typeof discipleshipJourneyListQuerySchema
+>;
+export type MemberDiscipleshipAssignmentListQuery = z.infer<
+  typeof memberDiscipleshipAssignmentListQuerySchema
 >;
 export type DiscipleshipAssignmentListQuery = z.infer<
   typeof discipleshipAssignmentListQuerySchema

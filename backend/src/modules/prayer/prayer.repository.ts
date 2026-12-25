@@ -14,6 +14,7 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 
@@ -40,15 +41,15 @@ export type PrayerModerationChange = {
 };
 
 export interface PrayerRepository {
-  listVisible(query: PrayerRequestListQuery): Promise<PrayerRequest[]>;
+  listVisible(query: PrayerRequestListQuery): Promise<ListPage<PrayerRequest>>;
   listByAuthor(
     authorUserId: string,
     query: MemberPrayerRequestListQuery
-  ): Promise<PrayerRequest[]>;
+  ): Promise<ListPage<PrayerRequest>>;
   listSharedForMember(
     query: MemberSharedPrayerRequestListQuery
-  ): Promise<PrayerRequest[]>;
-  listAdmin(query: AdminPrayerRequestListQuery): Promise<AdminPrayerRequest[]>;
+  ): Promise<ListPage<PrayerRequest>>;
+  listAdmin(query: AdminPrayerRequestListQuery): Promise<ListPage<AdminPrayerRequest>>;
   countAdminByStatus(status: PrayerStatus): Promise<number>;
   getById(id: string): Promise<AdminPrayerRequest | null>;
   // create, updateAdmin and delete record the row audit builds in the

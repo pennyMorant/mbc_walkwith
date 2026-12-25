@@ -6,7 +6,7 @@ import {
 } from "@mbc/api-contracts";
 import type { FastifyInstance } from "fastify";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import {
   enforceAnonymousWriteRateLimit,
   type AnonymousWriteRateLimiter
@@ -30,8 +30,8 @@ export async function registerPrayerRoutes(
 ) {
   app.get("/v1/prayer-requests", async (request) => {
     const query = parseRequest(prayerRequestListQuerySchema, request.query);
-    const requests = await service.listVisible(query);
-    return ok({ items: requests });
+    const page = await service.listVisible(query);
+    return ok(page, listMeta(query.limit, page.nextCursor));
   });
 
   app.post(
@@ -58,8 +58,8 @@ export async function registerPrayerRoutes(
         memberPrayerRequestListQuerySchema,
         request.query
       );
-      const requests = await service.listByAuthor(request.member!.id, query);
-      return ok({ items: requests });
+      const page = await service.listByAuthor(request.member!.id, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -71,11 +71,11 @@ export async function registerPrayerRoutes(
         memberSharedPrayerRequestListQuerySchema,
         request.query
       );
-      const requests = await service.listSharedForMember(
+      const page = await service.listSharedForMember(
         request.member!.fellowshipGroupId,
         query
       );
-      return ok({ items: requests });
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 }

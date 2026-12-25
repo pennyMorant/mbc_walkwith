@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminSearchService } from "../src/modules/admin/search/admin_search.service.js";
 import type { LifePostSummary } from "../src/modules/life/life-post.repository.js";
 import type { SermonSummary } from "../src/modules/sermons/sermon.repository.js";
+import type { ListPage } from "../src/shared/pagination/list_cursor.js";
 
 describe("AdminSearchService", () => {
   it("merges only resources allowed for the admin role", async () => {
@@ -62,19 +63,22 @@ function fakeDependencies() {
       ])
     },
     members: {
-      list: vi.fn(async (): Promise<MemberListItem[]> => [
-        {
-          id: "member-1",
-          displayName: "Hope Lee",
-          email: "hope@example.com",
-          status: "active",
-          roles: ["member"],
-          appLocale: "en",
-          fellowshipGroupId: null,
-          createdAt: updatedAt,
-          updatedAt
-        }
-      ])
+      list: vi.fn(async (): Promise<ListPage<MemberListItem>> => ({
+        items: [
+          {
+            id: "member-1",
+            displayName: "Hope Lee",
+            email: "hope@example.com",
+            status: "active",
+            roles: ["member"],
+            appLocale: "en",
+            fellowshipGroupId: null,
+            createdAt: updatedAt,
+            updatedAt
+          }
+        ],
+        nextCursor: null
+      }))
     }
   };
 }

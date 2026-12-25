@@ -15,6 +15,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogInput,
@@ -40,21 +44,19 @@ export class InMemoryDiscipleshipRepository
 
   async listJourneys(
     query: DiscipleshipJourneyListQuery
-  ): Promise<DiscipleshipJourney[]> {
+  ): Promise<ListPage<DiscipleshipJourney>> {
     const needle = query.query?.trim().toLowerCase();
-    return [...this.journeys.values()]
-      .filter((journey) => {
-        if (query.status && journey.status !== query.status) {
-          return false;
-        }
-        return needle
-          ? `${journey.title} ${journey.description}`
-              .toLowerCase()
-              .includes(needle)
-          : true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    const journeys = [...this.journeys.values()].filter((journey) => {
+      if (query.status && journey.status !== query.status) {
+        return false;
+      }
+      return needle
+        ? `${journey.title} ${journey.description}`
+            .toLowerCase()
+            .includes(needle)
+        : true;
+    });
+    return pageAfterListCursor(journeys, updatedKey, query);
   }
 
   async getJourneyById(id: string): Promise<DiscipleshipJourney | null> {
@@ -161,8 +163,8 @@ export class InMemoryDiscipleshipRepository
 
   async listAssignments(
     query: DiscipleshipAssignmentListQuery
-  ): Promise<DiscipleshipAssignment[]> {
-    return [...this.assignments.values()]
+  ): Promise<ListPage<DiscipleshipAssignment>> {
+    const assignments = [...this.assignments.values()]
       .map((assignment) => this.withProgress(assignment))
       .filter((assignment) => {
         if (query.status && assignment.status !== query.status) {
@@ -175,15 +177,8 @@ export class InMemoryDiscipleshipRepository
           return false;
         }
         return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
-  }
-
-  async listAssignmentsForUser(
-    userId: string
-  ): Promise<DiscipleshipAssignment[]> {
-    return this.listAssignments({ userId, limit: 100 });
+      });
+    return pageAfterListCursor(assignments, updatedKey, query);
   }
 
   async getAssignmentById(
@@ -331,4 +326,8 @@ function compareDiscipleshipItemOrder(
     left.createdAt.localeCompare(right.createdAt) ||
     left.id.localeCompare(right.id)
   );
+}
+
+function updatedKey(row: { id: string; updatedAt: string }) {
+  return { at: row.updatedAt, id: row.id };
 }

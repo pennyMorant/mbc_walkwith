@@ -1,4 +1,5 @@
 import type {
+  MemberServingAssignmentListQuery,
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
@@ -18,6 +19,7 @@ import type {
   ServingTeamUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 /**
@@ -53,8 +55,12 @@ export interface ServingRepository {
   ): Promise<ServingRole | null>;
   listAssignments(
     query: ServingAssignmentListQuery
-  ): Promise<ServingAssignment[]>;
-  listAssignmentsForUser(userId: string): Promise<ServingAssignment[]>;
+  ): Promise<ListPage<ServingAssignment>>;
+  /** The member's assignments, without cancelled ones. */
+  listAssignmentsForUser(
+    userId: string,
+    query: MemberServingAssignmentListQuery
+  ): Promise<ListPage<ServingAssignment>>;
   getAssignmentById(assignmentId: string): Promise<ServingAssignment | null>;
   createAssignment(
     input: ServingAssignmentUpsertRequest,
@@ -69,14 +75,14 @@ export interface ServingRepository {
   ): Promise<ServingAssignment | null>;
   listAvailability(
     query: ServingAvailabilityListQuery
-  ): Promise<ServingAvailabilityRecord[]>;
+  ): Promise<ListPage<ServingAvailabilityRecord>>;
   createAvailability(
     userId: string,
     input: ServingAvailabilityUpsertRequest,
     decide: ServingAvailabilityWriteDecision,
     audit: AuditLogBuilder<ServingAvailabilityRecord>
   ): Promise<ServingAvailabilityRecord>;
-  listCheckIns(query: ServingCheckInListQuery): Promise<ServingCheckInRecord[]>;
+  listCheckIns(query: ServingCheckInListQuery): Promise<ListPage<ServingCheckInRecord>>;
   upsertCheckIn(
     assignmentId: string,
     input: ServingCheckInUpsertRequest,

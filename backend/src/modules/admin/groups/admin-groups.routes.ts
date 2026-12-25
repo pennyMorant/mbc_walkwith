@@ -16,7 +16,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { GroupService } from "../../groups/group.service.js";
 
@@ -38,7 +38,8 @@ export async function registerAdminGroupRoutes(
     { preHandler: permissionPreHandler("groups:read") },
     async (request) => {
       const query = parseRequest(ministryGroupListQuerySchema, request.query);
-      return ok({ items: await service.list(query) });
+      const page = await service.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -79,7 +80,8 @@ export async function registerAdminGroupRoutes(
         groupApplicationListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listApplications(params.groupId, query) });
+      const page = await service.listApplications(params.groupId, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -108,9 +110,8 @@ export async function registerAdminGroupRoutes(
     async (request) => {
       const params = parseRequest(groupParamsSchema, request.params);
       const query = parseRequest(groupMembershipListQuerySchema, request.query);
-      return ok({
-        items: await service.listMemberships(params.groupId, query)
-      });
+      const page = await service.listMemberships(params.groupId, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -142,9 +143,8 @@ export async function registerAdminGroupRoutes(
         groupMaterialAssignmentListQuerySchema,
         request.query
       );
-      return ok({
-        items: await service.listMaterialAssignments(params.groupId, query)
-      });
+      const page = await service.listMaterialAssignments(params.groupId, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -191,9 +191,8 @@ export async function registerAdminGroupRoutes(
     async (request) => {
       const params = parseRequest(groupParamsSchema, request.params);
       const query = parseRequest(groupAttendanceListQuerySchema, request.query);
-      return ok({
-        items: await service.listAttendanceRecords(params.groupId, query)
-      });
+      const page = await service.listAttendanceRecords(params.groupId, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

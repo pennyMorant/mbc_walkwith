@@ -1,4 +1,5 @@
 import type {
+  MemberServingAssignmentListQuery,
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
@@ -25,6 +26,7 @@ import {
   servingRoles,
   servingTeams
 } from "../../shared/db/schema/serving.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -251,12 +253,15 @@ export class PostgresServingRepository implements ServingRepository {
 
   async listAssignments(
     query: ServingAssignmentListQuery
-  ): Promise<ServingAssignment[]> {
+  ): Promise<ListPage<ServingAssignment>> {
     return this.assignments.list(query);
   }
 
-  async listAssignmentsForUser(userId: string): Promise<ServingAssignment[]> {
-    return this.assignments.listForUser(userId);
+  async listAssignmentsForUser(
+    userId: string,
+    query: MemberServingAssignmentListQuery
+  ): Promise<ListPage<ServingAssignment>> {
+    return this.assignments.listForUser(userId, query);
   }
 
   async getAssignmentById(
@@ -284,7 +289,7 @@ export class PostgresServingRepository implements ServingRepository {
 
   async listAvailability(
     query: ServingAvailabilityListQuery
-  ): Promise<ServingAvailabilityRecord[]> {
+  ): Promise<ListPage<ServingAvailabilityRecord>> {
     return this.subresources.listAvailability(query);
   }
 
@@ -299,7 +304,7 @@ export class PostgresServingRepository implements ServingRepository {
 
   async listCheckIns(
     query: ServingCheckInListQuery
-  ): Promise<ServingCheckInRecord[]> {
+  ): Promise<ListPage<ServingCheckInRecord>> {
     return this.subresources.listCheckIns(query);
   }
 

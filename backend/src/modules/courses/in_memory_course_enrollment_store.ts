@@ -5,6 +5,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
@@ -22,30 +26,32 @@ export class InMemoryCourseEnrollmentStore {
   list(
     courseId: string,
     query: CourseEnrollmentListQuery
-  ): CourseEnrollment[] {
+  ): ListPage<CourseEnrollment> {
     const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.enrollments.values()]
-      .filter((enrollment) => {
-        if (enrollment.courseId !== courseId) {
-          return false;
-        }
-        if (query.status && enrollment.status !== query.status) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [
-            enrollment.memberDisplayName,
-            enrollment.memberEmail,
-            enrollment.note
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    const enrollments = [...this.enrollments.values()].filter((enrollment) => {
+      if (enrollment.courseId !== courseId) {
+        return false;
+      }
+      if (query.status && enrollment.status !== query.status) {
+        return false;
+      }
+      if (normalizedQuery) {
+        return [
+          enrollment.memberDisplayName,
+          enrollment.memberEmail,
+          enrollment.note
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      }
+      return true;
+    });
+    return pageAfterListCursor(
+      enrollments,
+      (enrollment) => ({ at: enrollment.updatedAt, id: enrollment.id }),
+      query
+    );
   }
 
   getById(courseId: string, enrollmentId: string): CourseEnrollment | null {

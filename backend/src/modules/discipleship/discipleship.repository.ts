@@ -14,13 +14,14 @@ import type {
   DiscipleshipTaskProgressUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 /** Every change and its audit row commit in one transaction. */
 export interface DiscipleshipRepository {
   listJourneys(
     query: DiscipleshipJourneyListQuery
-  ): Promise<DiscipleshipJourney[]>;
+  ): Promise<ListPage<DiscipleshipJourney>>;
   getJourneyById(id: string): Promise<DiscipleshipJourney | null>;
   createJourney(
     input: DiscipleshipJourneyCreateRequest,
@@ -47,8 +48,7 @@ export interface DiscipleshipRepository {
   getTaskById(id: string): Promise<DiscipleshipTask | null>;
   listAssignments(
     query: DiscipleshipAssignmentListQuery
-  ): Promise<DiscipleshipAssignment[]>;
-  listAssignmentsForUser(userId: string): Promise<DiscipleshipAssignment[]>;
+  ): Promise<ListPage<DiscipleshipAssignment>>;
   getAssignmentById(id: string): Promise<DiscipleshipAssignment | null>;
   /**
    * requireAssignable sees the journey as the transaction holds it and

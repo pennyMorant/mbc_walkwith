@@ -9,9 +9,11 @@ import type {
   MemberDiscipleshipAssignment,
   DiscipleshipStageCreateRequest,
   DiscipleshipTaskCreateRequest,
-  DiscipleshipTaskProgressUpdateRequest
+  DiscipleshipTaskProgressUpdateRequest,
+  MemberDiscipleshipAssignmentListQuery
 } from "@mbc/api-contracts";
 
+import { mapListPage } from "../../shared/pagination/list_cursor.js";
 import {
   discipleshipAssignmentClosed,
   discipleshipAssignmentNotFound,
@@ -111,15 +113,14 @@ export class DiscipleshipService {
     return this.repository.listAssignments(query);
   }
 
-  listAssignmentsForUser(userId: string) {
-    return this.repository.listAssignmentsForUser(userId);
-  }
-
-  async listMemberAssignments(userId: string) {
-    const assignments = await this.repository.listAssignmentsForUser(userId);
+  async listMemberAssignments(
+    userId: string,
+    query: MemberDiscipleshipAssignmentListQuery
+  ) {
+    const page = await this.repository.listAssignments({ ...query, userId });
     const journeyTitles = new Map(
       await Promise.all(
-        [...new Set(assignments.map((assignment) => assignment.journeyId))].map(
+        [...new Set(page.items.map((assignment) => assignment.journeyId))].map(
           async (journeyId) => {
             const journey = await this.requireJourney(journeyId);
             return [journeyId, journey.title] as const;
@@ -127,7 +128,7 @@ export class DiscipleshipService {
         )
       )
     );
-    return assignments.map((assignment) =>
+    return mapListPage(page, (assignment) =>
       toMemberDiscipleshipAssignment(
         assignment,
         journeyTitles.get(assignment.journeyId)!

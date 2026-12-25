@@ -12,7 +12,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { DiscipleshipService } from "../../discipleship/discipleship.service.js";
 
@@ -36,7 +36,8 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipJourneyListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listJourneys(query) });
+      const page = await service.listJourneys(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -136,7 +137,8 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipAssignmentListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listAssignments(query) });
+      const page = await service.listAssignments(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

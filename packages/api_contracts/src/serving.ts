@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
 import { memberListItemSchema } from "./members.js";
 
 export const servingStatusSchema = z.enum(["active", "paused", "archived"]);
@@ -210,7 +211,8 @@ export const servingAssignmentListQuerySchema = z.object({
   status: servingAssignmentStatusSchema.optional(),
   userId: z.string().trim().min(1).optional(),
   query: z.string().trim().min(1).max(120).optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: listCursorSchema.optional()
 });
 
 export const servingAvailabilityListQuerySchema = z.object({
@@ -218,14 +220,28 @@ export const servingAvailabilityListQuerySchema = z.object({
   status: servingAvailabilityStatusSchema.optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const servingCheckInListQuerySchema = z.object({
   assignmentId: z.string().trim().min(1).optional(),
   userId: z.string().trim().min(1).optional(),
   status: servingCheckInStatusSchema.optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
+});
+
+/** A page of the member's own assignments. */
+export const memberServingAssignmentListQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(100).default(100),
+  cursor: listCursorSchema.optional()
+});
+
+/** A page of the member's own availability, or of their check-ins. */
+export const memberServingRecordListQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(100).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const servingTeamListResponseSchema = z.object({
@@ -237,19 +253,23 @@ export const servingRoleListResponseSchema = z.object({
 });
 
 export const servingAssignmentListResponseSchema = z.object({
-  items: z.array(servingAssignmentSchema)
+  items: z.array(servingAssignmentSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const servingAvailabilityListResponseSchema = z.object({
-  items: z.array(servingAvailabilityRecordSchema)
+  items: z.array(servingAvailabilityRecordSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const servingCheckInListResponseSchema = z.object({
-  items: z.array(servingCheckInRecordSchema)
+  items: z.array(servingCheckInRecordSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const servingMemberListResponseSchema = z.object({
-  items: z.array(servingMemberOptionSchema)
+  items: z.array(servingMemberOptionSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type ServingStatus = z.infer<typeof servingStatusSchema>;
@@ -305,6 +325,12 @@ export type ServingCheckInUpsertRequest = z.infer<
   typeof servingCheckInUpsertRequestSchema
 >;
 export type ServingListQuery = z.infer<typeof servingListQuerySchema>;
+export type MemberServingAssignmentListQuery = z.infer<
+  typeof memberServingAssignmentListQuerySchema
+>;
+export type MemberServingRecordListQuery = z.infer<
+  typeof memberServingRecordListQuerySchema
+>;
 export type ServingAssignmentListQuery = z.infer<
   typeof servingAssignmentListQuerySchema
 >;

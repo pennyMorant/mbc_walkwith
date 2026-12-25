@@ -9,12 +9,19 @@ import type {
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   groupAttendanceRecords,
   groupMaterialAssignments,
   groupMemberships,
   ministryGroups
 } from "../../shared/db/schema/groups.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -30,7 +37,7 @@ export class PostgresGroupActivityStore {
   async listMaterialAssignments(
     groupId: string,
     query: GroupMaterialAssignmentListQuery
-  ): Promise<GroupMaterialAssignment[]> {
+  ): Promise<ListPage<GroupMaterialAssignment>> {
     const filters = [
       eq(groupMaterialAssignments.groupId, groupId),
       query.status
@@ -38,15 +45,26 @@ export class PostgresGroupActivityStore {
         : undefined,
       query.materialType
         ? eq(groupMaterialAssignments.materialType, query.materialType)
-        : undefined
+        : undefined,
+      afterListCursor(
+        groupMaterialAssignments.updatedAt,
+        groupMaterialAssignments.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(groupMaterialAssignments)
       .where(and(...filters))
-      .orderBy(desc(groupMaterialAssignments.updatedAt))
-      .limit(query.limit);
-    return rows.map(materialAssignmentFromRow);
+      .orderBy(desc(groupMaterialAssignments.updatedAt), desc(groupMaterialAssignments.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.updatedAt,
+        id: row.id
+      })),
+      materialAssignmentFromRow
+    );
   }
 
   async createMaterialAssignment(
@@ -147,7 +165,7 @@ export class PostgresGroupActivityStore {
   async listAttendanceRecords(
     groupId: string,
     query: GroupAttendanceListQuery
-  ): Promise<GroupAttendanceRecord[]> {
+  ): Promise<ListPage<GroupAttendanceRecord>> {
     const filters = [
       eq(groupAttendanceRecords.groupId, groupId),
       query.from
@@ -156,15 +174,26 @@ export class PostgresGroupActivityStore {
       query.to
         ? lte(groupAttendanceRecords.meetingDate, new Date(query.to))
         : undefined,
-      query.status ? eq(groupAttendanceRecords.status, query.status) : undefined
+      query.status ? eq(groupAttendanceRecords.status, query.status) : undefined,
+      afterListCursor(
+        groupAttendanceRecords.meetingDate,
+        groupAttendanceRecords.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(groupAttendanceRecords)
       .where(and(...filters))
-      .orderBy(desc(groupAttendanceRecords.meetingDate))
-      .limit(query.limit);
-    return rows.map(attendanceRecordFromRow);
+      .orderBy(desc(groupAttendanceRecords.meetingDate), desc(groupAttendanceRecords.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.meetingDate,
+        id: row.id
+      })),
+      attendanceRecordFromRow
+    );
   }
 
   async upsertAttendanceRecord(

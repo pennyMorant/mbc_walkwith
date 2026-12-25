@@ -17,7 +17,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { ServingService } from "../../serving/serving.service.js";
 
@@ -37,12 +37,11 @@ export async function registerAdminServingRoutes(
   app.get(
     "/v1/admin/serving/members",
     { preHandler: permissionPreHandler("serving:read") },
-    async (request) =>
-      ok({
-        items: await service.listMembers(
-          parseRequest(memberListQuerySchema, request.query)
-        )
-      })
+    async (request) => {
+      const query = parseRequest(memberListQuerySchema, request.query);
+      const page = await service.listMembers(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.get(
@@ -116,12 +115,11 @@ export async function registerAdminServingRoutes(
   app.get(
     "/v1/admin/serving/assignments",
     { preHandler: permissionPreHandler("serving:read") },
-    async (request) =>
-      ok({
-        items: await service.listAssignments(
-          parseRequest(servingAssignmentListQuerySchema, request.query)
-        )
-      })
+    async (request) => {
+      const query = parseRequest(servingAssignmentListQuerySchema, request.query);
+      const page = await service.listAssignments(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.post(
@@ -153,12 +151,11 @@ export async function registerAdminServingRoutes(
   app.get(
     "/v1/admin/serving/availability",
     { preHandler: permissionPreHandler("serving:read") },
-    async (request) =>
-      ok({
-        items: await service.listAvailability(
-          parseRequest(servingAvailabilityListQuerySchema, request.query)
-        )
-      })
+    async (request) => {
+      const query = parseRequest(servingAvailabilityListQuerySchema, request.query);
+      const page = await service.listAvailability(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.post(
@@ -181,12 +178,11 @@ export async function registerAdminServingRoutes(
   app.get(
     "/v1/admin/serving/check-ins",
     { preHandler: permissionPreHandler("serving:read") },
-    async (request) =>
-      ok({
-        items: await service.listCheckIns(
-          parseRequest(servingCheckInListQuerySchema, request.query)
-        )
-      })
+    async (request) => {
+      const query = parseRequest(servingCheckInListQuerySchema, request.query);
+      const page = await service.listCheckIns(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
+    }
   );
 
   app.post(

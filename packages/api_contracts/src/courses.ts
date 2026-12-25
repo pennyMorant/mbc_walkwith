@@ -1,5 +1,6 @@
 import { visibilityLevels } from "@mbc/shared-types";
 import { z } from "zod";
+import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
 import { positionValueSchema } from "./position.js";
 
 export const courseStatusSchema = z.enum([
@@ -111,7 +112,8 @@ export const courseListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(50),
   status: courseStatusSchema.optional(),
   visibility: z.enum(visibilityLevels).optional(),
-  query: z.string().trim().min(1).max(120).optional()
+  query: z.string().trim().min(1).max(120).optional(),
+  cursor: listCursorSchema.optional()
 });
 
 export const courseLessonUpsertRequestSchema = z.object({
@@ -168,10 +170,17 @@ export const courseEnrollmentUpdateRequestSchema = z
 export const courseEnrollmentListQuerySchema = z.object({
   status: courseEnrollmentStatusSchema.optional(),
   query: z.string().trim().min(1).max(120).optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const courseListResponseSchema = z.object({
+  items: z.array(courseSchema),
+  nextCursor: z.string().nullable()
+});
+
+/** Every course the member takes: few by nature, so not paged. */
+export const myCourseListResponseSchema = z.object({
   items: z.array(courseSchema)
 });
 
@@ -180,7 +189,8 @@ export const courseLessonListResponseSchema = z.object({
 });
 
 export const courseEnrollmentListResponseSchema = z.object({
-  items: z.array(courseEnrollmentSchema)
+  items: z.array(courseEnrollmentSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type CourseStatus = z.infer<typeof courseStatusSchema>;

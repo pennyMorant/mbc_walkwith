@@ -7,7 +7,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { NewcomerService } from "../../newcomers/newcomer.service.js";
 
@@ -29,7 +29,8 @@ export async function registerAdminNewcomerRoutes(
     { preHandler: permissionPreHandler("newcomers:read") },
     async (request) => {
       const query = parseRequest(newcomerListQuerySchema, request.query);
-      return ok({ items: await service.list(query) });
+      const page = await service.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

@@ -9,6 +9,11 @@ import { randomUUID } from "node:crypto";
 
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import {
+  mapListPage,
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -17,6 +22,10 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import {
+  isInCareRequestScope,
+  type CareRequestScope
+} from "./care_access_rules.js";
 import type {
   CareFollowUpAuditBuilder,
   CareFollowUpCreateInput,
@@ -36,23 +45,28 @@ export class InMemoryCareRepository implements CareRepository {
 
   constructor(private readonly audit: AuditLogWriter) {}
 
-  async list(query: CareRequestListQuery): Promise<CareRequestAdmin[]> {
-    return this.filtered(query)
-      .slice(0, query.limit)
-      .map(toAdminListItem);
+  async list(
+    query: CareRequestListQuery,
+    scope: CareRequestScope
+  ): Promise<ListPage<CareRequestAdmin>> {
+    const requests = this.filtered(query).filter((request) =>
+      isInCareRequestScope(scope, request)
+    );
+    return mapListPage(
+      pageAfterListCursor(requests, updatedKey, query),
+      toAdminListItem
+    );
   }
 
   async listForUser(
     userId: string,
     query: MemberCareRequestListQuery
-  ): Promise<CareRequestSummary[]> {
-    return this.filtered({
-      userId,
-      status: query.status,
-      limit: query.limit
-    })
-      .slice(0, query.limit)
-      .map(toSummary);
+  ): Promise<ListPage<CareRequestSummary>> {
+    const requests = this.filtered({ ...query, userId });
+    return mapListPage(
+      pageAfterListCursor(requests, updatedKey, query),
+      toSummary
+    );
   }
 
   async getById(id: string): Promise<CareRequestAdmin | null> {
@@ -276,8 +290,7 @@ export class InMemoryCareRepository implements CareRepository {
               .toLowerCase()
               .includes(needle)
           : true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      });
   }
 
   private withFollowUps(request: CareRequestAdmin): CareRequestAdmin {
@@ -310,4 +323,8 @@ function toSummary(request: CareRequestAdmin): CareRequestSummary {
     createdAt: request.createdAt,
     updatedAt: request.updatedAt
   };
+}
+
+function updatedKey(row: { id: string; updatedAt: string }) {
+  return { at: row.updatedAt, id: row.id };
 }

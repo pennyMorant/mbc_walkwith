@@ -12,6 +12,11 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  mapListPage,
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -50,24 +55,28 @@ export class InMemoryCourseRepository implements CourseRepository {
 
   constructor(private readonly audit: AuditLogWriter) {}
 
-  async list(query: CourseListQuery): Promise<Course[]> {
-    return this.filteredCourses(query).slice(0, query.limit);
+  async list(query: CourseListQuery): Promise<ListPage<Course>> {
+    return pageAfterListCursor(this.filteredCourses(query), updatedKey, query);
   }
 
   async listForMember(
     query: CourseListQuery,
     userId: string
-  ): Promise<Course[]> {
-    return this.filteredCourses(query, ["public", "members"])
-      .filter((course) => query.status || visibleCourseStatuses.has(course.status))
-      .map((course) => this.withMemberState(course, userId))
-      .slice(0, query.limit);
+  ): Promise<ListPage<Course>> {
+    const courses = this.filteredCourses(query, ["public", "members"]).filter(
+      (course) => query.status || visibleCourseStatuses.has(course.status)
+    );
+    return mapListPage(
+      pageAfterListCursor(courses, updatedKey, query),
+      (course) => this.withMemberState(course, userId)
+    );
   }
 
-  async listForPublic(query: CourseListQuery): Promise<Course[]> {
-    return this.filteredCourses(query, ["public"])
-      .filter((course) => query.status || visibleCourseStatuses.has(course.status))
-      .slice(0, query.limit);
+  async listForPublic(query: CourseListQuery): Promise<ListPage<Course>> {
+    const courses = this.filteredCourses(query, ["public"]).filter(
+      (course) => query.status || visibleCourseStatuses.has(course.status)
+    );
+    return pageAfterListCursor(courses, updatedKey, query);
   }
 
   async listMine(userId: string): Promise<Course[]> {
@@ -262,7 +271,7 @@ export class InMemoryCourseRepository implements CourseRepository {
   async listEnrollments(
     courseId: string,
     query: CourseEnrollmentListQuery
-  ): Promise<CourseEnrollment[]> {
+  ): Promise<ListPage<CourseEnrollment>> {
     return this.enrollmentStore.list(courseId, query);
   }
 
@@ -376,8 +385,7 @@ export class InMemoryCourseRepository implements CourseRepository {
             .includes(normalizedQuery);
         }
         return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      });
   }
 
   private withMemberState(course: Course, userId: string): Course {
@@ -424,3 +432,7 @@ export class InMemoryCourseRepository implements CourseRepository {
 }
 
 const visibleCourseStatuses = new Set(["open", "in_progress"]);
+
+function updatedKey(row: { id: string; updatedAt: string }) {
+  return { at: row.updatedAt, id: row.id };
+}

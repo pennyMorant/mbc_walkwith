@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { listCursorSchema } from "./list_cursor.js";
+
 export const prayerVisibilitySchema = z.enum([
   "private",
   "public",
@@ -36,19 +38,22 @@ export const adminPrayerRequestSchema = prayerRequestSchema.extend({
 export const prayerRequestListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
   visibility: prayerVisibilitySchema.optional(),
-  groupId: z.string().optional()
+  groupId: z.string().optional(),
+  cursor: listCursorSchema.optional()
 });
 
 export const memberPrayerRequestListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
   status: prayerStatusSchema.optional(),
-  visibility: prayerVisibilitySchema.optional()
+  visibility: prayerVisibilitySchema.optional(),
+  cursor: listCursorSchema.optional()
 });
 
 export const memberSharedPrayerRequestListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
   visibility: prayerVisibilitySchema.optional(),
-  groupId: z.string().optional()
+  groupId: z.string().optional(),
+  cursor: listCursorSchema.optional()
 });
 
 export const adminPrayerRequestListQuerySchema = z.object({
@@ -56,7 +61,8 @@ export const adminPrayerRequestListQuerySchema = z.object({
   status: prayerStatusSchema.optional(),
   visibility: prayerVisibilitySchema.optional(),
   groupId: z.string().optional(),
-  query: z.string().optional()
+  query: z.string().optional(),
+  cursor: listCursorSchema.optional()
 });
 
 /**
@@ -125,11 +131,13 @@ export const adminPrayerRequestApproveRequestSchema = z
   });
 
 export const prayerRequestListResponseSchema = z.object({
-  items: z.array(prayerRequestSchema)
+  items: z.array(prayerRequestSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const adminPrayerRequestListResponseSchema = z.object({
-  items: z.array(adminPrayerRequestSchema)
+  items: z.array(adminPrayerRequestSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type PrayerVisibility = z.infer<typeof prayerVisibilitySchema>;

@@ -1,5 +1,4 @@
 import type {
-  AdminRole,
   AdminUser,
   CareFollowUpCreateRequest,
   CareRequestAdmin,
@@ -13,6 +12,11 @@ import {
   clientRequest,
   settleClientRequest
 } from "../../shared/idempotency/client_request.js";
+import {
+  careRequestScope,
+  isInCareRequestScope,
+  type CareAdminActor
+} from "./care_access_rules.js";
 import {
   careFollowUpAudits,
   careRequestSubmitAudit,
@@ -42,16 +46,9 @@ export class CareService {
     return users.map(({ id, name }) => ({ id, name }));
   }
 
-  async listForAdmin(query: CareRequestListQuery, actor: CareAdminActor) {
-    const requests = canViewAllCareRequests(actor)
-      ? await this.repository.list(query)
-      : await this.repository.list({
-          ...query,
-          limit: maxCareRequestListLimit
-        });
-    return requests
-      .filter((request) => canAccessCareRequest(actor, request))
-      .slice(0, query.limit);
+  /** A page of the requests the admin may see. */
+  listForAdmin(query: CareRequestListQuery, actor: CareAdminActor) {
+    return this.repository.list(query, careRequestScope(actor));
   }
 
   listForUser(userId: string, query: MemberCareRequestListQuery) {
@@ -113,7 +110,7 @@ export class CareService {
     assertAdminCanAccessCareRequest(actor, existing);
     if (
       input.privacyLevel === "admin_restricted" &&
-      !canUseAdminRestrictedCare(actor)
+      !careRequestScope(actor).privacyLevels.includes("admin_restricted")
     ) {
       throw carePrivacyDenied(id);
     }
@@ -263,8 +260,6 @@ function toSummary(request: Awaited<ReturnType<CareRepository["getById"]>>) {
   };
 }
 
-type CareAdminActor = Pick<AdminUser, "id" | "name" | "role">;
-
 type CareAdminDirectory = {
   listActiveUsersWithPermission(
     permission: "care:manage"
@@ -275,40 +270,11 @@ type CareAdminDirectory = {
   ): Promise<AdminUser | null>;
 };
 
-const maxCareRequestListLimit = 500;
-
-const pastoralCareRoles = new Set<AdminRole>(["owner", "admin", "pastor"]);
-const adminRestrictedCareRoles = new Set<AdminRole>(["owner", "admin"]);
-
 function assertAdminCanAccessCareRequest(
   actor: CareAdminActor,
   request: CareRequestAdmin
 ) {
-  if (!canAccessCareRequest(actor, request)) {
+  if (!isInCareRequestScope(careRequestScope(actor), request)) {
     throw carePrivacyDenied(request.id);
   }
-}
-
-function canAccessCareRequest(
-  actor: CareAdminActor,
-  request: CareRequestAdmin
-) {
-  if (request.privacyLevel === "admin_restricted") {
-    return canUseAdminRestrictedCare(actor);
-  }
-  if (request.privacyLevel === "assigned_team") {
-    return (
-      pastoralCareRoles.has(actor.role) ||
-      request.assigneeAdminUserId === actor.id
-    );
-  }
-  return pastoralCareRoles.has(actor.role);
-}
-
-function canViewAllCareRequests(actor: CareAdminActor) {
-  return canUseAdminRestrictedCare(actor);
-}
-
-function canUseAdminRestrictedCare(actor: CareAdminActor) {
-  return adminRestrictedCareRoles.has(actor.role);
 }

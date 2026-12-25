@@ -5,7 +5,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
@@ -26,9 +26,8 @@ export async function registerCareRoutes(
         memberCareRequestListQuerySchema,
         request.query
       );
-      return ok({
-        items: await service.listForUser(request.member!.id, query)
-      });
+      const page = await service.listForUser(request.member!.id, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

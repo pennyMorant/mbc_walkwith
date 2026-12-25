@@ -8,6 +8,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import { rememberEntries } from "../audit/deferred_audit_writer.js";
 import { attendanceKey, membershipKey } from "./in_memory_group_keys.js";
 import type { InMemoryGroupMembership } from "./in_memory_group_seed.js";
@@ -46,19 +50,21 @@ export class InMemoryGroupActivityStore {
   async listMaterialAssignments(
     groupId: string,
     query: GroupMaterialAssignmentListQuery
-  ): Promise<GroupMaterialAssignment[]> {
-    return [...this.materialAssignments.values()]
-      .filter((assignment) => {
-        if (assignment.groupId !== groupId) {
-          return false;
-        }
-        if (query.status && assignment.status !== query.status) {
-          return false;
-        }
-        return !query.materialType || assignment.materialType === query.materialType;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+  ): Promise<ListPage<GroupMaterialAssignment>> {
+    const assignments = [...this.materialAssignments.values()].filter((assignment) => {
+      if (assignment.groupId !== groupId) {
+        return false;
+      }
+      if (query.status && assignment.status !== query.status) {
+        return false;
+      }
+      return !query.materialType || assignment.materialType === query.materialType;
+    });
+    return pageAfterListCursor(
+      assignments,
+      (assignment) => ({ at: assignment.updatedAt, id: assignment.id }),
+      query
+    );
   }
 
   createMaterialAssignment(
@@ -117,25 +123,27 @@ export class InMemoryGroupActivityStore {
   async listAttendanceRecords(
     groupId: string,
     query: GroupAttendanceListQuery
-  ): Promise<GroupAttendanceRecord[]> {
+  ): Promise<ListPage<GroupAttendanceRecord>> {
     const from = query.from ? new Date(query.from).getTime() : null;
     const to = query.to ? new Date(query.to).getTime() : null;
-    return [...this.attendanceRecords.values()]
-      .filter((record) => {
-        if (record.groupId !== groupId) {
-          return false;
-        }
-        const meetingTime = new Date(record.meetingDate).getTime();
-        if (from !== null && meetingTime < from) {
-          return false;
-        }
-        if (to !== null && meetingTime > to) {
-          return false;
-        }
-        return !query.status || record.status === query.status;
-      })
-      .sort((a, b) => b.meetingDate.localeCompare(a.meetingDate))
-      .slice(0, query.limit);
+    const records = [...this.attendanceRecords.values()].filter((record) => {
+      if (record.groupId !== groupId) {
+        return false;
+      }
+      const meetingTime = new Date(record.meetingDate).getTime();
+      if (from !== null && meetingTime < from) {
+        return false;
+      }
+      if (to !== null && meetingTime > to) {
+        return false;
+      }
+      return !query.status || record.status === query.status;
+    });
+    return pageAfterListCursor(
+      records,
+      (record) => ({ at: record.meetingDate, id: record.id }),
+      query
+    );
   }
 
   upsertAttendanceRecord(

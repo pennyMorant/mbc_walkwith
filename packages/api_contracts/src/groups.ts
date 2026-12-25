@@ -1,6 +1,8 @@
 import { visibilityLevels } from "@mbc/shared-types";
 import { z } from "zod";
 
+import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
+
 export const ministryGroupStatusSchema = z.enum([
   "draft",
   "active",
@@ -34,7 +36,8 @@ export const groupMembershipSchema = z.object({
 export const groupMembershipListQuerySchema = z.object({
   status: groupMembershipStatusSchema.optional(),
   query: z.string().trim().min(1).max(120).optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: listCursorSchema.optional()
 });
 
 export const groupMembershipUpdateRequestSchema = z.object({
@@ -118,7 +121,8 @@ export const ministryGroupListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(50),
   status: ministryGroupStatusSchema.optional(),
   visibility: z.enum(visibilityLevels).optional(),
-  query: z.string().trim().min(1).max(120).optional()
+  query: z.string().trim().min(1).max(120).optional(),
+  cursor: listCursorSchema.optional()
 });
 
 export const groupApplicationSchema = z.object({
@@ -186,7 +190,8 @@ export const groupMaterialAssignmentUpdateRequestSchema =
 export const groupMaterialAssignmentListQuerySchema = z.object({
   status: groupTaskStatusSchema.optional(),
   materialType: groupMaterialTypeSchema.optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const groupAttendanceRecordSchema = z.object({
@@ -212,33 +217,45 @@ export const groupAttendanceListQuerySchema = z.object({
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
   status: groupAttendanceStatusSchema.optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const groupApplicationListQuerySchema = z.object({
   status: groupApplicationStatusSchema.optional(),
   query: z.string().trim().min(1).max(120).optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const ministryGroupListResponseSchema = z.object({
+  items: z.array(ministryGroupSchema),
+  nextCursor: z.string().nullable()
+});
+
+/** Every group the member is in: few by nature, so not paged. */
+export const myMinistryGroupListResponseSchema = z.object({
   items: z.array(ministryGroupSchema)
 });
 
 export const groupApplicationListResponseSchema = z.object({
-  items: z.array(groupApplicationSchema)
+  items: z.array(groupApplicationSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const groupMembershipListResponseSchema = z.object({
-  items: z.array(groupMembershipSchema)
+  items: z.array(groupMembershipSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const groupMaterialAssignmentListResponseSchema = z.object({
-  items: z.array(groupMaterialAssignmentSchema)
+  items: z.array(groupMaterialAssignmentSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const groupAttendanceListResponseSchema = z.object({
-  items: z.array(groupAttendanceRecordSchema)
+  items: z.array(groupAttendanceRecordSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type MinistryGroupStatus = z.infer<typeof ministryGroupStatusSchema>;

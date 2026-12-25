@@ -11,6 +11,11 @@ import { randomUUID } from "node:crypto";
 
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import {
+  mapListPage,
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -39,75 +44,71 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     private readonly notifications: InMemoryNotificationOutbox
   ) {}
 
-  async listVisible(query: PrayerRequestListQuery): Promise<PrayerRequest[]> {
-    return this.filterAndSort(query)
-      .filter((request) => request.status === "approved")
-      .filter((request) => request.visibility === "public")
-      .map(publicPrayerFromAdmin);
+  async listVisible(
+    query: PrayerRequestListQuery
+  ): Promise<ListPage<PrayerRequest>> {
+    return this.publicPage(
+      (request) =>
+        request.status === "approved" &&
+        request.visibility === "public" &&
+        (!query.visibility || request.visibility === query.visibility) &&
+        (!query.groupId || request.groupId === query.groupId),
+      query
+    );
   }
 
   async listByAuthor(
     authorUserId: string,
     query: MemberPrayerRequestListQuery
-  ): Promise<PrayerRequest[]> {
-    return [...this.requests.values()]
-      .filter((request) => request.authorUserId === authorUserId)
-      .filter((request) => {
-        if (query.status && request.status !== query.status) {
-          return false;
-        }
-        if (query.visibility && request.visibility !== query.visibility) {
-          return false;
-        }
-        return true;
-      })
-      .sort(sortNewestFirst)
-      .slice(0, query.limit)
-      .map(publicPrayerFromAdmin);
+  ): Promise<ListPage<PrayerRequest>> {
+    return this.publicPage(
+      (request) =>
+        request.authorUserId === authorUserId &&
+        (!query.status || request.status === query.status) &&
+        (!query.visibility || request.visibility === query.visibility),
+      query
+    );
   }
 
   async listSharedForMember(
     query: MemberSharedPrayerRequestListQuery
-  ): Promise<PrayerRequest[]> {
-    return [...this.requests.values()]
-      .filter((request) => request.status === "approved")
-      .filter((request) => isSharedWithMember(request, query))
-      .sort(sortNewestFirst)
-      .slice(0, query.limit)
-      .map(publicPrayerFromAdmin);
+  ): Promise<ListPage<PrayerRequest>> {
+    return this.publicPage(
+      (request) =>
+        request.status === "approved" && isSharedWithMember(request, query),
+      query
+    );
   }
 
   async listAdmin(
     query: AdminPrayerRequestListQuery
-  ): Promise<AdminPrayerRequest[]> {
+  ): Promise<ListPage<AdminPrayerRequest>> {
     const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.requests.values()]
-      .filter((request) => {
-        if (query.status && request.status !== query.status) {
-          return false;
-        }
-        if (query.visibility && request.visibility !== query.visibility) {
-          return false;
-        }
-        if (query.groupId && request.groupId !== query.groupId) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [
-            request.title,
-            request.body,
-            request.submitterName,
-            request.submitterEmail ?? "",
-            request.moderationNote
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort(sortNewestFirst)
-      .slice(0, query.limit);
+    const requests = [...this.requests.values()].filter((request) => {
+      if (query.status && request.status !== query.status) {
+        return false;
+      }
+      if (query.visibility && request.visibility !== query.visibility) {
+        return false;
+      }
+      if (query.groupId && request.groupId !== query.groupId) {
+        return false;
+      }
+      if (normalizedQuery) {
+        return [
+          request.title,
+          request.body,
+          request.submitterName,
+          request.submitterEmail ?? "",
+          request.moderationNote
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      }
+      return true;
+    });
+    return pageAfterListCursor(requests, createdKey, query);
   }
 
   async countAdminByStatus(
@@ -251,19 +252,18 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     return updated;
   }
 
-  private filterAndSort(query: PrayerRequestListQuery) {
-    return [...this.requests.values()]
-      .filter((request) => {
-        if (query.visibility && request.visibility !== query.visibility) {
-          return false;
-        }
-        if (query.groupId && request.groupId !== query.groupId) {
-          return false;
-        }
-        return true;
-      })
-      .sort(sortNewestFirst)
-      .slice(0, query.limit);
+  private publicPage(
+    matches: (request: AdminPrayerRequest) => boolean,
+    query: { limit: number; cursor?: string | undefined }
+  ): ListPage<PrayerRequest> {
+    return mapListPage(
+      pageAfterListCursor(
+        [...this.requests.values()].filter(matches),
+        createdKey,
+        query
+      ),
+      publicPrayerFromAdmin
+    );
   }
 }
 
@@ -290,8 +290,8 @@ function publicPrayerFromAdmin(request: AdminPrayerRequest): PrayerRequest {
   };
 }
 
-function sortNewestFirst(a: AdminPrayerRequest, b: AdminPrayerRequest) {
-  return b.createdAt.localeCompare(a.createdAt);
+function createdKey(request: AdminPrayerRequest) {
+  return { at: request.createdAt, id: request.id };
 }
 
 function isSharedWithMember(

@@ -5,14 +5,31 @@ import type {
   CareRequestSummary,
   MemberCareRequestListQuery
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  or,
+  sql,
+  type SQL
+} from "drizzle-orm";
 
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { careFollowUps, careRequests } from "../../shared/db/schema/care.js";
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { CareRequestScope } from "./care_access_rules.js";
 import type {
   CareFollowUpAuditBuilder,
   CareFollowUpCreateInput,
@@ -27,21 +44,24 @@ import type {
 export class PostgresCareRepository implements CareRepository {
   constructor(private readonly db: AppDb) {}
 
-  async list(query: CareRequestListQuery): Promise<CareRequestAdmin[]> {
-    const rows = await this.selectRequests(query);
-    return rows.map(adminListItemFromRow);
+  async list(
+    query: CareRequestListQuery,
+    scope: CareRequestScope
+  ): Promise<ListPage<CareRequestAdmin>> {
+    return mapListPage(
+      await this.selectRequests(query, inCareRequestScope(scope)),
+      adminListItemFromRow
+    );
   }
 
   async listForUser(
     userId: string,
     query: MemberCareRequestListQuery
-  ): Promise<CareRequestSummary[]> {
-    const rows = await this.selectRequests({
-      userId,
-      status: query.status,
-      limit: query.limit
-    });
-    return rows.map(summaryFromRow);
+  ): Promise<ListPage<CareRequestSummary>> {
+    return mapListPage(
+      await this.selectRequests({ ...query, userId }),
+      summaryFromRow
+    );
   }
 
   async getById(id: string): Promise<CareRequestAdmin | null> {
@@ -252,8 +272,9 @@ export class PostgresCareRepository implements CareRepository {
     });
   }
 
-  private async selectRequests(query: CareRequestListQuery) {
+  private async selectRequests(query: CareRequestListQuery, scope?: SQL) {
     const filters = [
+      scope,
       query.status ? eq(careRequests.status, query.status) : undefined,
       query.userId ? eq(careRequests.userId, query.userId) : undefined,
       query.query
@@ -263,14 +284,23 @@ export class PostgresCareRepository implements CareRepository {
             ilike(careRequests.memberEmail, `%${query.query}%`),
             ilike(careRequests.assigneeName, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        careRequests.updatedAt,
+        careRequests.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
-    return this.db
+    const rows = await this.db
       .select()
       .from(careRequests)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(careRequests.updatedAt))
-      .limit(query.limit);
+      .orderBy(desc(careRequests.updatedAt), desc(careRequests.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(rows, query.limit, (row) => ({
+      at: row.updatedAt,
+      id: row.id
+    }));
   }
 
   private async adminFromRow(
@@ -285,6 +315,17 @@ export class PostgresCareRepository implements CareRepository {
 
 type CareRequestRow = typeof careRequests.$inferSelect;
 type CareFollowUpRow = typeof careFollowUps.$inferSelect;
+
+/** `isInCareRequestScope` as a query condition. */
+function inCareRequestScope(scope: CareRequestScope) {
+  return or(
+    inArray(careRequests.privacyLevel, [...scope.privacyLevels]),
+    and(
+      eq(careRequests.privacyLevel, "assigned_team"),
+      eq(careRequests.assigneeAdminUserId, scope.adminUserId)
+    )
+  );
+}
 
 function adminListItemFromRow(row: CareRequestRow): CareRequestAdmin {
   return { ...recordFromRow(row), followUps: [] };

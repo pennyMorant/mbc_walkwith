@@ -14,20 +14,26 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogInput
 } from "../audit/audit.repository.js";
+import type { CareRequestScope } from "./care_access_rules.js";
 
 // Each change takes the builder of its audit rows and records them in the
 // change's transaction: they commit with the change, and a failed audit
 // write leaves no change.
 export interface CareRepository {
-  list(query: CareRequestListQuery): Promise<CareRequestAdmin[]>;
+  /** Only requests in [scope]. */
+  list(
+    query: CareRequestListQuery,
+    scope: CareRequestScope
+  ): Promise<ListPage<CareRequestAdmin>>;
   listForUser(
     userId: string,
     query: MemberCareRequestListQuery
-  ): Promise<CareRequestSummary[]>;
+  ): Promise<ListPage<CareRequestSummary>>;
   getById(id: string): Promise<CareRequestAdmin | null>;
   // First looks, under a lock on the submission id, for the request the
   // member's earlier submission with that id made, and returns it as it is

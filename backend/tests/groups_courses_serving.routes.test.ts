@@ -4,6 +4,7 @@ import {
   groupApplicationSchema,
   memberListResponseSchema,
   ministryGroupListResponseSchema,
+  myMinistryGroupListResponseSchema,
   ministryGroupSchema,
   servingAssignmentListResponseSchema,
   servingAssignmentSchema,
@@ -211,7 +212,7 @@ describe("groups, courses, and serving routes", () => {
     expect(myGroupsResponse.statusCode).toBe(200);
     const myGroups = expectResponseData(
       myGroupsResponse,
-      ministryGroupListResponseSchema,
+      myMinistryGroupListResponseSchema,
       "member canonical groups"
     );
     expect(myGroups.items).toContainEqual(

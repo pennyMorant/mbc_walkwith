@@ -16,12 +16,18 @@ import type {
   AppDb,
   AppDbOrTransaction
 } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   courseEnrollments,
   courses
 } from "../../shared/db/schema/courses.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
@@ -48,26 +54,27 @@ export class PostgresCourseRepository implements CourseRepository {
     this.lessonStore = new PostgresCourseLessonStore(db);
   }
 
-  async list(query: CourseListQuery): Promise<Course[]> {
-    const rows = await this.selectCourses(query);
-    return Promise.all(rows.map((row) => courseFromRow(this.db, row)));
+  async list(query: CourseListQuery): Promise<ListPage<Course>> {
+    return this.coursePage(await this.selectCourses(query));
   }
 
   async listForMember(
     query: CourseListQuery,
     userId: string
-  ): Promise<Course[]> {
-    const rows = await this.selectCourses(query, ["public", "members"], true);
-    return Promise.all(
-      rows.map(async (row) =>
-        this.withMemberState(await courseFromRow(this.db, row), userId)
-      )
+  ): Promise<ListPage<Course>> {
+    const page = await this.coursePage(
+      await this.selectCourses(query, ["public", "members"], true)
     );
+    return {
+      items: await Promise.all(
+        page.items.map((course) => this.withMemberState(course, userId))
+      ),
+      nextCursor: page.nextCursor
+    };
   }
 
-  async listForPublic(query: CourseListQuery): Promise<Course[]> {
-    const rows = await this.selectCourses(query, ["public"], true);
-    return Promise.all(rows.map((row) => courseFromRow(this.db, row)));
+  async listForPublic(query: CourseListQuery): Promise<ListPage<Course>> {
+    return this.coursePage(await this.selectCourses(query, ["public"], true));
   }
 
   async listMine(userId: string): Promise<Course[]> {
@@ -254,7 +261,7 @@ export class PostgresCourseRepository implements CourseRepository {
   async listEnrollments(
     courseId: string,
     query: CourseEnrollmentListQuery
-  ): Promise<CourseEnrollment[]> {
+  ): Promise<ListPage<CourseEnrollment>> {
     return this.enrollmentStore.list(courseId, query);
   }
 
@@ -317,14 +324,34 @@ export class PostgresCourseRepository implements CourseRepository {
             ilike(courses.teacherName, `%${query.query}%`),
             ilike(courses.location, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        courses.updatedAt,
+        courses.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
-    return this.db
+    const rows = await this.db
       .select()
       .from(courses)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(courses.updatedAt))
-      .limit(query.limit);
+      .orderBy(desc(courses.updatedAt), desc(courses.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(rows, query.limit, (row) => ({
+      at: row.updatedAt,
+      id: row.id
+    }));
+  }
+
+  private async coursePage(
+    page: ListPage<typeof courses.$inferSelect>
+  ): Promise<ListPage<Course>> {
+    return {
+      items: await Promise.all(
+        page.items.map((row) => courseFromRow(this.db, row))
+      ),
+      nextCursor: page.nextCursor
+    };
   }
 
   private async withMemberState(course: Course, userId: string) {

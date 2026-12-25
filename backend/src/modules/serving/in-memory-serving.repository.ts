@@ -1,4 +1,5 @@
 import type {
+  MemberServingAssignmentListQuery,
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
@@ -19,6 +20,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -189,14 +194,15 @@ export class InMemoryServingRepository implements ServingRepository {
 
   async listAssignments(
     query: ServingAssignmentListQuery
-  ): Promise<ServingAssignment[]> {
-    return this.assignmentStore.list(query).slice(0, query.limit);
+  ): Promise<ListPage<ServingAssignment>> {
+    return this.assignmentStore.list(query);
   }
 
-  async listAssignmentsForUser(userId: string): Promise<ServingAssignment[]> {
-    return this.assignmentStore.list({ userId, limit: 100 }).filter(
-      (assignment) => assignment.status !== "cancelled"
-    );
+  async listAssignmentsForUser(
+    userId: string,
+    query: MemberServingAssignmentListQuery
+  ): Promise<ListPage<ServingAssignment>> {
+    return this.assignmentStore.listForUser(userId, query);
   }
 
   async getAssignmentById(
@@ -229,28 +235,31 @@ export class InMemoryServingRepository implements ServingRepository {
 
   async listAvailability(
     query: ServingAvailabilityListQuery
-  ): Promise<ServingAvailabilityRecord[]> {
+  ): Promise<ListPage<ServingAvailabilityRecord>> {
     const from = query.from ? new Date(query.from).getTime() : null;
     const to = query.to ? new Date(query.to).getTime() : null;
-    return [...this.availability.values()]
-      .filter((record) => {
-        if (query.userId && record.userId !== query.userId) {
-          return false;
-        }
-        if (query.status && record.status !== query.status) {
-          return false;
-        }
-        const startsAt = new Date(record.startsAt).getTime();
-        if (from !== null && startsAt < from) {
-          return false;
-        }
-        if (to !== null && startsAt > to) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-      .slice(0, query.limit);
+    const records = [...this.availability.values()].filter((record) => {
+      if (query.userId && record.userId !== query.userId) {
+        return false;
+      }
+      if (query.status && record.status !== query.status) {
+        return false;
+      }
+      const startsAt = new Date(record.startsAt).getTime();
+      if (from !== null && startsAt < from) {
+        return false;
+      }
+      if (to !== null && startsAt > to) {
+        return false;
+      }
+      return true;
+    });
+    return pageAfterListCursor(
+      records,
+      (record) => ({ at: record.startsAt, id: record.id }),
+      query,
+      "oldest_first"
+    );
   }
 
   async createAvailability(
@@ -287,22 +296,24 @@ export class InMemoryServingRepository implements ServingRepository {
 
   async listCheckIns(
     query: ServingCheckInListQuery
-  ): Promise<ServingCheckInRecord[]> {
-    return [...this.checkIns.values()]
-      .filter((record) => {
-        if (query.assignmentId && record.assignmentId !== query.assignmentId) {
-          return false;
-        }
-        if (query.userId && record.userId !== query.userId) {
-          return false;
-        }
-        if (query.status && record.status !== query.status) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+  ): Promise<ListPage<ServingCheckInRecord>> {
+    const records = [...this.checkIns.values()].filter((record) => {
+      if (query.assignmentId && record.assignmentId !== query.assignmentId) {
+        return false;
+      }
+      if (query.userId && record.userId !== query.userId) {
+        return false;
+      }
+      if (query.status && record.status !== query.status) {
+        return false;
+      }
+      return true;
+    });
+    return pageAfterListCursor(
+      records,
+      (record) => ({ at: record.updatedAt, id: record.id }),
+      query
+    );
   }
 
   async upsertCheckIn(

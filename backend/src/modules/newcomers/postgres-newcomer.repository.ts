@@ -7,12 +7,19 @@ import type {
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import {
   newcomerFollowUps,
   newcomerProfiles
 } from "../../shared/db/schema/newcomers.js";
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogInput
@@ -30,7 +37,7 @@ import type {
 export class PostgresNewcomerRepository implements NewcomerRepository {
   constructor(private readonly db: AppDb) {}
 
-  async list(query: NewcomerListQuery): Promise<NewcomerProfile[]> {
+  async list(query: NewcomerListQuery): Promise<ListPage<NewcomerProfile>> {
     const filters = [
       query.status ? eq(newcomerProfiles.status, query.status) : undefined,
       query.assigneeAdminUserId
@@ -45,15 +52,26 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
             ilike(newcomerProfiles.interest, `%${query.query}%`),
             ilike(newcomerProfiles.assigneeName, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        newcomerProfiles.updatedAt,
+        newcomerProfiles.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(newcomerProfiles)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(newcomerProfiles.updatedAt))
-      .limit(query.limit);
-    return rows.map(profileFromRow);
+      .orderBy(desc(newcomerProfiles.updatedAt), desc(newcomerProfiles.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.updatedAt,
+        id: row.id
+      })),
+      profileFromRow
+    );
   }
 
   async getById(id: string): Promise<NewcomerProfile | null> {

@@ -11,7 +11,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { CourseService } from "../../courses/course.service.js";
 
@@ -33,7 +33,8 @@ export async function registerAdminCourseRoutes(
     { preHandler: permissionPreHandler("courses:read") },
     async (request) => {
       const query = parseRequest(courseListQuerySchema, request.query);
-      return ok({ items: await service.list(query) });
+      const page = await service.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -114,7 +115,8 @@ export async function registerAdminCourseRoutes(
         courseEnrollmentListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listEnrollments(params.courseId, query) });
+      const page = await service.listEnrollments(params.courseId, query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

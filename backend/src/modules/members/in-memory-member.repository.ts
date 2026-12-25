@@ -12,6 +12,11 @@ import type {
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import {
+  mapListPage,
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -37,30 +42,30 @@ export class InMemoryMemberRepository implements MemberRepository {
 
   constructor(private readonly audit: AuditLogWriter) {}
 
-  async list(query: MemberListQuery): Promise<MemberListItem[]> {
+  async list(query: MemberListQuery): Promise<ListPage<MemberListItem>> {
     const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.members.values()]
-      .filter((member) => {
-        if (query.status && member.status !== query.status) {
-          return false;
-        }
-        if (
-          query.fellowshipGroupId &&
-          member.fellowshipGroupId !== query.fellowshipGroupId
-        ) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [member.email, member.displayName, member.phone ?? ""]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit)
-      .map(memberListItemFromProfile);
+    const members = [...this.members.values()].filter((member) => {
+      if (query.status && member.status !== query.status) {
+        return false;
+      }
+      if (
+        query.fellowshipGroupId &&
+        member.fellowshipGroupId !== query.fellowshipGroupId
+      ) {
+        return false;
+      }
+      if (normalizedQuery) {
+        return [member.email, member.displayName, member.phone ?? ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      }
+      return true;
+    });
+    return mapListPage(
+      pageAfterListCursor(members, updatedKey, query),
+      memberListItemFromProfile
+    );
   }
 
   async getById(id: string): Promise<MemberProfile | null> {
@@ -314,3 +319,7 @@ const seedMembers: MemberProfile[] = [
     updatedAt: "2026-05-02T18:00:00.000Z"
   }
 ];
+
+function updatedKey(row: { id: string; updatedAt: string }) {
+  return { at: row.updatedAt, id: row.id };
+}

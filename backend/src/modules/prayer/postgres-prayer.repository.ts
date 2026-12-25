@@ -8,12 +8,28 @@ import type {
   PrayerRequestListQuery,
   PrayerStatus
 } from "@mbc/api-contracts";
-import { and, count, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNull,
+  or,
+  type SQL
+} from "drizzle-orm";
 
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { prayerRequests } from "../../shared/db/schema/prayer.js";
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
@@ -27,63 +43,58 @@ import type {
 export class PostgresPrayerRepository implements PrayerRepository {
   constructor(private readonly db: AppDb) {}
 
-  async listVisible(query: PrayerRequestListQuery): Promise<PrayerRequest[]> {
-    const rows = await this.db
-      .select()
-      .from(prayerRequests)
-      .where(
-        and(
-          eq(prayerRequests.status, "approved"),
-          eq(prayerRequests.visibility, "public"),
-          query.groupId ? eq(prayerRequests.groupId, query.groupId) : undefined
-        )
+  async listVisible(
+    query: PrayerRequestListQuery
+  ): Promise<ListPage<PrayerRequest>> {
+    const page = await this.selectPage(
+      query,
+      and(
+        eq(prayerRequests.status, "approved"),
+        eq(prayerRequests.visibility, "public"),
+        query.groupId ? eq(prayerRequests.groupId, query.groupId) : undefined
       )
-      .orderBy(desc(prayerRequests.createdAt))
-      .limit(query.limit);
-    return rows.map(publicPrayerFromRow);
+    );
+    return mapListPage(page, publicPrayerFromRow);
   }
 
   async listByAuthor(
     authorUserId: string,
     query: MemberPrayerRequestListQuery
-  ): Promise<PrayerRequest[]> {
-    const rows = await this.db
-      .select()
-      .from(prayerRequests)
-      .where(
-        and(
-          eq(prayerRequests.authorUserId, authorUserId),
-          query.status ? eq(prayerRequests.status, query.status) : undefined,
-          query.visibility
-            ? eq(prayerRequests.visibility, query.visibility)
-            : undefined
-        )
+  ): Promise<ListPage<PrayerRequest>> {
+    const page = await this.selectPage(
+      query,
+      and(
+        eq(prayerRequests.authorUserId, authorUserId),
+        query.status ? eq(prayerRequests.status, query.status) : undefined,
+        query.visibility
+          ? eq(prayerRequests.visibility, query.visibility)
+          : undefined
       )
-      .orderBy(desc(prayerRequests.createdAt))
-      .limit(query.limit);
-    return rows.map(publicPrayerFromRow);
+    );
+    return mapListPage(page, publicPrayerFromRow);
   }
 
   async listSharedForMember(
     query: MemberSharedPrayerRequestListQuery
-  ): Promise<PrayerRequest[]> {
+  ): Promise<ListPage<PrayerRequest>> {
     const visibilityFilter = sharedVisibilityFilter(query);
     if (!visibilityFilter) {
-      return [];
+      return { items: [], nextCursor: null };
     }
 
-    const rows = await this.db
-      .select()
-      .from(prayerRequests)
-      .where(and(eq(prayerRequests.status, "approved"), visibilityFilter))
-      .orderBy(desc(prayerRequests.createdAt))
-      .limit(query.limit);
-    return rows.map(publicPrayerFromRow);
+    const page = await this.selectPage(
+      query,
+      and(
+        eq(prayerRequests.status, "approved"),
+        visibilityFilter
+      )
+    );
+    return mapListPage(page, publicPrayerFromRow);
   }
 
   async listAdmin(
     query: AdminPrayerRequestListQuery
-  ): Promise<AdminPrayerRequest[]> {
+  ): Promise<ListPage<AdminPrayerRequest>> {
     const filters = [
       query.status ? eq(prayerRequests.status, query.status) : undefined,
       query.visibility
@@ -101,13 +112,36 @@ export class PostgresPrayerRepository implements PrayerRepository {
         : undefined
     ].filter((filter) => filter !== undefined);
 
+    return mapListPage(
+      await this.selectPage(query, and(...filters)),
+      adminPrayerFromRow
+    );
+  }
+
+  /** A page of the requests [filter] keeps, newest first. */
+  private async selectPage(
+    query: { limit: number; cursor?: string | undefined },
+    filter: SQL | undefined
+  ): Promise<ListPage<typeof prayerRequests.$inferSelect>> {
     const rows = await this.db
       .select()
       .from(prayerRequests)
-      .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(prayerRequests.createdAt))
-      .limit(query.limit);
-    return rows.map(adminPrayerFromRow);
+      .where(
+        and(
+          filter,
+          afterListCursor(
+            prayerRequests.createdAt,
+            prayerRequests.id,
+            query.cursor ? decodeListCursor(query.cursor) : null
+          )
+        )
+      )
+      .orderBy(desc(prayerRequests.createdAt), desc(prayerRequests.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(rows, query.limit, (row) => ({
+      at: row.createdAt,
+      id: row.id
+    }));
   }
 
   async countAdminByStatus(status: PrayerStatus): Promise<number> {

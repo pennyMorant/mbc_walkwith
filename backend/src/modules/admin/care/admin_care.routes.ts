@@ -7,7 +7,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { CareService } from "../../care/care.service.js";
@@ -46,17 +46,15 @@ export async function registerAdminCareRoutes(
     { preHandler: permissionPreHandler("care:read") },
     async (request) => {
       const query = parseRequest(careRequestListQuerySchema, request.query);
-      const careRequests = await service.listForAdmin(query, request.adminUser!);
+      const page = await service.listForAdmin(query, request.adminUser!);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
         action: "care.request.list",
         resourceType: "care_request",
         resourceId: "list",
-        afterJson: careRequestListAuditSnapshot(query, careRequests.length)
+        afterJson: careRequestListAuditSnapshot(query, page.items.length)
       });
-      return ok({
-        items: careRequests
-      });
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

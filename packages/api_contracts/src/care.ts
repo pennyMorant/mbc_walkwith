@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const careRequestStatusSchema = z.enum([
   "submitted",
   "assigned",
@@ -116,20 +118,24 @@ export const careRequestListQuerySchema = z.object({
   status: careRequestStatusSchema.optional(),
   userId: z.string().optional(),
   query: z.string().optional(),
-  limit: z.coerce.number().int().positive().max(500).default(100)
+  limit: z.coerce.number().int().positive().max(500).default(100),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const memberCareRequestListQuerySchema = z.object({
   status: careRequestStatusSchema.optional(),
-  limit: z.coerce.number().int().positive().max(100).default(20)
+  limit: z.coerce.number().int().positive().max(100).default(20),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const careRequestSummaryListResponseSchema = z.object({
-  items: z.array(careRequestSummarySchema)
+  items: z.array(careRequestSummarySchema),
+  nextCursor: z.string().nullable()
 });
 
 export const careRequestAdminListResponseSchema = z.object({
-  items: z.array(careRequestAdminSchema)
+  items: z.array(careRequestAdminSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const careAssigneeListResponseSchema = z.object({

@@ -1,4 +1,5 @@
 import type {
+  Course,
   CourseEnrollmentStatus,
   CourseLessonStatus,
   CourseStatus,
@@ -12,6 +13,7 @@ import type {
   CourseUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import {
   courseCapacityExceeded,
   courseEnrollmentClosed,
@@ -49,9 +51,12 @@ export class CourseService {
     return this.repository.list(query);
   }
 
-  listVisible(query: CourseListQuery, userId: string | null) {
+  async listVisible(
+    query: CourseListQuery,
+    userId: string | null
+  ): Promise<ListPage<Course>> {
     if (query.status && !visibleCourseStatuses.has(query.status)) {
-      return [];
+      return { items: [], nextCursor: null };
     }
     return userId
       ? this.repository.listForMember(query, userId)

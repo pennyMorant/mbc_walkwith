@@ -1,6 +1,8 @@
 import { supportedLocales } from "@mbc/shared-types";
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const memberStatusSchema = z.enum([
   "active",
   "inactive",
@@ -40,7 +42,8 @@ export const memberListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).default(50),
   status: memberStatusSchema.optional(),
   fellowshipGroupId: z.string().trim().min(1).max(120).optional(),
-  query: z.string().trim().min(1).max(120).optional()
+  query: z.string().trim().min(1).max(120).optional(),
+  cursor: uuidListCursorSchema.optional()
 });
 
 /**
@@ -98,7 +101,8 @@ export const memberListItemSchema = memberProfileSchema.pick({
 });
 
 export const memberListResponseSchema = z.object({
-  items: z.array(memberListItemSchema)
+  items: z.array(memberListItemSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type MemberStatus = z.infer<typeof memberStatusSchema>;

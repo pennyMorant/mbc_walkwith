@@ -8,6 +8,10 @@ import { randomUUID } from "node:crypto";
 
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogInput,
@@ -34,8 +38,12 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
 
   constructor(private readonly audit: AuditLogWriter) {}
 
-  async list(query: NewcomerListQuery): Promise<NewcomerProfile[]> {
-    return this.filtered(query).slice(0, query.limit);
+  async list(query: NewcomerListQuery): Promise<ListPage<NewcomerProfile>> {
+    return pageAfterListCursor(
+      this.filtered(query),
+      (newcomer) => ({ at: newcomer.updatedAt, id: newcomer.id }),
+      query
+    );
   }
 
   async getById(id: string): Promise<NewcomerProfile | null> {
@@ -208,7 +216,6 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
               .toLowerCase()
               .includes(needle)
           : true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      });
   }
 }

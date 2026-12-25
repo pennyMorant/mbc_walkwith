@@ -16,6 +16,7 @@ import type {
 import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   discipleshipAssignments,
   discipleshipJourneys,
@@ -23,6 +24,12 @@ import {
   discipleshipTaskProgress,
   discipleshipTasks
 } from "../../shared/db/schema/discipleship.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
@@ -35,7 +42,7 @@ export class PostgresDiscipleshipRepository
 
   async listJourneys(
     query: DiscipleshipJourneyListQuery
-  ): Promise<DiscipleshipJourney[]> {
+  ): Promise<ListPage<DiscipleshipJourney>> {
     const filters = [
       query.status ? eq(discipleshipJourneys.status, query.status) : undefined,
       query.query
@@ -43,15 +50,26 @@ export class PostgresDiscipleshipRepository
             ilike(discipleshipJourneys.title, `%${query.query}%`),
             ilike(discipleshipJourneys.description, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        discipleshipJourneys.updatedAt,
+        discipleshipJourneys.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(discipleshipJourneys)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(discipleshipJourneys.updatedAt))
-      .limit(query.limit);
-    return rows.map(journeyFromRow);
+      .orderBy(desc(discipleshipJourneys.updatedAt), desc(discipleshipJourneys.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.updatedAt,
+        id: row.id
+      })),
+      journeyFromRow
+    );
   }
 
   async getJourneyById(id: string): Promise<DiscipleshipJourney | null> {
@@ -211,7 +229,7 @@ export class PostgresDiscipleshipRepository
 
   async listAssignments(
     query: DiscipleshipAssignmentListQuery
-  ): Promise<DiscipleshipAssignment[]> {
+  ): Promise<ListPage<DiscipleshipAssignment>> {
     const filters = [
       query.status
         ? eq(discipleshipAssignments.status, query.status)
@@ -219,19 +237,29 @@ export class PostgresDiscipleshipRepository
       query.userId ? eq(discipleshipAssignments.userId, query.userId) : undefined,
       query.journeyId
         ? eq(discipleshipAssignments.journeyId, query.journeyId)
-        : undefined
+        : undefined,
+      afterListCursor(
+        discipleshipAssignments.updatedAt,
+        discipleshipAssignments.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(discipleshipAssignments)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(discipleshipAssignments.updatedAt))
-      .limit(query.limit);
-    return Promise.all(rows.map((row) => assignmentFromRow(this.db, row)));
-  }
-
-  listAssignmentsForUser(userId: string): Promise<DiscipleshipAssignment[]> {
-    return this.listAssignments({ userId, limit: 100 });
+      .orderBy(desc(discipleshipAssignments.updatedAt), desc(discipleshipAssignments.id))
+      .limit(query.limit + 1);
+    const page = listPageFromRows(rows, query.limit, (row) => ({
+      at: row.updatedAt,
+      id: row.id
+    }));
+    return {
+      items: await Promise.all(
+        page.items.map((row) => assignmentFromRow(this.db, row))
+      ),
+      nextCursor: page.nextCursor
+    };
   }
 
   async getAssignmentById(

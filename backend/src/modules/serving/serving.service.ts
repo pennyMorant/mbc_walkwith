@@ -1,5 +1,7 @@
 import type {
   MemberListQuery,
+  MemberServingAssignmentListQuery,
+  MemberServingRecordListQuery,
   ServingAssignmentActionRequest,
   ServingAdminAssignmentCreateRequest,
   ServingAdminAssignmentUpdateRequest,
@@ -17,6 +19,7 @@ import type {
   ServingTeamUpsertRequest
 } from "@mbc/api-contracts";
 
+import { mapListPage } from "../../shared/pagination/list_cursor.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import {
   servingAssignmentConflict,
@@ -58,13 +61,15 @@ export class ServingService {
   ) {}
 
   async listMembers(query: MemberListQuery) {
-    const members = await this.memberRepository.list(query);
-    return members.map(({ id, displayName, email, status }) => ({
-      id,
-      displayName,
-      email,
-      status
-    }));
+    return mapListPage(
+      await this.memberRepository.list(query),
+      ({ id, displayName, email, status }) => ({
+        id,
+        displayName,
+        email,
+        status
+      })
+    );
   }
 
   listTeams(query: ServingListQuery) {
@@ -133,8 +138,11 @@ export class ServingService {
     return this.repository.listAssignments(query);
   }
 
-  listAssignmentsForUser(userId: string) {
-    return this.repository.listAssignmentsForUser(userId);
+  listAssignmentsForUser(
+    userId: string,
+    query: MemberServingAssignmentListQuery
+  ) {
+    return this.repository.listAssignmentsForUser(userId, query);
   }
 
   async createAssignment(
@@ -278,16 +286,16 @@ export class ServingService {
     );
   }
 
-  listAvailabilityForUser(userId: string) {
-    return this.repository.listAvailability({ userId, limit: 100 });
+  listAvailabilityForUser(userId: string, query: MemberServingRecordListQuery) {
+    return this.repository.listAvailability({ ...query, userId });
   }
 
   listCheckIns(query: ServingCheckInListQuery) {
     return this.repository.listCheckIns(query);
   }
 
-  listCheckInsForUser(userId: string) {
-    return this.repository.listCheckIns({ userId, limit: 100 });
+  listCheckInsForUser(userId: string, query: MemberServingRecordListQuery) {
+    return this.repository.listCheckIns({ ...query, userId });
   }
 
   async checkInAssignment(

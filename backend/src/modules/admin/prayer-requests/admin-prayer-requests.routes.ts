@@ -7,7 +7,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { deliverAfterCommit } from "../../notifications/deliver_after_commit.js";
@@ -43,15 +43,15 @@ export async function registerAdminPrayerRequestRoutes(
         adminPrayerRequestListQuerySchema,
         request.query
       );
-      const requests = await service.listAdmin(query);
+      const page = await service.listAdmin(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
         action: "prayer_request.list",
         resourceType: "prayer_request",
         resourceId: "list",
-        afterJson: listAuditSnapshot(query, requests.length)
+        afterJson: listAuditSnapshot(query, page.items.length)
       });
-      return ok({ items: requests });
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

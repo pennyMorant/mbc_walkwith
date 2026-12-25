@@ -173,7 +173,7 @@ async function servingFixture() {
   const db = createDbFromConnectionString(testDatabaseUrl!);
   const members = new InMemoryMemberRepository(new InMemoryAuditRepository());
   const service = new ServingService(new PostgresServingRepository(db), members);
-  const userId = (await members.list({ limit: 1 }))[0]!.id;
+  const userId = (await members.list({ limit: 1 })).items[0]!.id;
   const actorId = randomUUID();
   const team = await service.createTeam({
     name: `Concurrent team ${randomUUID()}`,

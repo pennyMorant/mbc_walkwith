@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const newcomerStatusSchema = z.enum([
   "new",
   "assigned",
@@ -104,7 +106,8 @@ export const newcomerListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(500).default(100),
   status: newcomerStatusSchema.optional(),
   assigneeAdminUserId: z.string().uuid().optional(),
-  query: z.string().optional()
+  query: z.string().optional(),
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const newcomerFollowUpSchema = z.object({
@@ -127,7 +130,8 @@ export const newcomerFollowUpCreateRequestSchema = z.object({
 });
 
 export const newcomerProfileListResponseSchema = z.object({
-  items: z.array(newcomerProfileSchema)
+  items: z.array(newcomerProfileSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const newcomerFollowUpListResponseSchema = z.object({

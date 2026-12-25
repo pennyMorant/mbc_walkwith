@@ -6,11 +6,18 @@ import type {
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   groupApplications,
   groupMemberships,
   ministryGroups
 } from "../../shared/db/schema/groups.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { PostgresMemberRepository } from "../members/postgres-member.repository.js";
@@ -36,7 +43,7 @@ export class PostgresGroupApplicationStore {
   async list(
     groupId: string,
     query: GroupApplicationListQuery
-  ): Promise<GroupApplication[]> {
+  ): Promise<ListPage<GroupApplication>> {
     const filters = [
       eq(groupApplications.groupId, groupId),
       query.status ? eq(groupApplications.status, query.status) : undefined,
@@ -46,15 +53,26 @@ export class PostgresGroupApplicationStore {
             ilike(groupApplications.memberEmail, `%${query.query}%`),
             ilike(groupApplications.note, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        groupApplications.updatedAt,
+        groupApplications.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(groupApplications)
       .where(and(...filters))
-      .orderBy(desc(groupApplications.updatedAt))
-      .limit(query.limit);
-    return rows.map(applicationFromRow);
+      .orderBy(desc(groupApplications.updatedAt), desc(groupApplications.id))
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, (row) => ({
+        at: row.updatedAt,
+        id: row.id
+      })),
+      applicationFromRow
+    );
   }
 
   async getById(

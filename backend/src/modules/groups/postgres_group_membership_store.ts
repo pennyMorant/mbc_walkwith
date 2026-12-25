@@ -6,11 +6,18 @@ import type {
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   groupMemberships,
   ministryGroups
 } from "../../shared/db/schema/groups.js";
 import { users } from "../../shared/db/schema/members.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { PostgresMemberRepository } from "../members/postgres-member.repository.js";
@@ -28,7 +35,7 @@ export class PostgresGroupMembershipStore {
   async list(
     groupId: string,
     query: GroupMembershipListQuery
-  ): Promise<GroupMembership[]> {
+  ): Promise<ListPage<GroupMembership>> {
     const filters = [
       eq(groupMemberships.groupId, groupId),
       query.status ? eq(groupMemberships.status, query.status) : undefined,
@@ -38,16 +45,32 @@ export class PostgresGroupMembershipStore {
             ilike(users.displayName, `%${query.query}%`),
             ilike(users.email, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        groupMemberships.updatedAt,
+        groupMemberships.userId,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select({ membership: groupMemberships, user: users })
       .from(groupMemberships)
       .leftJoin(users, membershipUserJoin())
       .where(and(...filters))
-      .orderBy(desc(groupMemberships.updatedAt))
-      .limit(query.limit);
-    return rows.map(({ membership, user }) => projection(membership, user));
+      // A membership has no id of its own: within its group the member id,
+      // a text column, breaks ties, in the byte order the cursor compares.
+      .orderBy(
+        desc(groupMemberships.updatedAt),
+        sql`${groupMemberships.userId} collate "C" desc`
+      )
+      .limit(query.limit + 1);
+    return mapListPage(
+      listPageFromRows(rows, query.limit, ({ membership }) => ({
+        at: membership.updatedAt,
+        id: membership.userId
+      })),
+      ({ membership, user }) => projection(membership, user)
+    );
   }
 
   async transition(

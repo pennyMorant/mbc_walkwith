@@ -47,8 +47,8 @@ function submit({ care, memberId }: Fixture) {
 }
 
 async function onlyRequestId({ care, memberId }: Fixture) {
-  const [request] = await care.listForUser(memberId, { limit: 10 });
-  return request!.id;
+  const { items } = await care.listForUser(memberId, { limit: 10 });
+  return items[0]!.id;
 }
 
 /**
@@ -125,9 +125,10 @@ describeIfDatabase("care audits in Postgres", () => {
       };
       const actors = [fixture.memberId, fixture.adminId];
       const state = async () => {
-        const requests = await fixture.care.listForUser(fixture.memberId, {
-          limit: 10
-        });
+        const { items: requests } = await fixture.care.listForUser(
+          fixture.memberId,
+          { limit: 10 }
+        );
         const followUps = requests[0]
           ? await fixture.care.listFollowUps(requests[0].id)
           : [];

@@ -107,14 +107,14 @@ async function withFixture(run: (fixture: Fixture) => Promise<void>) {
 /** Everything the changes below touch, to compare before and after. */
 async function state({ service, userId, journeyId, title }: Fixture) {
   return {
-    assignments: (await service.listAssignmentsForUser(userId)).map(
+    assignments: (await service.listAssignments({ userId, limit: 10 })).items.map(
       ({ status, completedTaskCount }) => ({ status, completedTaskCount })
     ),
     stages: (await service.listStagesForJourney(journeyId)).length,
     tasks: (await service.listTasksForJourney(journeyId)).length,
     journeys: (
       await service.listJourneys({ query: title, limit: 100 })
-    )
+    ).items
       .map((journey) => journey.title)
       .sort()
   };
@@ -207,8 +207,8 @@ describeIfDatabase("discipleship changes in Postgres", () => {
       });
       await started;
 
-      const [assignment] = await service.listAssignmentsForUser(userId);
-      expect(assignment).toMatchObject({
+      const { items } = await service.listAssignments({ userId, limit: 10 });
+      expect(items[0]).toMatchObject({
         status: "completed",
         completedTaskCount: 2
       });
@@ -230,6 +230,7 @@ describeIfDatabase("discipleship changes in Postgres", () => {
       expect(await started).toMatchObject({
         code: "discipleship_assignment_closed"
       });
-      expect(await service.listAssignmentsForUser(userId)).toHaveLength(1);
+      const { items } = await service.listAssignments({ userId, limit: 10 });
+      expect(items).toHaveLength(1);
     }));
 });

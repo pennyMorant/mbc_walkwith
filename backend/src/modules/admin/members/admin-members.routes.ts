@@ -8,7 +8,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { memberNotFound } from "../../members/member-errors.js";
@@ -32,15 +32,15 @@ export async function registerAdminMemberRoutes(
     { preHandler: permissionPreHandler("users:read") },
     async (request) => {
       const query = parseRequest(memberListQuerySchema, request.query);
-      const members = await service.list(query);
+      const page = await service.list(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
         action: "member.list",
         resourceType: "member",
         resourceId: "list",
-        afterJson: memberListAuditSnapshot(query, members.length)
+        afterJson: memberListAuditSnapshot(query, page.items.length)
       });
-      return ok({ items: members });
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

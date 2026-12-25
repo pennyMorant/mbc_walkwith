@@ -27,7 +27,7 @@ export class AdminSearchService {
         : Promise.resolve([]),
       roleHasPermission(role, "users:read")
         ? this.dependencies.members.list({ query, limit: 5 })
-        : Promise.resolve([])
+        : Promise.resolve({ items: [] })
     ]);
 
     return {
@@ -46,7 +46,7 @@ export class AdminSearchService {
           subtitle: post.type,
           path: resourcePath("/life-posts", post.id)
         })),
-        ...members.map((member) => ({
+        ...members.items.map((member) => ({
           id: member.id,
           resourceType: "member" as const,
           title: member.displayName,

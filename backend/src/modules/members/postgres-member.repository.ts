@@ -14,12 +14,19 @@ import type {
   AppDbOrTransaction,
   AppTransaction
 } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { memberProfiles, users } from "../../shared/db/schema/members.js";
 import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  mapListPage,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -35,7 +42,7 @@ export class PostgresMemberRepository implements MemberRepository {
   // A transaction makes the writes part of the caller's change.
   constructor(private readonly db: AppDbOrTransaction) {}
 
-  async list(query: MemberListQuery): Promise<MemberListItem[]> {
+  async list(query: MemberListQuery): Promise<ListPage<MemberListItem>> {
     const filters = [
       query.status ? eq(users.status, query.status) : undefined,
       query.fellowshipGroupId
@@ -47,7 +54,12 @@ export class PostgresMemberRepository implements MemberRepository {
             ilike(users.displayName, `%${query.query}%`),
             ilike(users.phone, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        users.updatedAt,
+        users.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select({
@@ -64,9 +76,13 @@ export class PostgresMemberRepository implements MemberRepository {
       .from(users)
       .leftJoin(memberProfiles, eq(memberProfiles.userId, users.id))
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(users.updatedAt))
-      .limit(query.limit);
-    return rows.map((row) => ({
+      .orderBy(desc(users.updatedAt), desc(users.id))
+      .limit(query.limit + 1);
+    const page = listPageFromRows(rows, query.limit, (row) => ({
+      at: row.updatedAt,
+      id: row.id
+    }));
+    return mapListPage(page, (row) => ({
       id: row.id,
       email: row.email,
       displayName: row.displayName,

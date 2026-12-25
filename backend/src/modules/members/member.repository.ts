@@ -11,6 +11,7 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export class MemberEmailConflictRepositoryError extends Error {
@@ -21,7 +22,7 @@ export class MemberEmailConflictRepositoryError extends Error {
 }
 
 export interface MemberRepository {
-  list(query: MemberListQuery): Promise<MemberListItem[]>;
+  list(query: MemberListQuery): Promise<ListPage<MemberListItem>>;
   listNotificationEligibleIds(
     preference: keyof MemberNotificationSettings,
     userIds?: string[]

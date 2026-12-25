@@ -1,4 +1,5 @@
 import type {
+  MemberServingAssignmentListQuery,
   ServingAssignment,
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
@@ -7,6 +8,10 @@ import type {
   ServingTeam
 } from "@mbc/api-contracts";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { ServingAssignmentWriteDecision } from "./serving.repository.js";
 import {
   assignmentConflictIds,
@@ -24,7 +29,23 @@ export class InMemoryServingAssignmentStore {
     private readonly assignments: Map<string, ServingAssignment>
   ) {}
 
-  list(query: ServingAssignmentListQuery): ServingAssignment[] {
+  list(query: ServingAssignmentListQuery): ListPage<ServingAssignment> {
+    return schedulePage(this.filtered(query), query);
+  }
+
+  listForUser(
+    userId: string,
+    query: MemberServingAssignmentListQuery
+  ): ListPage<ServingAssignment> {
+    return schedulePage(
+      this.filtered({ ...query, userId }).filter(
+        (assignment) => assignment.status !== "cancelled"
+      ),
+      query
+    );
+  }
+
+  private filtered(query: ServingAssignmentListQuery): ServingAssignment[] {
     const needle = query.query?.trim().toLowerCase();
     return [...this.assignments.values()]
       .filter((assignment) => {
@@ -46,8 +67,7 @@ export class InMemoryServingAssignmentStore {
               .toLowerCase()
               .includes(needle)
           : true;
-      })
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      });
   }
 
   create(
@@ -149,4 +169,16 @@ export class InMemoryServingAssignmentStore {
       updatedAt
     };
   }
+}
+
+function schedulePage(
+  assignments: ServingAssignment[],
+  query: { limit: number; cursor?: string | undefined }
+) {
+  return pageAfterListCursor(
+    assignments,
+    (assignment) => ({ at: assignment.startsAt, id: assignment.id }),
+    query,
+    "oldest_first"
+  );
 }

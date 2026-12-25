@@ -20,6 +20,7 @@ import type {
   MinistryGroupUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 /**
@@ -29,12 +30,12 @@ import type { AuditLogBuilder } from "../audit/audit.repository.js";
  * projection in it.
  */
 export interface GroupRepository {
-  list(query: MinistryGroupListQuery): Promise<MinistryGroup[]>;
-  listForPublic(query: MinistryGroupListQuery): Promise<MinistryGroup[]>;
+  list(query: MinistryGroupListQuery): Promise<ListPage<MinistryGroup>>;
+  listForPublic(query: MinistryGroupListQuery): Promise<ListPage<MinistryGroup>>;
   listForMember(
     query: MinistryGroupListQuery,
     userId: string
-  ): Promise<MinistryGroup[]>;
+  ): Promise<ListPage<MinistryGroup>>;
   listMine(userId: string): Promise<MinistryGroup[]>;
   getById(id: string): Promise<MinistryGroup | null>;
   getByIdForPublic(id: string): Promise<MinistryGroup | null>;
@@ -52,7 +53,7 @@ export interface GroupRepository {
   listApplications(
     groupId: string,
     query: GroupApplicationListQuery
-  ): Promise<GroupApplication[]>;
+  ): Promise<ListPage<GroupApplication>>;
   getApplicationById(
     groupId: string,
     applicationId: string
@@ -75,7 +76,7 @@ export interface GroupRepository {
   listMemberships(
     groupId: string,
     query: GroupMembershipListQuery
-  ): Promise<GroupMembership[]>;
+  ): Promise<ListPage<GroupMembership>>;
   transitionMembership(
     groupId: string,
     userId: string,
@@ -86,7 +87,7 @@ export interface GroupRepository {
   listMaterialAssignments(
     groupId: string,
     query: GroupMaterialAssignmentListQuery
-  ): Promise<GroupMaterialAssignment[]>;
+  ): Promise<ListPage<GroupMaterialAssignment>>;
   getMaterialAssignment(
     groupId: string,
     assignmentId: string
@@ -105,7 +106,7 @@ export interface GroupRepository {
   listAttendanceRecords(
     groupId: string,
     query: GroupAttendanceListQuery
-  ): Promise<GroupAttendanceRecord[]>;
+  ): Promise<ListPage<GroupAttendanceRecord>>;
   upsertAttendanceRecord(
     groupId: string,
     input: GroupAttendanceUpsertInput,

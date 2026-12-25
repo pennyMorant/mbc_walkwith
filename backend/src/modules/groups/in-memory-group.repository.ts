@@ -18,6 +18,11 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  mapListPage,
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -82,24 +87,30 @@ export class InMemoryGroupRepository implements GroupRepository {
     private readonly members: MemberRepository
   ) {}
 
-  async list(query: MinistryGroupListQuery): Promise<MinistryGroup[]> {
-    return this.filteredGroups(query).slice(0, query.limit);
+  async list(query: MinistryGroupListQuery): Promise<ListPage<MinistryGroup>> {
+    return pageAfterListCursor(this.filteredGroups(query), updatedKey, query);
   }
 
-  async listForPublic(query: MinistryGroupListQuery): Promise<MinistryGroup[]> {
-    return this.filteredGroups(query)
-      .filter((group) => group.visibility === "public")
-      .slice(0, query.limit);
+  async listForPublic(
+    query: MinistryGroupListQuery
+  ): Promise<ListPage<MinistryGroup>> {
+    const groups = this.filteredGroups(query).filter(
+      (group) => group.visibility === "public"
+    );
+    return pageAfterListCursor(groups, updatedKey, query);
   }
 
   async listForMember(
     query: MinistryGroupListQuery,
     userId: string
-  ): Promise<MinistryGroup[]> {
-    return this.filteredGroups(query)
-      .filter((group) => this.canMemberAccessGroup(group, userId))
-      .map((group) => this.withMemberState(group, userId))
-      .slice(0, query.limit);
+  ): Promise<ListPage<MinistryGroup>> {
+    const groups = this.filteredGroups(query).filter((group) =>
+      this.canMemberAccessGroup(group, userId)
+    );
+    return mapListPage(
+      pageAfterListCursor(groups, updatedKey, query),
+      (group) => this.withMemberState(group, userId)
+    );
   }
 
   async listMine(userId: string): Promise<MinistryGroup[]> {
@@ -217,7 +228,7 @@ export class InMemoryGroupRepository implements GroupRepository {
   async listApplications(
     groupId: string,
     query: GroupApplicationListQuery
-  ): Promise<GroupApplication[]> {
+  ): Promise<ListPage<GroupApplication>> {
     return this.applicationStore.list(groupId, query);
   }
 
@@ -276,7 +287,7 @@ export class InMemoryGroupRepository implements GroupRepository {
   async listMemberships(
     groupId: string,
     query: GroupMembershipListQuery
-  ): Promise<GroupMembership[]> {
+  ): Promise<ListPage<GroupMembership>> {
     return this.membershipStore.list(groupId, query);
   }
 
@@ -351,7 +362,7 @@ export class InMemoryGroupRepository implements GroupRepository {
   async listMaterialAssignments(
     groupId: string,
     query: GroupMaterialAssignmentListQuery
-  ): Promise<GroupMaterialAssignment[]> {
+  ): Promise<ListPage<GroupMaterialAssignment>> {
     return this.activityStore.listMaterialAssignments(groupId, query);
   }
 
@@ -386,7 +397,7 @@ export class InMemoryGroupRepository implements GroupRepository {
   async listAttendanceRecords(
     groupId: string,
     query: GroupAttendanceListQuery
-  ): Promise<GroupAttendanceRecord[]> {
+  ): Promise<ListPage<GroupAttendanceRecord>> {
     return this.activityStore.listAttendanceRecords(groupId, query);
   }
 
@@ -417,8 +428,7 @@ export class InMemoryGroupRepository implements GroupRepository {
             .includes(normalizedQuery);
         }
         return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      });
   }
 
   private withMemberState(group: MinistryGroup, userId: string): MinistryGroup {
@@ -457,3 +467,7 @@ const activeMembershipStatuses = new Set<GroupMembershipStatus>([
   "active",
   "leader"
 ]);
+
+function updatedKey(row: { id: string; updatedAt: string }) {
+  return { at: row.updatedAt, id: row.id };
+}

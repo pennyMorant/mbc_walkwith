@@ -10,13 +10,14 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogInput
 } from "../audit/audit.repository.js";
 
 export interface NewcomerRepository {
-  list(query: NewcomerListQuery): Promise<NewcomerProfile[]>;
+  list(query: NewcomerListQuery): Promise<ListPage<NewcomerProfile>>;
   getById(id: string): Promise<NewcomerProfile | null>;
   // Records the row audit builds in the create's transaction. First looks,
   // under a lock on the submission id, for the profile an earlier

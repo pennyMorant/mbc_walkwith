@@ -6,6 +6,10 @@ import type {
   MinistryGroup
 } from "@mbc/api-contracts";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   GroupMembershipTransitionAttempt,
   GroupMembershipTransitionDecision
@@ -23,9 +27,9 @@ export class InMemoryGroupMembershipStore {
   list(
     groupId: string,
     query: GroupMembershipListQuery
-  ): GroupMembership[] {
+  ): ListPage<GroupMembership> {
     const normalizedQuery = query.query?.toLowerCase();
-    return [...this.memberships.values()]
+    const memberships = [...this.memberships.values()]
       .filter((membership) => membership.groupId === groupId)
       .map((membership) => this.projection(membership))
       .filter((membership) => {
@@ -43,9 +47,12 @@ export class InMemoryGroupMembershipStore {
           .join(" ")
           .toLowerCase()
           .includes(normalizedQuery);
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+      });
+    return pageAfterListCursor(
+      memberships,
+      (membership) => ({ at: membership.updatedAt, id: membership.userId }),
+      query
+    );
   }
 
   transition(
