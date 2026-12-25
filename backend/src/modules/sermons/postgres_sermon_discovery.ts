@@ -218,7 +218,8 @@ function recommendationScoreExpression(query: SermonRecommendationQuery) {
       else 0
     end)`;
   }
-  return sql<number>`40`;
+  // An aggregate: Postgres reads a bare number in `order by` as a position.
+  return sql<number>`max(40)`;
 }
 
 function prefixPattern(value: string): string {
