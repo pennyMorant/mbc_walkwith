@@ -63,14 +63,20 @@ describe("sermon mutation models", () => {
     expect(intent.draft.reviewMarkdown).toBe("Reviewed");
     expect(sameManualSermonCreateIntent(form, intent)).toBeFalse();
     const shown = { detailDrawerOpen: false, createDrawerOpen: true };
-    expect(isManualSermonCreateViewCurrent(null, shown, intent)).toBeFalse();
+    expect(isManualSermonCreateViewCurrent(null, shown, form.clientRequestId, intent)).toBeFalse();
     expect(
-      isManualSermonCreateViewCurrent({ id: "sermon-open" }, shown, intent)
+      isManualSermonCreateViewCurrent(
+        { id: "sermon-open" },
+        shown,
+        form.clientRequestId,
+        intent
+      )
     ).toBeTrue();
   });
 
   test("opens the new draft only while the create drawer is still open", () => {
-    const intent = manualSermonCreateIntent(manualForm(), {
+    const form = manualForm();
+    const intent = manualSermonCreateIntent(form, {
       selectedSermonId: null,
       detailDrawerOpen: false,
       createDrawerOpen: true
@@ -80,6 +86,7 @@ describe("sermon mutation models", () => {
       isManualSermonCreateViewCurrent(
         null,
         { detailDrawerOpen: false, createDrawerOpen: true },
+        form.clientRequestId,
         intent
       )
     ).toBeTrue();
@@ -88,6 +95,16 @@ describe("sermon mutation models", () => {
       isManualSermonCreateViewCurrent(
         null,
         { detailDrawerOpen: false, createDrawerOpen: false },
+        form.clientRequestId,
+        intent
+      )
+    ).toBeFalse();
+    // Cancelled, then began another draft in the same drawer.
+    expect(
+      isManualSermonCreateViewCurrent(
+        null,
+        { detailDrawerOpen: false, createDrawerOpen: true },
+        "another-submission",
         intent
       )
     ).toBeFalse();
@@ -96,6 +113,7 @@ describe("sermon mutation models", () => {
       isManualSermonCreateViewCurrent(
         { id: "sermon-2" },
         { detailDrawerOpen: true, createDrawerOpen: false },
+        form.clientRequestId,
         intent
       )
     ).toBeFalse();

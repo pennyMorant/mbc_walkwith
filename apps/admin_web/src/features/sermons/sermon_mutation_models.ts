@@ -111,14 +111,17 @@ export function finishManualSermonCreate(
 /**
  * Whether the page still shows what it showed when Create was pressed, so
  * the new draft can open in place of the create drawer. An admin who closed
- * the drawer or opened another sermon meanwhile stays where they are.
+ * the drawer, opened another sermon or began another draft meanwhile stays
+ * where they are.
  */
 export function isManualSermonCreateViewCurrent(
   selectedSermon: Pick<Sermon, "id"> | null,
   view: Omit<ManualSermonCreateView, "selectedSermonId">,
+  formSubmissionId: string,
   intent: ManualSermonCreateIntent
 ) {
   return (
+    formSubmissionId === intent.draft.clientRequestId &&
     (selectedSermon?.id ?? null) === intent.selectedSermonId &&
     view.detailDrawerOpen === intent.detailDrawerOpen &&
     view.createDrawerOpen === intent.createDrawerOpen

@@ -124,17 +124,17 @@ export function useSermonsPageController() {
       return createLocalSermonDraft(intent.draft);
     },
     onSuccess: async (sermon, intent) => {
+      const viewCurrent = isManualSermonCreateViewCurrent(
+        selectedSermon.value,
+        {
+          detailDrawerOpen: detailDrawer.value,
+          createDrawerOpen: createDrawer.value
+        },
+        manualSermonForm.clientRequestId,
+        intent
+      );
       finishManualSermonCreate(manualSermonForm, intent, resetManualSermonFields);
-      if (
-        isManualSermonCreateViewCurrent(
-          selectedSermon.value,
-          {
-            detailDrawerOpen: detailDrawer.value,
-            createDrawerOpen: createDrawer.value
-          },
-          intent
-        )
-      ) {
+      if (viewCurrent) {
         createDrawer.value = false;
         openSermon(sermon);
         activeDetailTab.value = sermon.transcript?.text

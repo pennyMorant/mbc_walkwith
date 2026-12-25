@@ -239,7 +239,11 @@ export function useGroupMinistryPage() {
       if (context && mutationFeedback.isCurrent(context)) {
         mutationFeedback.succeed(context, t("Group saved."));
         renewUsedSubmission(form, intent.clientRequestId);
-        if (sameGroupIntent(groupEditorPayload(form), intent.payload)) {
+        // A drawer closed while the save ran stays closed.
+        if (
+          drawer.value &&
+          sameGroupIntent(groupEditorPayload(form), intent.payload)
+        ) {
           editGroup(group, true);
         } else if (intent.groupId) {
           selectedGroup.value = group;

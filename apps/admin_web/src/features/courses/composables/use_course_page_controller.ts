@@ -119,7 +119,9 @@ export function useCoursePageController() {
         return;
       }
       renewUsedSubmission(form, intent.clientRequestId);
+      // A drawer closed while the save ran stays closed.
       if (
+        drawer.value &&
         sameCourseSaveIntent(
           selectedCourse.value?.id ?? null,
           form,

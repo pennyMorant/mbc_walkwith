@@ -38,6 +38,7 @@ import { useBibleKnowledgeQuery } from "./use_bible_knowledge_query";
 type SaveIntent =
   | {
       type: "create";
+      newEntryId: number;
       context: BibleKnowledgeEditorContext;
       payload: BibleKnowledgeUpsertRequest;
     }
@@ -61,6 +62,9 @@ export function useBibleKnowledgePage() {
   const drawer = ref(false);
   const selectedEntity = ref<BibleKnowledgeEntity | null>(null);
   const commandErrorMessage = ref("");
+  // Every new entry has the same editor context, so each is numbered: a late
+  // answer to one must not replace the next.
+  let newEntryId = 0;
   const form = reactive(createBibleKnowledgeEditorForm());
   const editor = useDrawerDirtyGuard({ drawer, forms: { entity: () => form } });
   const query = useBibleKnowledgeQuery();
@@ -91,11 +95,11 @@ export function useBibleKnowledgePage() {
     },
     onSuccess: async (entity, intent) => {
       toast.success(t("action.saved"));
-      if (commandTargetsCurrentEditor(intent.context)) openEntity(entity);
+      if (saveTargetsCurrentEditor(intent)) openEntity(entity);
       await invalidateDirectory();
     },
     onError: (error, intent) => {
-      if (commandTargetsCurrentEditor(intent.context)) {
+      if (saveTargetsCurrentEditor(intent)) {
         commandErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
@@ -149,6 +153,13 @@ export function useBibleKnowledgePage() {
     );
   }
 
+  function saveTargetsCurrentEditor(intent: SaveIntent) {
+    return (
+      commandTargetsCurrentEditor(intent.context) &&
+      (intent.type === "update" || intent.newEntryId === newEntryId)
+    );
+  }
+
   function openEntity(entity: BibleKnowledgeEntity) {
     commandErrorMessage.value = "";
     selectedEntity.value = entity;
@@ -159,6 +170,7 @@ export function useBibleKnowledgePage() {
   }
 
   function newEntity() {
+    newEntryId += 1;
     commandErrorMessage.value = "";
     selectedEntity.value = null;
     resetBibleKnowledgeEditorForm(form);
@@ -175,6 +187,7 @@ export function useBibleKnowledgePage() {
       if (!selectedEntity.value) {
         saveMutation.mutate({
           type: "create",
+          newEntryId,
           context,
           payload: bibleKnowledgeUpsertPayload(
             form,

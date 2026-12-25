@@ -51,6 +51,8 @@ export function useGivingCommands(options: GivingCommandOptions) {
   const toast = useAdminToast();
   const selectedFund = ref<GivingFund | null>(null);
   const fundDrawer = ref(false);
+  // Raised by every opened fund, so a late save cannot fill the next one.
+  let fundEditorVersion = 0;
   const exportedCsv = ref("");
   const exportedFilename = ref("");
   const statementForm = reactive(
@@ -128,6 +130,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   });
 
   const saveFundMutation = useMutation({
+    onMutate: () => ({ editorVersion: fundEditorVersion }),
     mutationFn: () => {
       requireCanManageFunds();
       if (!fundCheck.ready.value) {
@@ -140,11 +143,13 @@ export function useGivingCommands(options: GivingCommandOptions) {
           )
         : createGivingFund(givingFundCreatePayload(fundForm));
     },
-    onSuccess: async (fund) => {
-      selectedFund.value = fund;
-      fundCheck.reset();
-      fillGivingFundForm(fundForm, fund);
-      fundEditor.markClean();
+    onSuccess: async (fund, _variables, context) => {
+      if (context.editorVersion === fundEditorVersion) {
+        selectedFund.value = fund;
+        fundCheck.reset();
+        fillGivingFundForm(fundForm, fund);
+        fundEditor.markClean();
+      }
       await options.queryClient.invalidateQueries({
         queryKey: ["giving-funds"]
       });
@@ -208,6 +213,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   }
 
   function newFund() {
+    fundEditorVersion += 1;
     saveFundMutation.reset();
     selectedFund.value = null;
     fundCheck.reset();
@@ -217,6 +223,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   }
 
   function openFund(fund: GivingFund) {
+    fundEditorVersion += 1;
     saveFundMutation.reset();
     selectedFund.value = fund;
     fundCheck.reset();
