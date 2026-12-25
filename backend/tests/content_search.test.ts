@@ -110,7 +110,7 @@ describe.each(modes)("content searches $mode", (repositories) => {
     );
     try {
       const found = async (query: string) =>
-        (await posts.list({ query, limit: 100, offset: 0 })).map(({ id }) => id);
+        (await posts.list({ query, limit: 100 })).items.map(({ id }) => id);
       expect(await found(`title${tag}`)).toEqual([post.id]);
       expect(await found(`body${tag}`)).toEqual([post.id]);
       expect(await found(`title${tag} body${tag}`)).toEqual([]);
