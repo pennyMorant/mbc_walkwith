@@ -16,6 +16,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -46,7 +47,6 @@ export class InMemorySermonDiscussionGuideRepository
   async listGuides(
     query: SermonDiscussionGuideListQuery
   ): Promise<ListPage<SermonDiscussionGuide>> {
-    const needle = query.query?.trim().toLowerCase();
     const guides = [...this.guides.values()].filter((guide) => {
       if (query.sermonId && guide.sermonId !== query.sermonId) {
         return false;
@@ -57,9 +57,7 @@ export class InMemorySermonDiscussionGuideRepository
       if (query.audienceType && guide.audienceType !== query.audienceType) {
         return false;
       }
-      return needle
-        ? `${guide.title} ${guide.summary}`.toLowerCase().includes(needle)
-        : true;
+      return matchesSearch([guide.title, guide.summary], query.query);
     });
     return pageAfterListCursor(
       guides,

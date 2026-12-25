@@ -22,6 +22,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -416,21 +417,17 @@ export class InMemoryServingRepository implements ServingRepository {
   }
 
   private filterTeams(query: ServingListQuery) {
-    const needle = query.query?.trim().toLowerCase();
     return [...this.teams.values()]
       .filter((team) => {
         if (query.status && team.status !== query.status) {
           return false;
         }
-        return needle
-          ? [team.name, team.description].join(" ").toLowerCase().includes(needle)
-          : true;
+        return matchesSearch([team.name, team.description], query.query);
       })
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   private filterRoles(query: ServingListQuery & { teamId?: string | undefined }) {
-    const needle = query.query?.trim().toLowerCase();
     return [...this.roles.values()]
       .filter((role) => {
         if (query.teamId && role.teamId !== query.teamId) {
@@ -439,9 +436,7 @@ export class InMemoryServingRepository implements ServingRepository {
         if (query.status && role.status !== query.status) {
           return false;
         }
-        return needle
-          ? [role.name, role.description].join(" ").toLowerCase().includes(needle)
-          : true;
+        return matchesSearch([role.name, role.description], query.query);
       })
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }

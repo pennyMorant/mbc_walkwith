@@ -16,6 +16,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -83,7 +84,6 @@ export class InMemoryPrayerRepository implements PrayerRepository {
   async listAdmin(
     query: AdminPrayerRequestListQuery
   ): Promise<ListPage<AdminPrayerRequest>> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const requests = [...this.requests.values()].filter((request) => {
       if (query.status && request.status !== query.status) {
         return false;
@@ -94,19 +94,16 @@ export class InMemoryPrayerRepository implements PrayerRepository {
       if (query.groupId && request.groupId !== query.groupId) {
         return false;
       }
-      if (normalizedQuery) {
-        return [
+      return matchesSearch(
+        [
           request.title,
           request.body,
           request.submitterName,
-          request.submitterEmail ?? "",
+          request.submitterEmail,
           request.moderationNote
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
-      }
-      return true;
+        ],
+        query.query
+      );
     });
     return pageAfterListCursor(requests, createdKey, query);
   }

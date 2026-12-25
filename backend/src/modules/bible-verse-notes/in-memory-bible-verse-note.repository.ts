@@ -12,6 +12,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -50,7 +51,6 @@ export class InMemoryBibleVerseNoteRepository
   async listAdmin(
     query: AdminBibleVerseNoteListQuery
   ): Promise<ListPage<AdminBibleVerseNote>> {
-    const search = query.query?.trim().toLowerCase();
     const notes = [...this.notes.values()].filter((note) => {
       if (query.status) {
         if (note.status !== query.status) {
@@ -65,16 +65,16 @@ export class InMemoryBibleVerseNoteRepository
       if (query.verseId && note.verseId !== query.verseId) {
         return false;
       }
-      if (search) {
-        return [
+      return matchesSearch(
+        [
           note.verseId,
           note.content,
           note.authorDisplayName,
-          note.externalUserId ?? "",
-          note.hiddenReason ?? ""
-        ].some((field) => field.toLowerCase().includes(search));
-      }
-      return true;
+          note.externalUserId,
+          note.hiddenReason
+        ],
+        query.query
+      );
     });
     return pageAfterListCursor(notes, noteListKey, query);
   }

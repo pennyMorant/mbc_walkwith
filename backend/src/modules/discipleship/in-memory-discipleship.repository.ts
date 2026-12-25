@@ -20,6 +20,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogInput,
@@ -53,16 +54,11 @@ export class InMemoryDiscipleshipRepository
   async listJourneys(
     query: DiscipleshipJourneyListQuery
   ): Promise<ListPage<DiscipleshipJourney>> {
-    const needle = query.query?.trim().toLowerCase();
     const journeys = [...this.journeys.values()].filter((journey) => {
       if (query.status && journey.status !== query.status) {
         return false;
       }
-      return needle
-        ? `${journey.title} ${journey.description}`
-            .toLowerCase()
-            .includes(needle)
-        : true;
+      return matchesSearch([journey.title, journey.description], query.query);
     });
     return pageAfterListCursor(journeys, updatedKey, query);
   }

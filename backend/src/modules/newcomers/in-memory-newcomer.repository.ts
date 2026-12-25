@@ -12,6 +12,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogInput,
@@ -200,7 +201,6 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
   }
 
   private filtered(query: NewcomerListQuery) {
-    const needle = query.query?.trim().toLowerCase();
     return [...this.newcomers.values()]
       .filter((newcomer) => {
         if (query.status && newcomer.status !== query.status) {
@@ -212,19 +212,17 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
         ) {
           return false;
         }
-        return needle
-          ? [
-              newcomer.displayName,
-              newcomer.email ?? "",
-              newcomer.phone ?? "",
-              newcomer.source,
-              newcomer.interest,
-              newcomer.assigneeName
-            ]
-              .join(" ")
-              .toLowerCase()
-              .includes(needle)
-          : true;
+        return matchesSearch(
+          [
+            newcomer.displayName,
+            newcomer.email,
+            newcomer.phone,
+            newcomer.source,
+            newcomer.interest,
+            newcomer.assigneeName
+          ],
+          query.query
+        );
       });
   }
 }

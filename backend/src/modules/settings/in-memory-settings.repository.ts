@@ -4,6 +4,7 @@ import type {
   AppSettingUpdateRequest
 } from "@mbc/api-contracts";
 
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -27,24 +28,15 @@ export class InMemorySettingsRepository implements SettingsRepository {
   constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: AppSettingListQuery): Promise<AppSetting[]> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     return [...this.settings.values()]
       .filter((setting) => {
         if (query.category && setting.category !== query.category) {
           return false;
         }
-        if (normalizedQuery) {
-          return [
-            setting.key,
-            setting.category,
-            setting.label,
-            setting.description
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
+        return matchesSearch(
+          [setting.key, setting.category, setting.label, setting.description],
+          query.query
+        );
       })
       .sort((a, b) => a.key.localeCompare(b.key))
       .slice(0, query.limit);

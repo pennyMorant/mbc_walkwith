@@ -17,6 +17,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -43,7 +44,6 @@ export class InMemoryMemberRepository implements MemberRepository {
   constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: MemberListQuery): Promise<ListPage<MemberListItem>> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const members = [...this.members.values()].filter((member) => {
       if (query.status && member.status !== query.status) {
         return false;
@@ -54,13 +54,10 @@ export class InMemoryMemberRepository implements MemberRepository {
       ) {
         return false;
       }
-      if (normalizedQuery) {
-        return [member.email, member.displayName, member.phone ?? ""]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
-      }
-      return true;
+      return matchesSearch(
+        [member.email, member.displayName, member.phone],
+        query.query
+      );
     });
     return mapListPage(
       pageAfterListCursor(members, updatedKey, query),

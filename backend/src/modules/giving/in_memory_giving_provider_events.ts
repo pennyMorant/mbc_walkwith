@@ -8,6 +8,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   PaymentProviderEventInput,
   PaymentProviderEventUpdateInput
@@ -79,7 +80,6 @@ export class InMemoryGivingProviderEvents {
   async list(
     query: PaymentProviderEventListQuery
   ): Promise<ListPage<PaymentProviderEvent>> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const events = [...this.providerEvents.values()].filter((event) => {
       if (query.provider && event.provider !== query.provider) {
         return false;
@@ -87,19 +87,14 @@ export class InMemoryGivingProviderEvents {
       if (query.status && event.status !== query.status) {
         return false;
       }
-      if (normalizedQuery) {
-        return [
-          event.provider,
+      return matchesSearch(
+        [
           event.providerEventId,
           event.eventType,
-          event.status,
-          event.errorMessage ?? ""
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
-      }
-      return true;
+          event.errorMessage
+        ],
+        query.query
+      );
     });
     const page = pageAfterListCursor(
       events,

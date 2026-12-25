@@ -1,5 +1,7 @@
 import type { Sermon, SermonListQuery } from "@mbc/api-contracts";
 
+import { matchesSearch } from "../../shared/text/search_text.js";
+
 /** Whether [sermon] is one the in-memory sermon list returns for [query]. */
 export function matchesSermonQuery(sermon: Sermon, query: SermonListQuery) {
   if (query.status && sermon.status !== query.status) {
@@ -25,9 +27,8 @@ export function matchesSermonQuery(sermon: Sermon, query: SermonListQuery) {
   ) {
     return false;
   }
-  const normalizedQuery = query.query?.trim().toLowerCase();
-  if (normalizedQuery) {
-    const haystack = [
+  return matchesSearch(
+    [
       sermon.title,
       sermon.speaker,
       sermon.series,
@@ -39,13 +40,9 @@ export function matchesSermonQuery(sermon: Sermon, query: SermonListQuery) {
         reference.reference,
         reference.note
       ])
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(normalizedQuery);
-  }
-  return true;
+    ],
+    query.query
+  );
 }
 
 function sermonInRange(

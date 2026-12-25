@@ -4,6 +4,7 @@ import type {
   AppSettingUpdateRequest
 } from "@mbc/api-contracts";
 
+import { matchesSearch } from "../../shared/text/search_text.js";
 import { parsePublicLandingSettingValue } from "./public_landing/public_landing_setting_schemas.js";
 import { publicLandingMediaReferences } from "./public_landing/public_landing_media_references.js";
 import { publicLandingSettingKeyParts } from "./public_landing/public_landing_setting_keys.js";
@@ -166,12 +167,8 @@ function settingMatchesPublicQuery(
   if (query.category && setting.category !== query.category) {
     return false;
   }
-  const normalizedQuery = query.query?.trim().toLowerCase();
-  if (!normalizedQuery) {
-    return true;
-  }
-  return [setting.key, setting.category, setting.label, setting.description]
-    .join(" ")
-    .toLowerCase()
-    .includes(normalizedQuery);
+  return matchesSearch(
+    [setting.key, setting.category, setting.label, setting.description],
+    query.query
+  );
 }

@@ -23,6 +23,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -430,7 +431,6 @@ export class InMemoryGroupRepository implements GroupRepository {
   }
 
   private filteredGroups(query: MinistryGroupListQuery) {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     return [...this.groups.values()]
       .filter((group) => {
         if (query.status && group.status !== query.status) {
@@ -439,13 +439,10 @@ export class InMemoryGroupRepository implements GroupRepository {
         if (query.visibility && group.visibility !== query.visibility) {
           return false;
         }
-        if (normalizedQuery) {
-          return [group.name, group.description, group.location, group.leaderName]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
+        return matchesSearch(
+          [group.name, group.description, group.location, group.leaderName],
+          query.query
+        );
       });
   }
 

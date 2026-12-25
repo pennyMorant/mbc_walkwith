@@ -8,6 +8,7 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import {
   rememberEntries,
@@ -68,7 +69,6 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
     lifePostId: string,
     query: EventRegistrationListQuery
   ) {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const registrations = [...this.registrations.values()]
       .filter((registration) => {
         if (registration.lifePostId !== lifePostId) {
@@ -77,17 +77,14 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
         if (query.status && registration.status !== query.status) {
           return false;
         }
-        if (normalizedQuery) {
-          return [
+        return matchesSearch(
+          [
             registration.attendeeName,
-            registration.attendeeEmail ?? "",
+            registration.attendeeEmail,
             registration.note
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
+          ],
+          query.query
+        );
       })
       // Newest first, then the larger id, as the Postgres list.
       .sort((a, b) =>

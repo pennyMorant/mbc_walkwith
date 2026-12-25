@@ -7,6 +7,7 @@ import type {
 
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import { pageAfterTextListCursor } from "../../shared/pagination/text_list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -33,7 +34,6 @@ export class InMemoryBibleKnowledgeRepository
   async list(
     query: BibleKnowledgeListQuery
   ): Promise<ListPage<BibleKnowledgeEntity>> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const entities = [...this.entities.values()].filter((entity) => {
       if (entity.locale !== query.locale) {
         return false;
@@ -47,8 +47,8 @@ export class InMemoryBibleKnowledgeRepository
       if (entity.status !== query.status && query.status) {
         return false;
       }
-      if (normalizedQuery) {
-        return [
+      return matchesSearch(
+        [
           entity.id,
           entity.type,
           entity.name,
@@ -56,9 +56,9 @@ export class InMemoryBibleKnowledgeRepository
           entity.summary,
           entity.description,
           ...entity.aliases
-        ].some((field) => field.toLowerCase().includes(normalizedQuery));
-      }
-      return true;
+        ],
+        query.query
+      );
     });
     return pageAfterTextListCursor(
       entities,

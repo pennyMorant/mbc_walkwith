@@ -17,6 +17,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -367,7 +368,6 @@ export class InMemoryCourseRepository implements CourseRepository {
     query: CourseListQuery,
     allowedVisibility?: string[]
   ) {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     return [...this.courses.values()]
       .map((course) => this.hydrateCourse(course))
       .filter((course) => {
@@ -383,18 +383,15 @@ export class InMemoryCourseRepository implements CourseRepository {
         ) {
           return false;
         }
-        if (normalizedQuery) {
-          return [
+        return matchesSearch(
+          [
             course.title,
             course.description,
             course.teacherName,
             course.location
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
+          ],
+          query.query
+        );
       });
   }
 

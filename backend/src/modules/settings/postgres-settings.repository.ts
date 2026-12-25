@@ -8,6 +8,7 @@ import { and, eq, or } from "drizzle-orm";
 import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { appSettings } from "../../shared/db/schema/settings.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -163,12 +164,8 @@ function settingMatchesQuery(setting: AppSetting, query: AppSettingListQuery) {
   if (query.category && setting.category !== query.category) {
     return false;
   }
-  const normalizedQuery = query.query?.trim().toLowerCase();
-  if (!normalizedQuery) {
-    return true;
-  }
-  return [setting.key, setting.category, setting.label, setting.description]
-    .join(" ")
-    .toLowerCase()
-    .includes(normalizedQuery);
+  return matchesSearch(
+    [setting.key, setting.category, setting.label, setting.description],
+    query.query
+  );
 }

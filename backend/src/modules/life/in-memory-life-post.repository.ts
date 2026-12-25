@@ -16,6 +16,7 @@ import type {
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -76,7 +77,6 @@ export class InMemoryLifePostRepository implements LifePostRepository {
   }
 
   async list(query: LifePostListQuery): Promise<LifePost[]> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     return [...this.posts.values()]
       .filter((post) => {
         if (query.visibility && post.visibility !== query.visibility) {
@@ -91,13 +91,7 @@ export class InMemoryLifePostRepository implements LifePostRepository {
         if (!postTouchesRange(post, query.from, query.to)) {
           return false;
         }
-        if (normalizedQuery) {
-          return [post.type, post.title, post.body, post.meta]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
+        return matchesSearch([post.type, post.title, post.body], query.query);
       })
       .sort(
         query.sort === "starts_at_asc"

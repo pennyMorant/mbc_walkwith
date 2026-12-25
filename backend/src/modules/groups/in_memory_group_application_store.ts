@@ -9,6 +9,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
@@ -36,7 +37,6 @@ export class InMemoryGroupApplicationStore {
     groupId: string,
     query: GroupApplicationListQuery
   ): ListPage<GroupApplication> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const applications = [...this.applications.values()].filter((application) => {
       if (application.groupId !== groupId) {
         return false;
@@ -44,17 +44,14 @@ export class InMemoryGroupApplicationStore {
       if (query.status && application.status !== query.status) {
         return false;
       }
-      if (normalizedQuery) {
-        return [
+      return matchesSearch(
+        [
           application.memberDisplayName,
           application.memberEmail,
           application.note
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
-      }
-      return true;
+        ],
+        query.query
+      );
     });
     return pageAfterListCursor(
       applications,

@@ -10,6 +10,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { pageAfterListCursor } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type { GivingStatementTransactionQuery } from "./giving.repository.js";
 import { yearFromIso } from "./giving_calculations.js";
 
@@ -17,8 +18,7 @@ export function filterGivingStatements(
   statements: Iterable<GivingStatement>,
   query: GivingStatementListQuery | MemberGivingStatementListQuery
 ) {
-  const normalizedQuery =
-    "query" in query ? query.query?.trim().toLowerCase() : undefined;
+  const search = "query" in query ? query.query : undefined;
 
   return [...statements].filter((statement) => {
     if (query.year && statement.taxYear !== query.year) {
@@ -27,17 +27,10 @@ export function filterGivingStatements(
     if (query.status && statement.status !== query.status) {
       return false;
     }
-    if (normalizedQuery) {
-      return [
-        statement.donorName,
-        statement.donorEmail ?? "",
-        statement.userId ?? ""
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery);
-    }
-    return true;
+    return matchesSearch(
+      [statement.donorName, statement.donorEmail, statement.userId],
+      search
+    );
   });
 }
 
@@ -45,8 +38,7 @@ export function filterGivingTransactions(
   transactions: Iterable<GivingTransaction>,
   query: GivingTransactionExportQuery | MemberGivingTransactionListQuery
 ) {
-  const normalizedQuery =
-    "query" in query ? query.query?.trim().toLowerCase() : undefined;
+  const search = "query" in query ? query.query : undefined;
 
   return [...transactions].filter((transaction) => {
     if (query.year && yearFromIso(transaction.givenAt) !== query.year) {
@@ -65,18 +57,15 @@ export function filterGivingTransactions(
     ) {
       return false;
     }
-    if (normalizedQuery) {
-      return [
+    return matchesSearch(
+      [
         transaction.donorName,
-        transaction.donorEmail ?? "",
+        transaction.donorEmail,
         transaction.category,
-        transaction.providerTransactionId ?? ""
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery);
-    }
-    return true;
+        transaction.providerTransactionId
+      ],
+      search
+    );
   });
 }
 

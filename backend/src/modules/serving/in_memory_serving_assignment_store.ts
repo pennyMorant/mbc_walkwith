@@ -13,6 +13,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type { ServingAssignmentWriteDecision } from "./serving.repository.js";
 import {
   assignmentAnswerAfter,
@@ -63,7 +64,6 @@ export class InMemoryServingAssignmentStore {
   }
 
   private filtered(query: ServingAssignmentListQuery): ServingAssignment[] {
-    const needle = query.query?.trim().toLowerCase();
     return [...this.assignments.values()]
       .map((assignment) => this.withCurrentNames(assignment))
       .filter((assignment) => {
@@ -73,18 +73,16 @@ export class InMemoryServingAssignmentStore {
         if (query.userId && assignment.userId !== query.userId) {
           return false;
         }
-        return needle
-          ? [
-              assignment.title,
-              assignment.teamName,
-              assignment.roleName,
-              assignment.memberDisplayName,
-              assignment.memberEmail
-            ]
-              .join(" ")
-              .toLowerCase()
-              .includes(needle)
-          : true;
+        return matchesSearch(
+          [
+            assignment.title,
+            assignment.teamName,
+            assignment.roleName,
+            assignment.memberDisplayName,
+            assignment.memberEmail
+          ],
+          query.query
+        );
       });
   }
 

@@ -9,6 +9,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
@@ -27,7 +28,6 @@ export class InMemoryCourseEnrollmentStore {
     courseId: string,
     query: CourseEnrollmentListQuery
   ): ListPage<CourseEnrollment> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const enrollments = [...this.enrollments.values()].filter((enrollment) => {
       if (enrollment.courseId !== courseId) {
         return false;
@@ -35,17 +35,10 @@ export class InMemoryCourseEnrollmentStore {
       if (query.status && enrollment.status !== query.status) {
         return false;
       }
-      if (normalizedQuery) {
-        return [
-          enrollment.memberDisplayName,
-          enrollment.memberEmail,
-          enrollment.note
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
-      }
-      return true;
+      return matchesSearch(
+        [enrollment.memberDisplayName, enrollment.memberEmail, enrollment.note],
+        query.query
+      );
     });
     return pageAfterListCursor(
       enrollments,

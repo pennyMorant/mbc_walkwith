@@ -14,6 +14,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -274,7 +275,6 @@ export class InMemoryCareRepository implements CareRepository {
   }
 
   private filtered(query: CareRequestListQuery) {
-    const needle = query.query?.trim().toLowerCase();
     return [...this.requests.values()]
       .filter((request) => {
         if (query.status && request.status !== query.status) {
@@ -283,17 +283,15 @@ export class InMemoryCareRepository implements CareRepository {
         if (query.userId && request.userId !== query.userId) {
           return false;
         }
-        return needle
-          ? [
-              request.title,
-              request.memberDisplayName,
-              request.memberEmail,
-              request.assigneeName
-            ]
-              .join(" ")
-              .toLowerCase()
-              .includes(needle)
-          : true;
+        return matchesSearch(
+          [
+            request.title,
+            request.memberDisplayName,
+            request.memberEmail,
+            request.assigneeName
+          ],
+          query.query
+        );
       });
   }
 

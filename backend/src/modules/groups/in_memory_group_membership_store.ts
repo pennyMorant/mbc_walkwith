@@ -10,6 +10,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   GroupMembershipTransitionAttempt,
   GroupMembershipTransitionDecision
@@ -29,7 +30,6 @@ export class InMemoryGroupMembershipStore {
     groupId: string,
     query: GroupMembershipListQuery
   ): ListPage<GroupMembership> {
-    const normalizedQuery = query.query?.toLowerCase();
     const memberships = [...this.memberships.values()]
       .filter((membership) => membership.groupId === groupId)
       .map((membership) => this.projection(membership))
@@ -37,17 +37,14 @@ export class InMemoryGroupMembershipStore {
         if (query.status && membership.status !== query.status) {
           return false;
         }
-        if (!normalizedQuery) {
-          return true;
-        }
-        return [
-          membership.userId,
-          membership.memberDisplayName,
-          membership.memberEmail ?? ""
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
+        return matchesSearch(
+          [
+            membership.userId,
+            membership.memberDisplayName,
+            membership.memberEmail
+          ],
+          query.query
+        );
       });
     return pageAfterListCursor(
       memberships,

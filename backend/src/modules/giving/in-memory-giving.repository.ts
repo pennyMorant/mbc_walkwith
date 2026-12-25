@@ -15,6 +15,7 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import { withDeferredAudit } from "../audit/deferred_audit_writer.js";
 import type {
@@ -72,20 +73,16 @@ export class InMemoryGivingRepository implements GivingRepository {
   constructor(private readonly audit: AuditLogWriter) {}
 
   async listFunds(query: GivingFundListQuery): Promise<GivingFund[]> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     return [...this.funds.values()]
       .map((fund) => this.withFundStats(fund))
       .filter((fund) => {
         if (query.status && fund.status !== query.status) {
           return false;
         }
-        if (normalizedQuery) {
-          return [fund.code, fund.name, fund.description]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
+        return matchesSearch(
+          [fund.code, fund.name, fund.description],
+          query.query
+        );
       })
       .sort(
         (a, b) =>

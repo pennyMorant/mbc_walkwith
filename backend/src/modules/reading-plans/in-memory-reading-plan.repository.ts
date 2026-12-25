@@ -24,6 +24,7 @@ import {
   pageAfterListCursor,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -60,7 +61,6 @@ export class InMemoryReadingPlanRepository
   constructor(private readonly audit: AuditLogWriter) {}
 
   async listPlans(query: ReadingPlanListQuery): Promise<ListPage<ReadingPlan>> {
-    const needle = query.query?.trim().toLowerCase();
     const plans = [...this.plans.values()].filter((plan) => {
       if (query.status && plan.status !== query.status) {
         return false;
@@ -71,9 +71,7 @@ export class InMemoryReadingPlanRepository
       if (query.locale && plan.locale !== query.locale) {
         return false;
       }
-      return needle
-        ? `${plan.title} ${plan.description}`.toLowerCase().includes(needle)
-        : true;
+      return matchesSearch([plan.title, plan.description], query.query);
     });
     return pageAfterListCursor(
       plans,
