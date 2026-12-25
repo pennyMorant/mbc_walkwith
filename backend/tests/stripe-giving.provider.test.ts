@@ -262,7 +262,7 @@ describe("createStripeGivingProvider", () => {
     );
   });
 
-  it("paginates payout balance transactions and keeps only charge sources", async () => {
+  it("paginates payout balance transactions and keeps card and bank debit charges", async () => {
     const secret = "whsec_test_payout_secret";
     const timestamp = Math.floor(Date.now() / 1000);
     const payload = Buffer.from(
@@ -292,7 +292,9 @@ describe("createStripeGivingProvider", () => {
         async json() {
           return {
             data: [
-              { id: "txn_charge_2", type: "charge", source: "ch_test_2" }
+              { id: "txn_charge_2", type: "charge", source: "ch_test_2" },
+              { id: "txn_payment_1", type: "payment", source: "py_test_1" },
+              { id: "txn_payout_1", type: "payout", source: "po_test_finance" }
             ],
             has_more: false
           };
@@ -316,7 +318,7 @@ describe("createStripeGivingProvider", () => {
     expect(resolved).toMatchObject({
       type: "payout.reconciliation_completed",
       payoutId: "po_test_finance",
-      chargeIds: ["ch_test_1", "ch_test_2"]
+      chargeIds: ["ch_test_1", "ch_test_2", "py_test_1"]
     });
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
       "starting_after=txn_refund_1"

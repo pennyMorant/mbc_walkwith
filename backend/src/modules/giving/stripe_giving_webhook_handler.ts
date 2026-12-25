@@ -114,6 +114,23 @@ export async function applyStripeWebhookEvent(
       { paymentIntentId: event.paymentIntentId }
     );
     validateStripeChargeTransaction(transaction, event);
+    if (event.type === "charge.succeeded" && !event.balanceTransactionId) {
+      // Stripe captures asynchronously: the fee and net amount follow in
+      // `charge.updated`. A late delivery leaves what that event recorded.
+      requireStripeWebhookTransaction(
+        await repository.updateTransactionFinanceByProviderTransactionId(
+          "stripe",
+          event.paymentIntentId,
+          {
+            providerChargeId: event.chargeId,
+            metadata: stripeEventMetadata(event.raw)
+          }
+        ),
+        event,
+        { paymentIntentId: event.paymentIntentId }
+      );
+      return { handled: true };
+    }
     const finance = requireStripeChargeFinance(event, transaction);
     requireStripeWebhookTransaction(
       await repository.updateTransactionFinanceByProviderTransactionId(

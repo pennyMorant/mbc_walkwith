@@ -172,7 +172,7 @@ iOS 逐项操作和应看到的结果见 [iOS 真机核对清单](ios_device_che
 - Stripe webhook 签名验证通过。
 - `checkout.session.completed` 写入最终交易状态。
 - 重复 webhook 被识别为 duplicate。
-- `charge.succeeded` 写入 fee、net、payout。
+- `charge.succeeded` 或随后的 `charge.updated` 写入 fee、net。
 - refund 和 dispute 事件进入对账状态。
 - Admin Giving 显示 provider events 和 reconciliation。
 

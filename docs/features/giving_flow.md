@@ -135,6 +135,8 @@ Giving service 负责：
 - 写入最终交易状态。
 - 记录费用、净额、退款、争议、payout。
 - 用 charge 的 balance transaction id 向 Stripe 回查费用、净额和可用日期；不能把缺失费用静默写成 0。
+- Stripe 异步 capture 时，`charge.succeeded` 还没有 balance transaction：只保存 charge id，费用和净额由随后的
+  `charge.updated` 写入。`charge.updated` 的财务数据仍不完整时返回可重试错误。
 - 提供 member 和 finance 视图。会友交易读取只返回 `memberGivingTransactionSchema`（id、金额、币种、类别、状态、奉献时间）和 `memberGivingSummarySchema`；捐赠人身份、手续费、净额、payout、争议、对账状态和 provider id 只在 finance 视图中。
 
 ## Side Effects
@@ -176,9 +178,10 @@ Checkout 创建后可能长期 pending，尤其是异步支付方式。Webhook �
   `charge.refund.updated`）后，后端按 charge 读取全部退款，失败和取消的不计入。部分退款保留
   `succeeded`，全额退款为 `refunded`；退款失败时金额调低，原先全额退款的奉献恢复为 `succeeded`。
   金额有变化才进入 `needs_review`。Stripe 不保证事件顺序，按读取时间保留较新的结果。
+- Stripe webhook endpoint 必须订阅 `charge.updated`，否则异步 capture 的奉献没有费用和净额。
 - Stripe webhook endpoint 必须订阅 `refund.updated` 和 `refund.failed`，否则退款失败不会通知后端。
   退款失败后款项退回教会的 Stripe 余额，需要用其他方式退给会友。
-- charge webhook 先保存 Stripe charge id；收到 `payout.reconciliation_completed` 后，adapter 按 payout 分页读取 balance transactions，giving service 再用 charge id 关联并标记 `reconciled`。
+- charge webhook 先保存 Stripe charge id；收到 `payout.reconciliation_completed` 后，adapter 按 payout 分页读取 balance transactions（银行卡为 `charge` 类型，ACH 为 `payment` 类型），giving service 再用 charge id 关联并标记 `reconciled`。
 - `payout.failed` 使已经关联该 payout 的交易回到 `needs_review`；未匹配 payout 事件保持 failed，允许调查后重放。
 
 ## Error Model

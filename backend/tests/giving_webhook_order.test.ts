@@ -117,6 +117,90 @@ describe.each(repositories)("giving webhook order $mode", ({ create }) => {
     });
   });
 
+  it("takes the fee from charge.updated when charge.succeeded has none yet", async () => {
+    const { service, gift, chargeId, paymentIntentId } = await confirmedGift(
+      create(),
+      { chargeReported: false }
+    );
+    const charge = (type: string, balanceTransaction: unknown) =>
+      service.handleStripeWebhook(
+        webhookEvent(type, {
+          id: chargeId,
+          payment_intent: paymentIntentId,
+          amount: 5000,
+          amount_captured: 5000,
+          currency: "usd",
+          balance_transaction: balanceTransaction
+        }).payload,
+        undefined
+      );
+    const before = await gift();
+
+    await expect(charge("charge.succeeded", null)).resolves.toEqual({
+      handled: true
+    });
+    expect(await gift()).toMatchObject({
+      feeCents: before!.feeCents,
+      netAmountCents: before!.netAmountCents,
+      reconciliationStatus: "unreconciled"
+    });
+
+    // An update that still has no finance data is tried again.
+    await expect(charge("charge.updated", null)).rejects.toMatchObject({
+      code: "provider_finance_unavailable",
+      retryable: true
+    });
+    await charge("charge.updated", {
+      id: `txn_${chargeId}`,
+      amount: 5000,
+      currency: "usd",
+      fee: 175,
+      net: 4825
+    });
+    expect(await gift()).toMatchObject({ feeCents: 175, netAmountCents: 4825 });
+
+    await service.handleStripeWebhook(
+      webhookEvent("payout.reconciliation_completed", {
+        id: `po_${chargeId}`,
+        charge_ids: [chargeId]
+      }).payload,
+      undefined
+    );
+    // charge.succeeded once more, delivered late.
+    await charge("charge.succeeded", null);
+    expect(await gift()).toMatchObject({
+      feeCents: 175,
+      netAmountCents: 4825,
+      payoutId: `po_${chargeId}`,
+      reconciliationStatus: "reconciled"
+    });
+  });
+
+  it("finds the gift of a payout by the charge a charge.succeeded without a fee named", async () => {
+    const { service, gift, chargeId, paymentIntentId } = await confirmedGift(
+      create(),
+      { chargeReported: false }
+    );
+    await service.handleStripeWebhook(
+      webhookEvent("charge.succeeded", {
+        id: chargeId,
+        payment_intent: paymentIntentId,
+        amount: 5000,
+        currency: "usd",
+        balance_transaction: null
+      }).payload,
+      undefined
+    );
+    await service.handleStripeWebhook(
+      webhookEvent("payout.reconciliation_completed", {
+        id: `po_${chargeId}`,
+        charge_ids: [chargeId]
+      }).payload,
+      undefined
+    );
+    expect(await gift()).toMatchObject({ payoutId: `po_${chargeId}` });
+  });
+
   it("leaves an event another delivery processed when this one fails", async () => {
     const { service, provider, repository, gift, refundEvent, stripeRefunds } =
       await confirmedGift(create());
@@ -176,8 +260,14 @@ describe.each(repositories)("giving webhook order $mode", ({ create }) => {
   });
 });
 
-/** A confirmed 50.00 gift whose charge and 1.75 fee Stripe reported. */
-async function confirmedGift(repository: GivingRepository) {
+/**
+ * A confirmed 50.00 gift. Stripe reported its charge and 1.75 fee, unless
+ * `chargeReported` is false.
+ */
+async function confirmedGift(
+  repository: GivingRepository,
+  { chargeReported = true } = {}
+) {
   const suffix = randomUUID();
   const paymentIntentId = `pi_order_${suffix}`;
   const chargeId = `ch_order_${suffix}`;
@@ -193,11 +283,13 @@ async function confirmedGift(repository: GivingRepository) {
     status: "succeeded",
     givenAt: new Date("2026-05-01T12:00:00.000Z")
   });
-  await repository.updateTransactionFinanceByProviderTransactionId(
-    "stripe",
-    paymentIntentId,
-    { providerChargeId: chargeId, feeCents: 175, netAmountCents: 4825 }
-  );
+  if (chargeReported) {
+    await repository.updateTransactionFinanceByProviderTransactionId(
+      "stripe",
+      paymentIntentId,
+      { providerChargeId: chargeId, feeCents: 175, netAmountCents: 4825 }
+    );
+  }
   const provider = createStripeGivingProvider({
     ...testConfig,
     useMockData: true

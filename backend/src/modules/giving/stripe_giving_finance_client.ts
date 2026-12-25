@@ -34,6 +34,10 @@ export class StripeGivingFinanceClient {
     };
   }
 
+  /**
+   * The charges a payout pays out. Stripe types the balance transaction of a
+   * card charge `charge` and that of a bank debit (ACH) `payment`.
+   */
   async listPayoutChargeIds(payoutId: string): Promise<string[]> {
     const chargeIds = new Set<string>();
     await this.readEveryPage(
@@ -41,7 +45,8 @@ export class StripeGivingFinanceClient {
       { payout: payoutId },
       (item) => {
         const source = optionalString(item, "source");
-        if (source && optionalString(item, "type") === "charge") {
+        const type = optionalString(item, "type");
+        if (source && (type === "charge" || type === "payment")) {
           chargeIds.add(source);
         }
       }
