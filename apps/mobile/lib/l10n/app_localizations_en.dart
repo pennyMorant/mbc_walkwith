@@ -608,7 +608,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readingPlanRestartAction => 'Start again';
 
   @override
-  String get readingPlanLoadMoreAction => 'Load more';
+  String get loadMoreAction => 'Load more';
 
   @override
   String get readingPlanPauseAction => 'Pause';

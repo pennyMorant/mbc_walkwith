@@ -558,7 +558,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readingPlanRestartAction => '重新开始';
 
   @override
-  String get readingPlanLoadMoreAction => '加载更多';
+  String get loadMoreAction => '加载更多';
 
   @override
   String get readingPlanPauseAction => '暂停';
@@ -2871,7 +2871,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readingPlanRestartAction => '重新开始';
 
   @override
-  String get readingPlanLoadMoreAction => '加载更多';
+  String get loadMoreAction => '加载更多';
 
   @override
   String get readingPlanPauseAction => '暂停';
@@ -5184,7 +5184,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get readingPlanRestartAction => '重新開始';
 
   @override
-  String get readingPlanLoadMoreAction => '載入更多';
+  String get loadMoreAction => '載入更多';
 
   @override
   String get readingPlanPauseAction => '暫停';

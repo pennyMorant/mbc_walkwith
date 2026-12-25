@@ -12,9 +12,9 @@ import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
+import '../../../shared/widgets/load_more_button.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/reading_plan_actions.dart';
@@ -184,19 +184,11 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
                     if (_view == _ReadingPlanView.history &&
                         _historyNextCursor != null) ...[
                       const SizedBox(height: 4),
-                      if (_isLoadingMoreHistory)
-                        const AppLoadingState()
-                      else
-                        AppButton(
-                          label: _historyLoadMoreFailed
-                              ? l10n.retryAction
-                              : l10n.readingPlanLoadMoreAction,
-                          icon: _historyLoadMoreFailed
-                              ? Icons.refresh_rounded
-                              : Icons.expand_more_rounded,
-                          expanded: true,
-                          onPressed: _loadMoreHistory,
-                        ),
+                      LoadMoreButton(
+                        isLoading: _isLoadingMoreHistory,
+                        failed: _historyLoadMoreFailed,
+                        onPressed: _loadMoreHistory,
+                      ),
                     ],
                   ],
                 ),

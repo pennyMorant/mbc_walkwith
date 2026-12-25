@@ -1156,11 +1156,11 @@ abstract class AppLocalizations {
   /// **'重新开始'**
   String get readingPlanRestartAction;
 
-  /// No description provided for @readingPlanLoadMoreAction.
+  /// No description provided for @loadMoreAction.
   ///
   /// In zh, this message translates to:
   /// **'加载更多'**
-  String get readingPlanLoadMoreAction;
+  String get loadMoreAction;
 
   /// No description provided for @readingPlanPauseAction.
   ///

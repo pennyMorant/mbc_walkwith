@@ -243,7 +243,7 @@
   "readingPlanHistoryEmpty": "Los planes completados o finalizados aparecerán aquí.",
   "readingPlanViewAllAction": "Ver planes",
   "readingPlanRestartAction": "Comenzar de nuevo",
-  "readingPlanLoadMoreAction": "Cargar más",
+  "loadMoreAction": "Cargar más",
   "readingPlanPauseAction": "Pausar",
   "readingPlanResumeAction": "Reanudar",
   "readingPlanAbandonAction": "Finalizar plan",

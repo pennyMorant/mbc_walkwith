@@ -243,7 +243,7 @@
   "readingPlanHistoryEmpty": "Completed and abandoned plans will appear here.",
   "readingPlanViewAllAction": "View plans",
   "readingPlanRestartAction": "Start again",
-  "readingPlanLoadMoreAction": "Load more",
+  "loadMoreAction": "Load more",
   "readingPlanPauseAction": "Pause",
   "readingPlanResumeAction": "Resume",
   "readingPlanAbandonAction": "End plan",

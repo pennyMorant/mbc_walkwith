@@ -243,7 +243,7 @@
   "readingPlanHistoryEmpty": "已完成或已結束的計畫會顯示在這裡。",
   "readingPlanViewAllAction": "查看計畫",
   "readingPlanRestartAction": "重新開始",
-  "readingPlanLoadMoreAction": "載入更多",
+  "loadMoreAction": "載入更多",
   "readingPlanPauseAction": "暫停",
   "readingPlanResumeAction": "繼續",
   "readingPlanAbandonAction": "結束計畫",

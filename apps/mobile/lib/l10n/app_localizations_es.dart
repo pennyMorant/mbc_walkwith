@@ -611,7 +611,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readingPlanRestartAction => 'Comenzar de nuevo';
 
   @override
-  String get readingPlanLoadMoreAction => 'Cargar más';
+  String get loadMoreAction => 'Cargar más';
 
   @override
   String get readingPlanPauseAction => 'Pausar';
