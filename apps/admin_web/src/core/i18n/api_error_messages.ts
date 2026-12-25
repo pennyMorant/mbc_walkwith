@@ -19,7 +19,6 @@ export type ApiErrorMessageKey =
   | "apiError.bibleKnowledgeExists"
   | "apiError.translationSavedMeanwhile"
   | "apiError.imageChanged"
-  | "apiError.imageFileDeleting"
   | "apiError.audioCleanupNotReady"
   | "apiError.sessionRefreshing"
   | "apiError.tooLarge"
@@ -53,8 +52,6 @@ export const apiErrorMessages: Record<
       "This is the last active owner. Make another active account an owner first.",
     "apiError.imageChanged":
       "The image changed while this was being saved. Refresh and try again.",
-    "apiError.imageFileDeleting":
-      "The image's earlier file is still being deleted. Try again in a moment.",
     "apiError.audioCleanupNotReady":
       "This cleanup task can't be retried yet. Try again later.",
     "apiError.sessionRefreshing":
@@ -90,8 +87,6 @@ export const apiErrorMessages: Record<
       "Es el último propietario activo. Primero convierte otra cuenta activa en propietaria.",
     "apiError.imageChanged":
       "La imagen cambió mientras se guardaba. Actualiza e inténtalo de nuevo.",
-    "apiError.imageFileDeleting":
-      "El archivo anterior de la imagen todavía se está eliminando. Inténtalo de nuevo en un momento.",
     "apiError.audioCleanupNotReady":
       "Esta tarea de limpieza todavía no se puede reintentar. Inténtalo de nuevo más tarde.",
     "apiError.sessionRefreshing":
@@ -125,8 +120,6 @@ export const apiErrorMessages: Record<
       "这是最后一个启用的所有者。请先将另一个启用的账号设为所有者。",
     "apiError.imageChanged":
       "保存时图片已被更改。请刷新后重试。",
-    "apiError.imageFileDeleting":
-      "图片的旧文件仍在删除中，请稍后重试。",
     "apiError.audioCleanupNotReady":
       "这项清理任务暂时还不能重试，请稍后再试。",
     "apiError.sessionRefreshing":
@@ -155,8 +148,6 @@ export const apiErrorMessages: Record<
       "這是最後一個啟用的擁有者。請先將另一個啟用的帳號設為擁有者。",
     "apiError.imageChanged":
       "儲存時圖片已被變更。請重新整理後重試。",
-    "apiError.imageFileDeleting":
-      "圖片的舊檔案仍在刪除中，請稍後重試。",
     "apiError.audioCleanupNotReady":
       "這項清理任務暫時還不能重試，請稍後再試。",
     "apiError.sessionRefreshing":

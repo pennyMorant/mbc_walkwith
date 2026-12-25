@@ -298,7 +298,6 @@ describe("refusals with their own localized copy", () => {
 
   test.each([
     ["media_asset_state_changed", "apiError.imageChanged"],
-    ["media_cleanup_in_progress", "apiError.imageFileDeleting"],
     ["sermon_audio_cleanup_not_ready", "apiError.audioCleanupNotReady"]
   ] as const)("%s reads in every admin language", (code, key) => {
     const refusal = new ApiRequestError("English.", 409, undefined, {

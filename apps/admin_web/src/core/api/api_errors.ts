@@ -171,7 +171,6 @@ const localizedCodes: ReadonlyMap<string, ApiErrorMessageKey> = new Map([
     "apiError.translationSavedMeanwhile"
   ],
   ["media_asset_state_changed", "apiError.imageChanged"],
-  ["media_cleanup_in_progress", "apiError.imageFileDeleting"],
   ["sermon_audio_cleanup_not_ready", "apiError.audioCleanupNotReady"]
 ]);
 
