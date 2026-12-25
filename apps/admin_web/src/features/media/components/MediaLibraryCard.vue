@@ -10,6 +10,7 @@ import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
+import { mediaLabelItems } from "../media_presenters";
 import type { MediaLibraryFilterForm } from "../media_workspace_models";
 import MediaAssetTable from "./MediaAssetTable.vue";
 
@@ -32,7 +33,7 @@ const emit = defineEmits<{
 }>();
 const visibilities = ["", "public", "private"] as const;
 const consentStatuses = ["", "pending", "approved", "restricted"] as const;
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -41,12 +42,12 @@ const { optionItems, t } = useI18n();
       <AdminFilterBar class="pa-4" :state="filterState">
         <AdminFilterSelect
           v-model="filters.visibility"
-          :items="optionItems(visibilities)"
+          :items="mediaLabelItems(t, 'visibility', visibilities)"
           :label="t('media.visibility')"
         />
         <AdminFilterSelect
           v-model="filters.consentStatus"
-          :items="optionItems(consentStatuses)"
+          :items="mediaLabelItems(t, 'consentStatus', consentStatuses)"
           :label="t('media.consentStatus')"
         />
         <template #meta>

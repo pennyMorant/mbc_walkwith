@@ -1,6 +1,7 @@
 import { supportedLocaleFromTag } from "@mbc/api-contracts";
 import { computed, ref, watchEffect } from "vue";
 
+import { aiMessages } from "./ai_messages";
 import { apiErrorMessages } from "./api_error_messages";
 import { auditMessages } from "./audit_messages";
 import { careMessages } from "./care_messages";
@@ -10,6 +11,7 @@ import { formMessages } from "./form_messages";
 import { givingMessages } from "./giving_messages";
 import { bibleContentMessages } from "./bible_content_messages";
 import { dashboardMessages } from "./dashboard_messages";
+import { discussionGuideMessages } from "./discussion_guide_messages";
 import { groupMessages } from "./group_messages";
 import { lifeMessages } from "./life_messages";
 import { mediaMessages } from "./media_messages";
@@ -3977,6 +3979,8 @@ for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
   Object.assign(
     messages[locale],
     commonLabelMessages[locale],
+    aiMessages[locale],
+    discussionGuideMessages[locale],
     memberMessages[locale],
     groupMessages[locale],
     growthMessages[locale],
@@ -5143,22 +5147,9 @@ export function useI18n() {
     currentLocale.value = readSystemLocale();
   }
 
-  function optionTitle(value: string) {
-    return value ? t(value) : t("common.all");
-  }
-
-  function optionItems<T extends string>(values: readonly T[]) {
-    return values.map((value) => ({
-      title: optionTitle(value),
-      value
-    }));
-  }
-
   return {
     locale: currentLocale,
     localeOptions,
-    optionItems,
-    optionTitle,
     resetLocaleToSystem,
     setLocale,
     t

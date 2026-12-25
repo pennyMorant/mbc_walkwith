@@ -1,0 +1,93 @@
+import type { AppLocale } from "./i18n";
+
+/**
+ * Names for the codes the sermon discussion guide API returns: guide statuses,
+ * audiences, question types, and response statuses and authors. Read through
+ * `discussionGuideLabel()`; merged into the admin messages by `i18n.ts`.
+ */
+export const discussionGuideMessages: Record<AppLocale, Record<string, string>> = {
+  en: {
+    "discussionGuideLabel.status.draft": "Draft",
+    "discussionGuideLabel.status.review": "In review",
+    "discussionGuideLabel.status.published": "Published",
+    "discussionGuideLabel.status.archived": "Archived",
+    "discussionGuideLabel.audience.public": "Everyone",
+    "discussionGuideLabel.audience.group": "Small group",
+    "discussionGuideLabel.audience.course": "Course",
+    "discussionGuideLabel.audience.discipleship": "Discipleship",
+    "discussionGuideLabel.questionType.observation": "Observation",
+    "discussionGuideLabel.questionType.interpretation": "Interpretation",
+    "discussionGuideLabel.questionType.application": "Application",
+    "discussionGuideLabel.questionType.prayer": "Prayer",
+    "discussionGuideLabel.questionType.action": "Action",
+    "discussionGuideLabel.responseStatus.private": "Private",
+    "discussionGuideLabel.responseStatus.shared_with_group": "Shared with the group",
+    "discussionGuideLabel.responseStatus.hidden": "Hidden",
+    "discussionGuideLabel.responseStatus.archived": "Archived",
+    "discussionGuideLabel.userType.member": "Member",
+    "discussionGuideLabel.userType.external": "App without sign-in"
+  },
+  es: {
+    "discussionGuideLabel.status.draft": "Borrador",
+    "discussionGuideLabel.status.review": "En revisión",
+    "discussionGuideLabel.status.published": "Publicada",
+    "discussionGuideLabel.status.archived": "Archivada",
+    "discussionGuideLabel.audience.public": "Todos",
+    "discussionGuideLabel.audience.group": "Grupo pequeño",
+    "discussionGuideLabel.audience.course": "Curso",
+    "discussionGuideLabel.audience.discipleship": "Discipulado",
+    "discussionGuideLabel.questionType.observation": "Observación",
+    "discussionGuideLabel.questionType.interpretation": "Interpretación",
+    "discussionGuideLabel.questionType.application": "Aplicación",
+    "discussionGuideLabel.questionType.prayer": "Oración",
+    "discussionGuideLabel.questionType.action": "Acción",
+    "discussionGuideLabel.responseStatus.private": "Privada",
+    "discussionGuideLabel.responseStatus.shared_with_group": "Compartida con el grupo",
+    "discussionGuideLabel.responseStatus.hidden": "Oculta",
+    "discussionGuideLabel.responseStatus.archived": "Archivada",
+    "discussionGuideLabel.userType.member": "Miembro",
+    "discussionGuideLabel.userType.external": "App sin iniciar sesión"
+  },
+  "zh-Hans": {
+    "discussionGuideLabel.status.draft": "草稿",
+    "discussionGuideLabel.status.review": "审核中",
+    "discussionGuideLabel.status.published": "已发布",
+    "discussionGuideLabel.status.archived": "已归档",
+    "discussionGuideLabel.audience.public": "所有人",
+    "discussionGuideLabel.audience.group": "小组",
+    "discussionGuideLabel.audience.course": "课程",
+    "discussionGuideLabel.audience.discipleship": "门训",
+    "discussionGuideLabel.questionType.observation": "观察",
+    "discussionGuideLabel.questionType.interpretation": "解释",
+    "discussionGuideLabel.questionType.application": "应用",
+    "discussionGuideLabel.questionType.prayer": "祷告",
+    "discussionGuideLabel.questionType.action": "行动",
+    "discussionGuideLabel.responseStatus.private": "仅自己可见",
+    "discussionGuideLabel.responseStatus.shared_with_group": "已分享给小组",
+    "discussionGuideLabel.responseStatus.hidden": "已隐藏",
+    "discussionGuideLabel.responseStatus.archived": "已归档",
+    "discussionGuideLabel.userType.member": "会友",
+    "discussionGuideLabel.userType.external": "未登录的 App 用户"
+  },
+  "zh-Hant": {
+    "discussionGuideLabel.status.draft": "草稿",
+    "discussionGuideLabel.status.review": "審核中",
+    "discussionGuideLabel.status.published": "已發布",
+    "discussionGuideLabel.status.archived": "已歸檔",
+    "discussionGuideLabel.audience.public": "所有人",
+    "discussionGuideLabel.audience.group": "小組",
+    "discussionGuideLabel.audience.course": "課程",
+    "discussionGuideLabel.audience.discipleship": "門訓",
+    "discussionGuideLabel.questionType.observation": "觀察",
+    "discussionGuideLabel.questionType.interpretation": "解釋",
+    "discussionGuideLabel.questionType.application": "應用",
+    "discussionGuideLabel.questionType.prayer": "禱告",
+    "discussionGuideLabel.questionType.action": "行動",
+    "discussionGuideLabel.responseStatus.private": "僅自己可見",
+    "discussionGuideLabel.responseStatus.shared_with_group": "已分享給小組",
+    "discussionGuideLabel.responseStatus.hidden": "已隱藏",
+    "discussionGuideLabel.responseStatus.archived": "已歸檔",
+    "discussionGuideLabel.userType.member": "會友",
+    "discussionGuideLabel.userType.external": "未登入的 App 使用者"
+  }
+};

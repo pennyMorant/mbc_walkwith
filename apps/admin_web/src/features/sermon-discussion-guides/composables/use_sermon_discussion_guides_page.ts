@@ -52,7 +52,7 @@ type HideResponseIntent = {
 export function useSermonDiscussionGuidesPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const toast = useAdminToast();
   const selectedGuide = ref<SermonDiscussionGuide | null>(null);
   const activePanel = ref<"guide" | "responses">("guide");
@@ -270,7 +270,6 @@ export function useSermonDiscussionGuidesPage() {
     hideResponseErrorMessage,
     hidingResponseId,
     newGuide: () => editor.requestLeave(newGuide),
-    optionItems,
     removeActionStep: (index: number) => guideForm.actionSteps.splice(index, 1),
     removePrayerPrompt: (index: number) =>
       guideForm.prayerPrompts.splice(index, 1),

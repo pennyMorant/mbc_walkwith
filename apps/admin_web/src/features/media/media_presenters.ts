@@ -5,16 +5,25 @@ import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 type Translate = (key: string) => string;
 
-/** The name for a media cleanup status (`core/i18n/media_messages.ts`). */
-export function mediaCleanupStatusLabel(t: Translate, status: string) {
-  return codeLabel(t, "mediaLabel.cleanupStatus", status);
+export type MediaLabelGroup =
+  | "visibility"
+  | "consentStatus"
+  | "cleanupStatus"
+  | "cleanupReason"
+  | "usageSource"
+  | "usageSlot";
+
+/** The name for a code the media API returns (`core/i18n/media_messages.ts`). */
+export function mediaLabel(t: Translate, group: MediaLabelGroup, value: string) {
+  return codeLabel(t, `mediaLabel.${group}`, value);
 }
 
-export function mediaCleanupStatusItems<T extends string>(
+export function mediaLabelItems<T extends string>(
   t: Translate,
-  statuses: readonly T[]
+  group: MediaLabelGroup,
+  values: readonly T[]
 ) {
-  return codeLabelItems(t, "mediaLabel.cleanupStatus", statuses);
+  return codeLabelItems(t, `mediaLabel.${group}`, values);
 }
 
 /** A cleanup task's status badge. */

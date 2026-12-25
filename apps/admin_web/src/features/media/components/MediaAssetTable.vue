@@ -6,7 +6,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import { mediaConsentTone } from "../media_presenters";
+import { mediaConsentTone, mediaLabel } from "../media_presenters";
 
 defineProps<{
   assets: MediaAsset[];
@@ -74,12 +74,12 @@ function formatSize(sizeBytes: number) {
             </td>
             <td>
               <v-chip size="small" variant="tonal">
-                {{ t(asset.visibility) }}
+                {{ mediaLabel(t, 'visibility', asset.visibility) }}
               </v-chip>
             </td>
             <td>
               <AdminStatusBadge
-                :label="t(asset.consentStatus)"
+                :label="mediaLabel(t, 'consentStatus', asset.consentStatus)"
                 :tone="mediaConsentTone(asset.consentStatus)"
               />
             </td>
@@ -134,11 +134,11 @@ function formatSize(sizeBytes: number) {
             </div>
             <div class="d-flex flex-wrap align-center ga-2 mt-2">
               <AdminStatusBadge
-                :label="t(asset.consentStatus)"
+                :label="mediaLabel(t, 'consentStatus', asset.consentStatus)"
                 :tone="mediaConsentTone(asset.consentStatus)"
               />
               <v-chip size="x-small" variant="tonal">
-                {{ t(asset.visibility) }}
+                {{ mediaLabel(t, 'visibility', asset.visibility) }}
               </v-chip>
             </div>
           </div>

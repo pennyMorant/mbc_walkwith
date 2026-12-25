@@ -9,6 +9,7 @@ import type {
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import type { FormErrors } from "@/core/ui/use_form_check";
+import { discussionGuideLabelItems } from "../sermon_discussion_guide_presenters";
 import SermonDiscussionQuestionCard from "./SermonDiscussionQuestionCard.vue";
 
 defineProps<{
@@ -33,7 +34,7 @@ defineEmits<{
   saveGuide: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -53,7 +54,7 @@ const { optionItems, t } = useI18n();
         <v-select
           v-model="form.status"
           :disabled="!canManage || saving"
-          :items="optionItems(statusOptions)"
+          :items="discussionGuideLabelItems(t, 'status', statusOptions)"
           :label="t('Status')"
           density="compact"
           variant="outlined"
@@ -73,7 +74,7 @@ const { optionItems, t } = useI18n();
         <v-select
           v-model="form.audienceType"
           :disabled="!canManage || contentLocked || saving"
-          :items="optionItems(audienceTypeOptions)"
+          :items="discussionGuideLabelItems(t, 'audience', audienceTypeOptions)"
           :label="t('Audience')"
           density="compact"
           variant="outlined"

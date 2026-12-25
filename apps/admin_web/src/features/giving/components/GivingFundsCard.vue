@@ -10,7 +10,12 @@ import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
-import { givingFundStatusTone, givingGiftCount } from "../giving_presenters";
+import {
+  givingFundStatusTone,
+  givingGiftCount,
+  givingLabel,
+  givingStatusItems
+} from "../giving_presenters";
 import type { GivingFundFilterForm } from "../giving_workspace_models";
 import GivingRefreshError from "./GivingRefreshError.vue";
 
@@ -32,7 +37,7 @@ defineEmits<{
   retry: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -71,7 +76,7 @@ const { optionItems, t } = useI18n();
       <AdminFilterSelect
         v-model="filters.status"
         :label="t('givingPage.transactions.status')"
-        :items="optionItems(['', 'draft', 'active', 'paused', 'archived'])"
+        :items="givingStatusItems(t, 'fundStatus', ['draft', 'active', 'paused', 'archived'])"
       />
     </AdminFilterBar>
     <v-divider />
@@ -90,7 +95,7 @@ const { optionItems, t } = useI18n();
               <span class="giving-funds__title">
                 <span class="giving-funds__name">{{ fund.name }}</span>
                 <AdminStatusBadge
-                  :label="t(fund.status)"
+                  :label="givingLabel(t, 'fundStatus', fund.status)"
                   :tone="givingFundStatusTone(fund.status)"
                 />
               </span>

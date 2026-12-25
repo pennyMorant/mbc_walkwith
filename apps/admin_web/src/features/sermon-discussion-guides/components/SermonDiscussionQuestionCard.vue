@@ -6,6 +6,8 @@ import type {
 
 import { useI18n } from "@/core/i18n/i18n";
 
+import { discussionGuideLabelItems } from "../sermon_discussion_guide_presenters";
+
 defineProps<{
   canManage: boolean;
   index: number;
@@ -17,7 +19,7 @@ const emit = defineEmits<{
   remove: [index: number];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 
 function updateStartSeconds(
   question: SermonDiscussionGuideCreateRequest["questions"][number],
@@ -40,7 +42,7 @@ function updateStartSeconds(
         <v-select
           v-model="question.type"
           :disabled="!canManage"
-          :items="optionItems(questionTypeOptions)"
+          :items="discussionGuideLabelItems(t, 'questionType', questionTypeOptions)"
           :label="t('Type')"
           density="compact"
           variant="outlined"

@@ -14,6 +14,8 @@ import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
 import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
+import { mediaLabel, mediaLabelItems } from "../media_presenters";
+
 const props = defineProps<{
   modelValue: boolean;
   asset: MediaAsset | null;
@@ -29,7 +31,7 @@ const emit = defineEmits<{
   retryUsages: [];
   save: [input: MediaAssetUpdateRequest];
 }>();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const consentStatuses: MediaConsentStatus[] = [
   "pending",
   "approved",
@@ -127,7 +129,7 @@ function save() {
         </div>
         <v-select
           v-model="form.consentStatus"
-          :items="optionItems(consentStatuses)"
+          :items="mediaLabelItems(t, 'consentStatus', consentStatuses)"
           :label="t('media.consentStatus')"
           variant="outlined"
           :disabled="saving"
@@ -228,7 +230,7 @@ function save() {
             v-for="usage in usages"
             :key="`${usage.source}:${usage.sourceId}:${usage.slot}`"
             :title="usage.sourceLabel"
-            :subtitle="`${t(usage.source)} · ${t(usage.slot)}`"
+            :subtitle="`${mediaLabel(t, 'usageSource', usage.source)} · ${mediaLabel(t, 'usageSlot', usage.slot)}`"
           />
         </v-list>
       </v-card-text>

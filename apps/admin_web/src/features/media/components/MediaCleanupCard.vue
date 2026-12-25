@@ -14,9 +14,9 @@ import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import { useTaskFold } from "@/core/ui/use_task_fold";
 
 import {
-  mediaCleanupStatusItems,
-  mediaCleanupStatusLabel,
-  mediaCleanupStatusTone
+  mediaCleanupStatusTone,
+  mediaLabel,
+  mediaLabelItems
 } from "../media_presenters";
 
 const status = defineModel<MediaCleanupStatus | "">("status", {
@@ -75,7 +75,7 @@ const noneFailed = computed(
         <AdminFilterSelect
           v-model="status"
           class="cleanup-toolbar__status"
-          :items="mediaCleanupStatusItems(t, statuses)"
+          :items="mediaLabelItems(t, 'cleanupStatus', statuses)"
           :label="t('Status')"
           :set="status !== 'failed'"
         />
@@ -138,10 +138,10 @@ const noneFailed = computed(
                       {{ task.lastError }}
                     </div>
                   </td>
-                  <td>{{ t(task.reason) }}</td>
+                  <td>{{ mediaLabel(t, 'cleanupReason', task.reason) }}</td>
                   <td>
                     <AdminStatusBadge
-                      :label="mediaCleanupStatusLabel(t, task.status)"
+                      :label="mediaLabel(t, 'cleanupStatus', task.status)"
                       :tone="mediaCleanupStatusTone(task.status)"
                     />
                   </td>
@@ -175,7 +175,7 @@ const noneFailed = computed(
                     {{ task.mediaAssetId }}
                   </div>
                   <div class="cleanup-record__meta mt-1">
-                    {{ t(task.reason) }} · {{ task.attempts }} ·
+                    {{ mediaLabel(t, 'cleanupReason', task.reason) }} · {{ task.attempts }} ·
                     {{ formatAdminDateTime(task.updatedAt, locale) }}
                   </div>
                   <div v-if="task.lastError" class="task-id__error text-error mt-1">
@@ -184,7 +184,7 @@ const noneFailed = computed(
                 </div>
                 <div class="d-flex flex-column align-end ga-2">
                   <AdminStatusBadge
-                    :label="mediaCleanupStatusLabel(t, task.status)"
+                    :label="mediaLabel(t, 'cleanupStatus', task.status)"
                     :tone="mediaCleanupStatusTone(task.status)"
                   />
                   <v-btn

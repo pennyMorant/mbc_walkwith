@@ -3,7 +3,32 @@ import type {
   SermonDiscussionResponse
 } from "@mbc/api-contracts";
 
+import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
 import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
+
+export type DiscussionGuideLabelGroup =
+  | "status"
+  | "audience"
+  | "questionType"
+  | "responseStatus"
+  | "userType";
+
+/** The name for a code the guide API returns (`core/i18n/discussion_guide_messages.ts`). */
+export function discussionGuideLabel(
+  t: Translate,
+  group: DiscussionGuideLabelGroup,
+  value: string
+) {
+  return codeLabel(t, `discussionGuideLabel.${group}`, value);
+}
+
+export function discussionGuideLabelItems<T extends string>(
+  t: Translate,
+  group: DiscussionGuideLabelGroup,
+  values: readonly T[]
+) {
+  return codeLabelItems(t, `discussionGuideLabel.${group}`, values);
+}
 
 /** A guide's status badge: published reads as done, review as waiting. */
 export function guideStatusTone(status: SermonDiscussionGuideStatus): AdminStatusTone {

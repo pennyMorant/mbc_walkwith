@@ -9,7 +9,7 @@ import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
-import { guideSermonName } from "../sermon_discussion_guide_presenters";
+import { discussionGuideLabelItems, guideSermonName } from "../sermon_discussion_guide_presenters";
 
 import ContentLocalizationCard from "../../content-localization/components/ContentLocalizationCard.vue";
 import SermonDiscussionGuideEditor from "../components/SermonDiscussionGuideEditor.vue";
@@ -41,7 +41,6 @@ const {
   hideResponseErrorMessage,
   hidingResponseId,
   newGuide,
-  optionItems,
   removeActionStep,
   removePrayerPrompt,
   removeQuestion,
@@ -85,8 +84,8 @@ const {
         <SermonDiscussionGuideFiltersCard
           v-model="filters"
           class="pa-4"
-          :status-items="optionItems(['', ...sermonDiscussionGuideStatusOptions])"
-          :audience-items="optionItems(['', ...sermonDiscussionAudienceTypeOptions])"
+          :status-items="discussionGuideLabelItems(t, 'status', ['', ...sermonDiscussionGuideStatusOptions])"
+          :audience-items="discussionGuideLabelItems(t, 'audience', ['', ...sermonDiscussionAudienceTypeOptions])"
           :can-pick-sermon="canPickSermon"
           :filter-state="guideFilterState"
         />
@@ -178,7 +177,7 @@ const {
             :fetching="Boolean(selectedGuide) && responsesQuery.isFetching.value"
             :responses="responses"
             :selected-guide="selectedGuide"
-            :user-type-items="optionItems(['', ...sermonDiscussionResponseUserTypeOptions])"
+            :user-type-items="discussionGuideLabelItems(t, 'userType', ['', ...sermonDiscussionResponseUserTypeOptions])"
             :filter-state="responseFilterState"
             @hide-response="hideResponse"
             @retry="responsesQuery.refetch()"

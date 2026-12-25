@@ -8,7 +8,7 @@ import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import { aiUsageStatusTone, formatAiUsageTimestamp } from "../ai_management_presenters";
+import { aiLabel, aiUsageStatusTone, formatAiUsageTimestamp } from "../ai_management_presenters";
 
 defineProps<{ records: AiUsageRecord[] }>();
 const { locale, t } = useI18n();
@@ -51,7 +51,7 @@ function shortTimestamp(value: string) {
             </thead>
             <tbody>
               <tr v-for="record in records" :key="record.id">
-                <td class="font-weight-medium">{{ record.task }}</td>
+                <td class="font-weight-medium">{{ aiLabel(t, 'task', record.task) }}</td>
                 <td :class="{ 'ai-usage__empty': !record.provider }">{{ record.provider ?? "—" }}</td>
                 <td :class="{ 'ai-usage__empty': !record.model }">{{ record.model ?? "—" }}</td>
                 <td class="admin-num" :class="{ 'ai-usage__empty': record.inputTokens == null }">
@@ -67,7 +67,7 @@ function shortTimestamp(value: string) {
                   {{ record.totalTokens ?? "—" }}
                 </td>
                 <td>
-                  <AdminStatusBadge :label="t(record.status)" :tone="aiUsageStatusTone(record.status)" />
+                  <AdminStatusBadge :label="aiLabel(t, 'usageStatus', record.status)" :tone="aiUsageStatusTone(record.status)" />
                 </td>
                 <td class="text-no-wrap" :title="timestamp(record.createdAt)">
                   {{ shortTimestamp(record.createdAt) }}
@@ -79,10 +79,10 @@ function shortTimestamp(value: string) {
         <template #mobile>
           <div v-for="record in records" :key="record.id" class="ai-usage-record">
             <div class="ai-usage-record__main">
-              <strong>{{ record.task }}</strong>
+              <strong>{{ aiLabel(t, 'task', record.task) }}</strong>
               <span>{{ shortTimestamp(record.createdAt) }}</span>
             </div>
-            <AdminStatusBadge :label="t(record.status)" :tone="aiUsageStatusTone(record.status)" />
+            <AdminStatusBadge :label="aiLabel(t, 'usageStatus', record.status)" :tone="aiUsageStatusTone(record.status)" />
             <div class="ai-usage-record__meta">
               <span>{{ record.provider ?? "—" }} / {{ record.model ?? "—" }}</span>
               <span>{{ t("ai.totalTokens") }}: {{ record.totalTokens ?? "—" }}</span>

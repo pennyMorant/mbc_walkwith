@@ -14,7 +14,7 @@ import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 
-import { responseStatusTone } from "../sermon_discussion_guide_presenters";
+import { discussionGuideLabel, responseStatusTone } from "../sermon_discussion_guide_presenters";
 
 type ResponseFilters = {
   userType: "member" | "external" | "";
@@ -124,7 +124,7 @@ const { locale, t } = useI18n();
               <tr v-for="response in responses" :key="response.id">
                 <td>
                   <div class="font-weight-medium">
-                    {{ t(response.userType) }}
+                    {{ discussionGuideLabel(t, 'userType', response.userType) }}
                   </div>
                   <div class="text-caption text-medium-emphasis">
                     {{ response.userId }}
@@ -134,7 +134,7 @@ const { locale, t } = useI18n();
                 <td class="response-cell">{{ response.content }}</td>
                 <td>
                   <AdminStatusBadge
-                    :label="t(response.status)"
+                    :label="discussionGuideLabel(t, 'responseStatus', response.status)"
                     :tone="responseStatusTone(response.status)"
                   />
                 </td>
@@ -166,13 +166,13 @@ const { locale, t } = useI18n();
             >
               <div class="discussion-response-record__heading">
                 <div>
-                  <div class="font-weight-medium">{{ t(response.userType) }}</div>
+                  <div class="font-weight-medium">{{ discussionGuideLabel(t, 'userType', response.userType) }}</div>
                   <div class="text-caption text-medium-emphasis">
                     {{ response.userId }}
                   </div>
                 </div>
                 <AdminStatusBadge
-                  :label="t(response.status)"
+                  :label="discussionGuideLabel(t, 'responseStatus', response.status)"
                   :tone="responseStatusTone(response.status)"
                 />
               </div>

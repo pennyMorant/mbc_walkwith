@@ -6,7 +6,7 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import { guideSermonName, guideStatusTone } from "../sermon_discussion_guide_presenters";
+import { discussionGuideLabel, guideSermonName, guideStatusTone } from "../sermon_discussion_guide_presenters";
 
 defineProps<{
   guides: SermonDiscussionGuide[];
@@ -57,9 +57,9 @@ const { t } = useI18n();
           <span class="guide-list__title">{{ guide.title }}</span>
           <span class="guide-list__meta">{{ guideSermonName(guide.sermonId, sermonNames) }}</span>
           <span class="guide-list__tags">
-            <AdminStatusBadge :label="t(guide.status)" :tone="guideStatusTone(guide.status)" />
+            <AdminStatusBadge :label="discussionGuideLabel(t, 'status', guide.status)" :tone="guideStatusTone(guide.status)" />
             <v-chip size="x-small" variant="tonal">
-              {{ t(guide.audienceType) }}
+              {{ discussionGuideLabel(t, 'audience', guide.audienceType) }}
             </v-chip>
             <span class="guide-list__meta admin-tabular">
               {{ guide.questions.length }} {{ t("questions") }}
