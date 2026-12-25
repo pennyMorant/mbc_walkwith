@@ -28,6 +28,7 @@ describe("group workspace models", () => {
 
   test("resets group-scoped command forms when the selected group changes", () => {
     const materialForm: GroupMaterialForm = {
+      clientRequestId: "sent",
       materialType: "course",
       materialId: "course-1",
       title: "Course",
@@ -47,7 +48,9 @@ describe("group workspace models", () => {
       "2026-07-14T19:00"
     );
 
+    expect(materialForm.clientRequestId).not.toBe("sent");
     expect(materialForm).toEqual({
+      clientRequestId: expect.any(String),
       materialType: "manual",
       materialId: "",
       title: "",

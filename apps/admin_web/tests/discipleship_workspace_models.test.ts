@@ -37,8 +37,13 @@ describe("discipleship workspace models", () => {
   it("resets assignment state when switching journeys", () => {
     const form = createDiscipleshipAssignmentForm("journey_1");
     form.userId = "member_1";
+    const sentId = form.clientRequestId;
     resetDiscipleshipAssignmentForm(form, "journey_2");
-    expect(form).toEqual(createDiscipleshipAssignmentForm("journey_2"));
+    expect(form.clientRequestId).not.toBe(sentId);
+    expect(form).toEqual({
+      ...createDiscipleshipAssignmentForm("journey_2"),
+      clientRequestId: form.clientRequestId
+    });
   });
 
   it("keeps progress time backend-owned and normalizes position", () => {

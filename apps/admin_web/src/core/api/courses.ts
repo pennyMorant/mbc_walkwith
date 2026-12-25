@@ -5,11 +5,11 @@ import {
   courseLessonListResponseSchema,
   courseLessonSchema,
   courseLessonUpdateRequestSchema,
-  courseLessonUpsertRequestSchema,
+  courseLessonCreateRequestSchema,
   courseListResponseSchema,
   courseSchema,
   courseUpdateRequestSchema,
-  courseUpsertRequestSchema,
+  courseCreateRequestSchema,
   type Course,
   type CourseEnrollment,
   type CourseEnrollmentListQuery,
@@ -17,11 +17,11 @@ import {
   type CourseLesson,
   type CourseLessonStatus,
   type CourseLessonUpdateRequest,
-  type CourseLessonUpsertRequest,
+  type CourseLessonCreateRequest,
   type CourseStatus,
   type CourseListQuery,
   type CourseUpdateRequest,
-  type CourseUpsertRequest
+  type CourseCreateRequest
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -55,9 +55,9 @@ export async function listCourses(
 }
 
 export async function createCourse(
-  input: CourseUpsertRequest
+  input: CourseCreateRequest
 ): Promise<Course> {
-  const payload = courseUpsertRequestSchema.parse(input);
+  const payload = courseCreateRequestSchema.parse(input);
   return apiClient.postData("/admin/courses", payload, courseSchema);
 }
 
@@ -86,9 +86,9 @@ export async function listCourseLessons(
 
 export async function createCourseLesson(
   courseId: string,
-  input: CourseLessonUpsertRequest
+  input: CourseLessonCreateRequest
 ): Promise<CourseLesson> {
-  const payload = courseLessonUpsertRequestSchema.parse(input);
+  const payload = courseLessonCreateRequestSchema.parse(input);
   return apiClient.postData(
     `/admin/courses/${pathSegment(courseId)}/lessons`,
     payload,

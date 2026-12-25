@@ -13,11 +13,11 @@ import {
   servingRoleListResponseSchema,
   servingRoleSchema,
   servingRoleUpdateRequestSchema,
-  servingRoleUpsertRequestSchema,
+  servingRoleCreateRequestSchema,
   servingTeamListResponseSchema,
   servingTeamSchema,
   servingTeamUpdateRequestSchema,
-  servingTeamUpsertRequestSchema,
+  servingTeamCreateRequestSchema,
   type MemberListQuery,
   type ServingAdminAssignmentCreateRequest,
   type ServingAdminAssignmentUpdateRequest,
@@ -32,12 +32,12 @@ import {
   type ServingMemberOption,
   type ServingRole,
   type ServingRoleUpdateRequest,
-  type ServingRoleUpsertRequest,
+  type ServingRoleCreateRequest,
   type ServingListQuery,
   type ServingStatus,
   type ServingTeam,
   type ServingTeamUpdateRequest,
-  type ServingTeamUpsertRequest
+  type ServingTeamCreateRequest
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -94,9 +94,9 @@ export async function listServingTeams(
 }
 
 export async function createServingTeam(
-  input: ServingTeamUpsertRequest
+  input: ServingTeamCreateRequest
 ): Promise<ServingTeam> {
-  const payload = servingTeamUpsertRequestSchema.parse(input);
+  const payload = servingTeamCreateRequestSchema.parse(input);
   return apiClient.postData("/admin/serving/teams", payload, servingTeamSchema);
 }
 
@@ -126,9 +126,9 @@ export async function listServingRoles(
 }
 
 export async function createServingRole(
-  input: ServingRoleUpsertRequest
+  input: ServingRoleCreateRequest
 ): Promise<ServingRole> {
-  const payload = servingRoleUpsertRequestSchema.parse(input);
+  const payload = servingRoleCreateRequestSchema.parse(input);
   return apiClient.postData("/admin/serving/roles", payload, servingRoleSchema);
 }
 

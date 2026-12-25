@@ -17,6 +17,7 @@ import {
   listNewcomerFollowUps,
   updateNewcomer
 } from "@/core/api/newcomers";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -50,6 +51,9 @@ export function useNewcomerPage() {
     linkedMemberUserId: ""
   });
   const followUpForm = reactive({
+    // Names one follow-up submission: it stays while the admin retries a
+    // failed or unanswered save, and an emptied form has a new one.
+    clientRequestId: crypto.randomUUID() as string,
     note: "",
     status: "completed" as NewcomerFollowUpStatus,
     plannedAt: ""
@@ -113,7 +117,10 @@ export function useNewcomerPage() {
   const followUpMutation = useMutation({
     onMutate: () => {
       clearMutationError();
-      return { newcomerId: selectedNewcomer.value?.id ?? null };
+      return {
+        newcomerId: selectedNewcomer.value?.id ?? null,
+        clientRequestId: followUpForm.clientRequestId
+      };
     },
     mutationFn: () => {
       const newcomer = requireSelected(
@@ -148,7 +155,16 @@ export function useNewcomerPage() {
         editor.refill("profile", () => fillProfileForm(refreshed));
       }
     },
+    // The form keeps its submission id, so adding again cannot add a second
+    // follow-up. When that id already added another one, the list reloads and
+    // the form keeps what was typed under a new id.
     onError: (error, _variables, context) => {
+      if (
+        context &&
+        renewRefusedSubmission(followUpForm, context.clientRequestId, error)
+      ) {
+        void queryClient.invalidateQueries({ queryKey: ["newcomer-follow-ups"] });
+      }
       if (context?.newcomerId === (selectedNewcomer.value?.id ?? null)) {
         captureMutationError(error);
       }
@@ -238,6 +254,7 @@ export function useNewcomerPage() {
 
   function buildFollowUpPayload(): NewcomerFollowUpCreateRequest {
     return {
+      clientRequestId: followUpForm.clientRequestId,
       note: followUpForm.note.trim(),
       status: followUpForm.status,
       plannedAt: dateTimeInputToIso(followUpForm.plannedAt)
@@ -263,6 +280,7 @@ export function useNewcomerPage() {
   }
 
   function resetFollowUpForm() {
+    followUpForm.clientRequestId = crypto.randomUUID();
     followUpForm.note = "";
     followUpForm.status = "completed";
     followUpForm.plannedAt = "";

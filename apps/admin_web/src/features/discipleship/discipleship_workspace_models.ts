@@ -3,6 +3,7 @@ import type {
   DiscipleshipAssignmentStatus,
   DiscipleshipJourneyCreateRequest,
   DiscipleshipJourneyStatus,
+  DiscipleshipJourneyUpdateRequest,
   DiscipleshipStageCreateRequest,
   DiscipleshipTaskCreateRequest,
   DiscipleshipTaskProgressUpdateRequest,
@@ -20,13 +21,19 @@ export type DiscipleshipAssignmentFilterForm = {
   userId: string;
 };
 
+// In the journey, stage, task and assignment forms, clientRequestId names one
+// create submission: it stays while the admin retries a failed or unanswered
+// save, and a reset form has a new one.
+
 export type DiscipleshipStageForm = {
+  clientRequestId: string;
   title: string;
   description: string;
   position: number;
 };
 
 export type DiscipleshipTaskForm = {
+  clientRequestId: string;
   stageId: string;
   title: string;
   description: string;
@@ -34,6 +41,36 @@ export type DiscipleshipTaskForm = {
   referenceId: string;
   required: boolean;
   position: number;
+};
+
+export type JourneySaveIntent =
+  | {
+      journeyId: null;
+      payload: DiscipleshipJourneyCreateRequest;
+      type: "create";
+    }
+  | {
+      journeyId: string;
+      payload: DiscipleshipJourneyUpdateRequest;
+      type: "update";
+    };
+export type StageCreateIntent = {
+  journeyId: string;
+  payload: DiscipleshipStageCreateRequest;
+};
+export type TaskCreateIntent = {
+  journeyId: string;
+  payload: DiscipleshipTaskCreateRequest;
+};
+export type AssignmentCreateIntent = {
+  journeyId: string;
+  payload: DiscipleshipAssignmentCreateRequest;
+};
+export type ProgressUpdateIntent = {
+  assignmentId: string;
+  journeyId: string;
+  payload: DiscipleshipTaskProgressUpdateRequest;
+  taskId: string;
 };
 
 export function createDiscipleshipJourneyFilterForm(): DiscipleshipJourneyFilterForm {
@@ -78,15 +115,26 @@ export function discipleshipCommandTargetsJourney(
 }
 
 export function createDiscipleshipJourneyForm(): DiscipleshipJourneyCreateRequest {
-  return { title: "", description: "", status: "draft" };
+  return {
+    clientRequestId: crypto.randomUUID(),
+    title: "",
+    description: "",
+    status: "draft"
+  };
 }
 
 export function createDiscipleshipStageForm(): DiscipleshipStageForm {
-  return { title: "", description: "", position: 0 };
+  return {
+    clientRequestId: crypto.randomUUID(),
+    title: "",
+    description: "",
+    position: 0
+  };
 }
 
 export function createDiscipleshipTaskForm(): DiscipleshipTaskForm {
   return {
+    clientRequestId: crypto.randomUUID(),
     stageId: "",
     title: "",
     description: "",
@@ -101,6 +149,7 @@ export function createDiscipleshipAssignmentForm(
   journeyId = ""
 ): DiscipleshipAssignmentCreateRequest {
   return {
+    clientRequestId: crypto.randomUUID(),
     journeyId,
     userId: "",
     sourceType: "member",
@@ -127,18 +176,19 @@ export function resetDiscipleshipAssignmentForm(
 
 export function buildDiscipleshipJourneyPayload(
   form: DiscipleshipJourneyCreateRequest
-): DiscipleshipJourneyCreateRequest {
+) {
   return {
     title: form.title.trim(),
     description: form.description.trim(),
     status: form.status
-  };
+  } satisfies DiscipleshipJourneyUpdateRequest;
 }
 
 export function buildDiscipleshipStagePayload(
   form: DiscipleshipStageForm
 ): DiscipleshipStageCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     title: form.title.trim(),
     description: form.description.trim(),
     position: normalizeDiscipleshipPosition(form.position)
@@ -149,6 +199,7 @@ export function buildDiscipleshipTaskPayload(
   form: DiscipleshipTaskForm
 ): DiscipleshipTaskCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     stageId: form.stageId.trim() || null,
     title: form.title.trim(),
     description: form.description.trim(),
@@ -164,6 +215,7 @@ export function buildDiscipleshipAssignmentPayload(
   journeyId: string
 ): DiscipleshipAssignmentCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     journeyId,
     userId: form.userId.trim(),
     sourceType: form.sourceType,

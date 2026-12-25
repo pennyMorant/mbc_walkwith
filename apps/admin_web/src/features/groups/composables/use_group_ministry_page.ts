@@ -4,7 +4,6 @@ import type {
   GroupMembershipStatus,
   LifePostVisibility,
   MinistryGroup,
-  MinistryGroupUpsertRequest,
   MinistryGroupStatus
 } from "@mbc/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -21,6 +20,10 @@ import {
   updateGroupMembership
 } from "@/core/api/groups";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
+import {
+  renewRefusedSubmission,
+  renewUsedSubmission
+} from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { refreshAdminNameOptions } from "@/core/query/use_admin_name_options";
@@ -32,7 +35,10 @@ import {
   groupApplicationFilterSnapshot,
   groupEditorPayload,
   sameGroupIntent,
-  type GroupApplicationFilterForm
+  type GroupApplicationFilterForm,
+  type GroupApplicationReviewIntent,
+  type GroupMembershipUpdateIntent,
+  type GroupSaveIntent
 } from "../group_workspace_models";
 import { useGroupActivityWorkspace } from "./use_group_activity_workspace";
 import { useGroupCatalogQuery } from "./use_group_catalog_query";
@@ -111,6 +117,9 @@ export function useGroupMinistryPage() {
   });
 
   const form = reactive({
+    // Names one create submission: it stays while the admin retries a failed
+    // or unanswered save, and the next new group has another.
+    clientRequestId: crypto.randomUUID() as string,
     name: "",
     description: "",
     meetingTime: "",
@@ -220,12 +229,16 @@ export function useGroupMinistryPage() {
       }
       return intent.groupId
         ? updateGroup(intent.groupId, intent.payload)
-        : createGroup(intent.payload);
+        : createGroup({
+            ...intent.payload,
+            clientRequestId: intent.clientRequestId
+          });
     },
     onSuccess: async (group, intent, context) => {
       toast.success(t("action.saved"));
       if (context && mutationFeedback.isCurrent(context)) {
         mutationFeedback.succeed(context, t("Group saved."));
+        renewUsedSubmission(form, intent.clientRequestId);
         if (sameGroupIntent(groupEditorPayload(form), intent.payload)) {
           editGroup(group, true);
         } else if (intent.groupId) {
@@ -235,8 +248,15 @@ export function useGroupMinistryPage() {
       void refreshAdminNameOptions(queryClient);
       await queryClient.invalidateQueries({ queryKey: ["groups"] });
     },
-    onError: (error, variables, context) =>
-      mutationFeedback.capture(error, variables, context)
+    // The form keeps its submission id, so saving again cannot add a second
+    // group. When that id already created another group, the list reloads and
+    // the form keeps what was typed under a new id.
+    onError: (error, intent, context) => {
+      if (renewRefusedSubmission(form, intent.clientRequestId, error)) {
+        void queryClient.invalidateQueries({ queryKey: ["groups"] });
+      }
+      mutationFeedback.capture(error, intent, context);
+    }
   });
   const reviewMutation = useMutation({
     onMutate: (intent: GroupApplicationReviewIntent) =>
@@ -334,6 +354,7 @@ export function useGroupMinistryPage() {
     }
     saveMutation.mutate({
       groupId: selectedGroup.value?.id ?? null,
+      clientRequestId: form.clientRequestId,
       payload: groupEditorPayload(form)
     });
   }
@@ -398,6 +419,7 @@ export function useGroupMinistryPage() {
     mutationFeedback.reset();
     selectedGroup.value = null;
     groupCheck.reset();
+    form.clientRequestId = crypto.randomUUID();
     form.name = "";
     form.description = "";
     form.meetingTime = "";
@@ -466,20 +488,3 @@ export function useGroupMinistryPage() {
     updateMembershipStatus
   };
 }
-
-type GroupSaveIntent = {
-  groupId: string | null;
-  payload: MinistryGroupUpsertRequest;
-};
-
-type GroupApplicationReviewIntent = {
-  groupId: string;
-  applicationId: string;
-  status: "approved" | "declined";
-};
-
-type GroupMembershipUpdateIntent = {
-  groupId: string;
-  userId: string;
-  status: GroupMembershipStatus;
-};

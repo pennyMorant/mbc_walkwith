@@ -18,6 +18,10 @@ import {
   updateGroupMaterial,
   upsertGroupAttendance
 } from "@/core/api/group_activity";
+import {
+  renewRefusedSubmission,
+  renewUsedSubmission
+} from "@/core/api/submission_id";
 import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
@@ -65,6 +69,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
   const appliedMaterialFilters = materialFilterState.applied;
   const appliedAttendanceFilters = attendanceFilterState.applied;
   const materialForm = reactive<GroupMaterialForm>({
+    clientRequestId: crypto.randomUUID(),
     materialType: "manual",
     materialId: "",
     title: "",
@@ -139,11 +144,21 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
         editor.markClean("material");
         materialCheck.reset();
       }
+      // The next material, whether the form was emptied or edited meanwhile.
+      renewUsedSubmission(materialForm, intent.payload.clientRequestId);
       input.feedback.succeed(context, input.t("Material assigned."));
       await queryClient.invalidateQueries({ queryKey: ["group-materials"] });
     },
-    onError: (error, variables, context) =>
-      input.feedback.capture(error, variables, context)
+    // The form keeps its submission id, so assigning again cannot add a second
+    // material. When that id already created another one, the list reloads and
+    // the form keeps what was typed under a new id.
+    onError: (error, intent, context) => {
+      const sentId = intent.payload.clientRequestId;
+      if (renewRefusedSubmission(materialForm, sentId, error)) {
+        void queryClient.invalidateQueries({ queryKey: ["group-materials"] });
+      }
+      input.feedback.capture(error, intent, context);
+    }
   });
   const materialUpdateMutation = useMutation({
     onMutate: (intent: {
@@ -332,6 +347,7 @@ function materialCreatePayload(
   const dueAt = optionalDateTimeInputToIso(form.dueAt);
   if (dueAt === undefined) return null;
   return {
+    clientRequestId: form.clientRequestId,
     materialType: form.materialType,
     materialId: form.materialId.trim(),
     title: form.title.trim(),

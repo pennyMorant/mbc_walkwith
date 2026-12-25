@@ -1,6 +1,7 @@
 import type {
+  CourseCreateRequest,
   CourseStatus,
-  CourseLessonUpsertRequest,
+  CourseLessonCreateRequest,
   CourseLessonStatus,
   CourseUpsertRequest,
   LifePostVisibility
@@ -16,6 +17,8 @@ export type CourseCatalogFilterSnapshot = Readonly<CourseCatalogFilterForm>;
 
 export type CourseSaveIntent = {
   courseId: string | null;
+  /** Sent when the save creates the course. */
+  clientRequestId: string;
   payload: CourseUpsertRequest;
 };
 
@@ -44,8 +47,14 @@ export function sameCourseCatalogFilters(
   );
 }
 
-export function emptyCourseForm(): CourseUpsertRequest {
+/**
+ * An empty course form. `clientRequestId`, here and in the lesson form, names
+ * one create submission: it stays while the admin retries a failed or
+ * unanswered save, and a reset form has a new one.
+ */
+export function emptyCourseForm(): CourseCreateRequest {
   return {
+    clientRequestId: crypto.randomUUID(),
     title: "",
     description: "",
     teacherName: "",
@@ -59,6 +68,7 @@ export function emptyCourseForm(): CourseUpsertRequest {
 
 export function emptyLessonForm(position = 0) {
   return {
+    clientRequestId: crypto.randomUUID() as string,
     title: "",
     description: "",
     startsAt: "",
@@ -84,9 +94,13 @@ export function buildCoursePayload(
 
 export function courseSaveIntent(
   courseId: string | null,
-  form: CourseUpsertRequest
+  form: CourseCreateRequest
 ): CourseSaveIntent {
-  return { courseId, payload: buildCoursePayload(form) };
+  return {
+    courseId,
+    clientRequestId: form.clientRequestId,
+    payload: buildCoursePayload(form)
+  };
 }
 
 export function sameCourseSaveIntent(
@@ -102,8 +116,9 @@ export function sameCourseSaveIntent(
 
 export function buildCourseLessonPayload(
   form: ReturnType<typeof emptyLessonForm>
-): CourseLessonUpsertRequest {
+): CourseLessonCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     title: form.title.trim(),
     description: form.description.trim(),
     startsAt: dateTimeInputToIso(form.startsAt),
@@ -114,7 +129,7 @@ export function buildCourseLessonPayload(
 
 export function sameCourseLessonPayload(
   form: ReturnType<typeof emptyLessonForm>,
-  payload: CourseLessonUpsertRequest
+  payload: CourseLessonCreateRequest
 ) {
   return (
     JSON.stringify(buildCourseLessonPayload(form)) === JSON.stringify(payload)

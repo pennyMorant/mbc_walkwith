@@ -4,12 +4,14 @@ import type {
   ServingAssignmentStatus,
   ServingAvailabilityStatus,
   ServingCheckInStatus,
-  ServingRoleUpsertRequest,
-  ServingTeamUpsertRequest
+  ServingRoleCreateRequest,
+  ServingTeamCreateRequest
 } from "@mbc/api-contracts";
 
-export type ServingTeamForm = ServingTeamUpsertRequest;
-export type ServingRoleForm = ServingRoleUpsertRequest;
+// clientRequestId names one create submission: it stays while the admin
+// retries a failed or unanswered save, and a reset form has a new one.
+export type ServingTeamForm = ServingTeamCreateRequest;
+export type ServingRoleForm = ServingRoleCreateRequest;
 
 export type ServingAssignmentForm = Omit<
   ServingAdminAssignmentCreateRequest,
@@ -36,11 +38,17 @@ export type ServingCheckInForm = {
 export type ServingCheckInIntent = ServingCheckInForm;
 
 export function createTeamForm(): ServingTeamForm {
-  return { name: "", description: "", status: "active" };
+  return {
+    clientRequestId: crypto.randomUUID(),
+    name: "",
+    description: "",
+    status: "active"
+  };
 }
 
 export function createRoleForm(): ServingRoleForm {
   return {
+    clientRequestId: crypto.randomUUID(),
     teamId: "",
     name: "",
     description: "",
@@ -50,6 +58,7 @@ export function createRoleForm(): ServingRoleForm {
 
 export function createAssignmentForm(): ServingAssignmentForm {
   return {
+    clientRequestId: crypto.randomUUID(),
     teamId: "",
     roleId: "",
     userId: "",
@@ -64,6 +73,7 @@ export function createAssignmentForm(): ServingAssignmentForm {
 
 export function createAvailabilityForm(): ServingAvailabilityForm {
   return {
+    clientRequestId: crypto.randomUUID(),
     userId: "",
     startsAt: "",
     endsAt: "",
@@ -76,16 +86,18 @@ export function createCheckInForm(): ServingCheckInForm {
   return { assignmentId: "", status: "checked_in", note: "" };
 }
 
-export function teamPayload(form: ServingTeamForm): ServingTeamUpsertRequest {
+export function teamPayload(form: ServingTeamForm): ServingTeamCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     name: form.name.trim(),
     description: form.description.trim(),
     status: form.status
   };
 }
 
-export function rolePayload(form: ServingRoleForm): ServingRoleUpsertRequest {
+export function rolePayload(form: ServingRoleForm): ServingRoleCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     teamId: form.teamId,
     name: form.name.trim(),
     description: form.description.trim(),
@@ -156,6 +168,7 @@ export function assignmentPayload(
     return null;
   }
   return {
+    clientRequestId: form.clientRequestId,
     teamId: form.teamId,
     roleId: form.roleId,
     userId: form.userId,
@@ -177,6 +190,7 @@ export function availabilityPayload(
     return null;
   }
   return {
+    clientRequestId: form.clientRequestId,
     userId: form.userId,
     startsAt,
     endsAt,

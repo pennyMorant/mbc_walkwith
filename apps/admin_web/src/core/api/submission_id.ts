@@ -18,8 +18,20 @@ export function renewRefusedSubmission(
   if (!isApiRequestError(error) || !error.isSubmissionConflict) {
     return false;
   }
+  renewUsedSubmission(form, sentId);
+  return true;
+}
+
+/**
+ * Gives a create form that stays open after its create a new
+ * `clientRequestId`: `sentId` made its record, so what the form holds now is
+ * the next one. A form reset since then has its own.
+ */
+export function renewUsedSubmission(
+  form: { clientRequestId: string },
+  sentId: string
+) {
   if (form.clientRequestId === sentId) {
     form.clientRequestId = crypto.randomUUID();
   }
-  return true;
 }

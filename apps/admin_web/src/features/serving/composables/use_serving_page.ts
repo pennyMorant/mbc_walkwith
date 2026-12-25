@@ -3,11 +3,11 @@ import type {
   ServingAdminAvailabilityCreateRequest,
   ServingAssignment,
   ServingAssignmentStatus,
-  ServingRoleUpsertRequest,
+  ServingRoleCreateRequest,
   ServingRole,
   ServingStatus,
   ServingTeam,
-  ServingTeamUpsertRequest
+  ServingTeamCreateRequest
 } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -23,6 +23,10 @@ import {
   updateServingRole,
   updateServingTeam
 } from "@/core/api/serving";
+import {
+  renewRefusedSubmission,
+  renewUsedSubmission
+} from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -39,7 +43,10 @@ import {
   teamPayload,
   type ServingCheckInIntent
 } from "../serving_workspace_models";
-import { useServingMutationFeedback } from "./use_serving_mutation_feedback";
+import {
+  useServingMutationFeedback,
+  type ServingMutationContext
+} from "./use_serving_mutation_feedback";
 import { useServingWorkspaceState } from "./use_serving_workspace_state";
 
 export function useServingPage() {
@@ -82,9 +89,28 @@ export function useServingPage() {
     );
   }
 
+  // A form keeps its submission id, so saving again cannot add a second
+  // record. When that id already created another one, its list reloads and
+  // the form keeps what was typed under a new id.
+  function captureCreateError(
+    form: { clientRequestId: string },
+    listKey: string
+  ) {
+    return (
+      error: unknown,
+      input: { clientRequestId: string },
+      context: ServingMutationContext | undefined
+    ) => {
+      if (renewRefusedSubmission(form, input.clientRequestId, error)) {
+        void invalidate(listKey);
+      }
+      mutationFeedback.capture(error, input, context);
+    };
+  }
+
   const createTeamMutation = useMutation({
     onMutate: () => mutationFeedback.begin("team-create"),
-    mutationFn: (input: ServingTeamUpsertRequest) => {
+    mutationFn: (input: ServingTeamCreateRequest) => {
       assertManage();
       return createServingTeam(input);
     },
@@ -103,9 +129,10 @@ export function useServingPage() {
         }
         mutationFeedback.succeed(context, t("Team created."));
       }
+      renewUsedSubmission(workspace.teamForm, input.clientRequestId);
       await invalidate("serving-teams");
     },
-    onError: mutationFeedback.capture
+    onError: captureCreateError(workspace.teamForm, "serving-teams")
   });
   const updateTeamMutation = useMutation({
     onMutate: () => mutationFeedback.begin("team-update"),
@@ -122,7 +149,7 @@ export function useServingPage() {
   });
   const createRoleMutation = useMutation({
     onMutate: () => mutationFeedback.begin("role-create"),
-    mutationFn: (input: ServingRoleUpsertRequest) => {
+    mutationFn: (input: ServingRoleCreateRequest) => {
       assertManage();
       return createServingRole(input);
     },
@@ -141,9 +168,10 @@ export function useServingPage() {
         }
         mutationFeedback.succeed(context, t("Role created."));
       }
+      renewUsedSubmission(workspace.roleForm, input.clientRequestId);
       await invalidate("serving-roles");
     },
-    onError: mutationFeedback.capture
+    onError: captureCreateError(workspace.roleForm, "serving-roles")
   });
   const updateRoleMutation = useMutation({
     onMutate: () => mutationFeedback.begin("role-update"),
@@ -178,9 +206,10 @@ export function useServingPage() {
         workspace.assignmentCheck.reset();
       }
       mutationFeedback.succeed(context, t("Assignment created."));
+      renewUsedSubmission(workspace.assignmentForm, input.clientRequestId);
       await invalidate("serving-assignments");
     },
-    onError: mutationFeedback.capture
+    onError: captureCreateError(workspace.assignmentForm, "serving-assignments")
   });
   const updateAssignmentMutation = useMutation({
     onMutate: () => mutationFeedback.begin("assignment-update"),
@@ -218,9 +247,10 @@ export function useServingPage() {
         workspace.availabilityCheck.reset();
       }
       mutationFeedback.succeed(context, t("Availability saved."));
+      renewUsedSubmission(workspace.availabilityForm, input.clientRequestId);
       await invalidate("serving-availability");
     },
-    onError: mutationFeedback.capture
+    onError: captureCreateError(workspace.availabilityForm, "serving-availability")
   });
   const updateCheckInMutation = useMutation({
     onMutate: () => mutationFeedback.begin("check-in"),

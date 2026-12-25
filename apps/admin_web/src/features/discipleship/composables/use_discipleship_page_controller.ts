@@ -1,11 +1,5 @@
 import type {
-  DiscipleshipAssignmentCreateRequest,
   DiscipleshipJourney,
-  DiscipleshipJourneyCreateRequest,
-  DiscipleshipJourneyUpdateRequest,
-  DiscipleshipStageCreateRequest,
-  DiscipleshipTaskCreateRequest,
-  DiscipleshipTaskProgressUpdateRequest,
   DiscipleshipTaskStatus
 } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -25,6 +19,10 @@ import {
   updateDiscipleshipJourney,
   updateDiscipleshipTaskProgress
 } from "@/core/api/discipleship";
+import {
+  renewRefusedSubmission,
+  renewUsedSubmission
+} from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminAccountNameOptions } from "@/core/query/use_admin_name_options";
@@ -43,7 +41,12 @@ import {
   createDiscipleshipTaskForm,
   discipleshipCommandTargetsJourney,
   resetDiscipleshipAssignmentForm,
-  resetDiscipleshipWorkForms
+  resetDiscipleshipWorkForms,
+  type AssignmentCreateIntent,
+  type JourneySaveIntent,
+  type ProgressUpdateIntent,
+  type StageCreateIntent,
+  type TaskCreateIntent
 } from "../discipleship_workspace_models";
 import {
   discipleshipJourneyFilterStatusItems,
@@ -51,36 +54,6 @@ import {
 } from "../discipleship_presenters";
 import { useDiscipleshipFormChecks } from "./use_discipleship_form_checks";
 import { useDiscipleshipQueries } from "./use_discipleship_queries";
-
-type JourneySaveIntent =
-  | {
-      journeyId: null;
-      payload: DiscipleshipJourneyCreateRequest;
-      type: "create";
-    }
-  | {
-      journeyId: string;
-      payload: DiscipleshipJourneyUpdateRequest;
-      type: "update";
-    };
-type StageCreateIntent = {
-  journeyId: string;
-  payload: DiscipleshipStageCreateRequest;
-};
-type TaskCreateIntent = {
-  journeyId: string;
-  payload: DiscipleshipTaskCreateRequest;
-};
-type AssignmentCreateIntent = {
-  journeyId: string;
-  payload: DiscipleshipAssignmentCreateRequest;
-};
-type ProgressUpdateIntent = {
-  assignmentId: string;
-  journeyId: string;
-  payload: DiscipleshipTaskProgressUpdateRequest;
-  taskId: string;
-};
 
 export function useDiscipleshipPageController() {
   const queryClient = useQueryClient();
@@ -167,7 +140,7 @@ export function useDiscipleshipPageController() {
       if (commandTargetsSelection(intent.journeyId)) selectJourney(journey);
       await queryClient.invalidateQueries({ queryKey: ["discipleship-journeys"] });
     },
-    onError: captureCommandError(journeyCommandError)
+    onError: captureCreateError(journeyForm, journeyCommandError, "discipleship-journeys")
   });
 
   const createStageMutation = useMutation({
@@ -178,6 +151,7 @@ export function useDiscipleshipPageController() {
       if (commandTargetsSelection(intent.journeyId)) {
         lastCreatedStageId.value = stage.id;
         taskForm.stageId = stage.id;
+        renewUsedSubmission(stageForm, intent.payload.clientRequestId);
         stageForm.title = "";
         stageForm.description = "";
         stageForm.position += 1;
@@ -186,7 +160,7 @@ export function useDiscipleshipPageController() {
       }
       await invalidateJourneyQuery("discipleship-stages", intent.journeyId);
     },
-    onError: captureCommandError(structureCommandError)
+    onError: captureCreateError(stageForm, structureCommandError, "discipleship-stages")
   });
 
   const createTaskMutation = useMutation({
@@ -195,6 +169,7 @@ export function useDiscipleshipPageController() {
     onSuccess: async (_task, intent) => {
       toast.success(t("action.saved"));
       if (commandTargetsSelection(intent.journeyId)) {
+        renewUsedSubmission(taskForm, intent.payload.clientRequestId);
         taskForm.title = "";
         taskForm.description = "";
         taskForm.referenceId = "";
@@ -207,7 +182,7 @@ export function useDiscipleshipPageController() {
         invalidateJourneyQuery("discipleship-assignments", intent.journeyId)
       ]);
     },
-    onError: captureCommandError(structureCommandError)
+    onError: captureCreateError(taskForm, structureCommandError, "discipleship-tasks")
   });
 
   const createAssignmentMutation = useMutation({
@@ -223,7 +198,11 @@ export function useDiscipleshipPageController() {
         intent.journeyId
       );
     },
-    onError: captureCommandError(assignmentCommandError)
+    onError: captureCreateError(
+      assignmentForm,
+      assignmentCommandError,
+      "discipleship-assignments"
+    )
   });
 
   const updateTaskProgressMutation = useMutation({
@@ -263,8 +242,22 @@ export function useDiscipleshipPageController() {
     );
   }
 
-  function captureCommandError(target: { value: string }) {
-    return (error: unknown, intent: { journeyId: string | null }) => {
+  // A form keeps its submission id, so saving again cannot add a second
+  // record. When that id already created another one, its list reloads and
+  // the form keeps what was typed under a new id.
+  function captureCreateError(
+    form: { clientRequestId: string },
+    target: { value: string },
+    listKey: string
+  ) {
+    return (error: unknown, intent: { journeyId: string | null; payload: object }) => {
+      const { payload } = intent;
+      if (
+        "clientRequestId" in payload &&
+        renewRefusedSubmission(form, String(payload.clientRequestId), error)
+      ) {
+        void queryClient.invalidateQueries({ queryKey: [listKey] });
+      }
       if (commandTargetsSelection(intent.journeyId)) {
         target.value = formatApiErrorMessage(error, t);
       }
@@ -315,7 +308,14 @@ export function useDiscipleshipPageController() {
           journeyId: journey.id,
           payload: buildDiscipleshipJourneyPayload(journeyForm)
         }
-      : { type: "create", journeyId: null, payload: buildDiscipleshipJourneyPayload(journeyForm) });
+      : {
+          type: "create",
+          journeyId: null,
+          payload: {
+            ...buildDiscipleshipJourneyPayload(journeyForm),
+            clientRequestId: journeyForm.clientRequestId
+          }
+        });
   }
 
   function addStage() {

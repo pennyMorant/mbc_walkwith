@@ -1,11 +1,11 @@
 import type {
   Course,
+  CourseCreateRequest,
   CourseEnrollment,
   CourseEnrollmentStatus,
   CourseLesson,
-  CourseLessonStatus,
-  CourseLessonUpsertRequest,
-  CourseUpsertRequest
+  CourseLessonCreateRequest,
+  CourseLessonStatus
 } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
@@ -20,6 +20,10 @@ import {
   updateCourseEnrollment,
   updateCourseLesson
 } from "@/core/api/courses";
+import {
+  renewRefusedSubmission,
+  renewUsedSubmission
+} from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -58,7 +62,7 @@ export function useCoursePageController() {
     pages: coursePages,
     refreshList: refreshCourses
   } = useCourseCatalogQuery(queryClient);
-  const form = reactive<CourseUpsertRequest>(emptyCourseForm());
+  const form = reactive<CourseCreateRequest>(emptyCourseForm());
   const lessonForm = reactive(emptyLessonForm());
   const editor = useDrawerDirtyGuard({ drawer, forms: { course: () => form } });
   // The lesson form stays on the page, under the chosen course.
@@ -103,7 +107,10 @@ export function useCoursePageController() {
       requireManageAccess();
       return intent.courseId
         ? updateCourse(intent.courseId, intent.payload)
-        : createCourse(intent.payload);
+        : createCourse({
+            ...intent.payload,
+            clientRequestId: intent.clientRequestId
+          });
     },
     onSuccess: async (course, intent, context) => {
       toast.success(t("action.saved"));
@@ -111,6 +118,7 @@ export function useCoursePageController() {
       if (!context || !mutationFeedback.isCurrent(context)) {
         return;
       }
+      renewUsedSubmission(form, intent.clientRequestId);
       if (
         sameCourseSaveIntent(
           selectedCourse.value?.id ?? null,
@@ -128,13 +136,21 @@ export function useCoursePageController() {
         selectedCourse.value = course;
       }
     },
-    onError: mutationFeedback.capture
+    // The form keeps its submission id, so saving again cannot add a second
+    // course. When that id already created another course, the list reloads
+    // and the form keeps what was typed under a new id. A lesson likewise.
+    onError: (error, intent, context) => {
+      if (renewRefusedSubmission(form, intent.clientRequestId, error)) {
+        void queryClient.invalidateQueries({ queryKey: ["courses"] });
+      }
+      mutationFeedback.capture(error, intent, context);
+    }
   });
   const lessonMutation = useMutation({
     onMutate: () => mutationFeedback.begin("lesson-create"),
     mutationFn: (input: {
       courseId: string;
-      payload: CourseLessonUpsertRequest;
+      payload: CourseLessonCreateRequest;
     }) => {
       requireManageAccess();
       return createCourseLesson(input.courseId, input.payload);
@@ -147,10 +163,17 @@ export function useCoursePageController() {
       }
       if (sameCourseLessonPayload(lessonForm, variables.payload)) {
         resetLessonForm(variables.payload.position + 1);
+      } else {
+        renewUsedSubmission(lessonForm, variables.payload.clientRequestId);
       }
       syncSelectedCourseFromCatalog(lesson.courseId);
     },
-    onError: mutationFeedback.capture
+    onError: (error, { courseId, payload }, context) => {
+      if (renewRefusedSubmission(lessonForm, payload.clientRequestId, error)) {
+        void invalidateCourseResources(courseId, "course-lessons");
+      }
+      mutationFeedback.capture(error, { courseId, payload }, context);
+    }
   });
   const lessonStatusMutation = useMutation({
     onMutate: () => mutationFeedback.begin("lesson-status"),

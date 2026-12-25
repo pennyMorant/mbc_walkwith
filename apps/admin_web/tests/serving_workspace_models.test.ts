@@ -31,6 +31,7 @@ describe("serving workspace models", () => {
     });
 
     expect(assignmentPayload(form)).toEqual({
+      clientRequestId: form.clientRequestId,
       teamId: "team-1",
       roleId: "role-1",
       userId: "member-1",
@@ -87,6 +88,7 @@ describe("serving workspace models", () => {
     });
 
     expect(availabilityPayload(form)).toEqual({
+      clientRequestId: form.clientRequestId,
       userId: "member-1",
       startsAt: "2026-07-19T09:00:00.000Z",
       endsAt: "2026-07-19T12:00:00.000Z",

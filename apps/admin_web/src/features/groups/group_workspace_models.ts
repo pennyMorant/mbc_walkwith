@@ -2,6 +2,7 @@ import type {
   GroupApplicationStatus,
   GroupAttendanceStatus,
   GroupMaterialType,
+  GroupMembershipStatus,
   GroupTaskStatus,
   LifePostVisibility,
   MinistryGroupUpsertRequest,
@@ -17,6 +18,25 @@ export type GroupEditorForm = {
   visibility: LifePostVisibility;
   status: MinistryGroupStatus;
   capacity: number | null;
+};
+
+export type GroupSaveIntent = {
+  groupId: string | null;
+  /** Sent when the save creates the group. */
+  clientRequestId: string;
+  payload: MinistryGroupUpsertRequest;
+};
+
+export type GroupApplicationReviewIntent = {
+  groupId: string;
+  applicationId: string;
+  status: "approved" | "declined";
+};
+
+export type GroupMembershipUpdateIntent = {
+  groupId: string;
+  userId: string;
+  status: GroupMembershipStatus;
 };
 
 export type GroupCatalogFilterForm = {
@@ -104,6 +124,11 @@ export function sameGroupIntent(first: unknown, second: unknown) {
 }
 
 export type GroupMaterialForm = {
+  /**
+   * Names one create submission: it stays while the admin retries a failed or
+   * unanswered save, and an emptied form has a new one.
+   */
+  clientRequestId: string;
   materialType: GroupMaterialType;
   materialId: string;
   title: string;
@@ -123,6 +148,7 @@ export function resetGroupActivityForms(
   attendanceForm: GroupAttendanceForm,
   meetingDate = currentGroupDateTimeInput()
 ) {
+  materialForm.clientRequestId = crypto.randomUUID();
   materialForm.materialType = "manual";
   materialForm.materialId = "";
   materialForm.title = "";

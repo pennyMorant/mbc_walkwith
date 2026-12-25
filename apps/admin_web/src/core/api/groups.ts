@@ -9,7 +9,7 @@ import {
   ministryGroupListResponseSchema,
   ministryGroupSchema,
   ministryGroupUpdateRequestSchema,
-  ministryGroupUpsertRequestSchema,
+  ministryGroupCreateRequestSchema,
   type GroupApplication,
   type GroupApplicationListQuery,
   type GroupApplicationReviewRequest,
@@ -20,7 +20,7 @@ import {
   type MinistryGroupListQuery,
   type MinistryGroupStatus,
   type MinistryGroupUpdateRequest,
-  type MinistryGroupUpsertRequest
+  type MinistryGroupCreateRequest
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -62,9 +62,9 @@ export async function listGroups(
 }
 
 export async function createGroup(
-  input: MinistryGroupUpsertRequest
+  input: MinistryGroupCreateRequest
 ): Promise<MinistryGroup> {
-  const payload = ministryGroupUpsertRequestSchema.parse(input);
+  const payload = ministryGroupCreateRequestSchema.parse(input);
   return apiClient.postData("/admin/groups", payload, ministryGroupSchema);
 }
 
