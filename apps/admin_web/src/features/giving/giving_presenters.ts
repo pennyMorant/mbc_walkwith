@@ -1,9 +1,10 @@
-import type {
-  GivingFund,
-  GivingFundStatus,
-  GivingStatementStatus,
-  GivingTransactionStatus,
-  PaymentProviderEventStatus
+import {
+  givingReconciliationStatusSchema,
+  type GivingFund,
+  type GivingFundStatus,
+  type GivingStatementStatus,
+  type GivingTransactionStatus,
+  type PaymentProviderEventStatus
 } from "@mbc/api-contracts";
 
 import { formatAdminShortDateTime } from "@/core/i18n/date_time";
@@ -91,6 +92,15 @@ export function givingStatusItems(
   ];
 }
 
+/** The reconciliation statuses a giving filter offers, with "all" first. */
+export function givingReconciliationItems(t: (key: string) => string) {
+  return givingStatusItems(
+    t,
+    "reconciliationStatus",
+    givingReconciliationStatusSchema.options
+  );
+}
+
 /**
  * Years a giving filter offers, newest first: this year back to 2000, the
  * earliest year the giving API accepts.
@@ -110,11 +120,22 @@ export function givingYearItems(currentYear: number) {
  */
 export function givingSummaryCaption(
   t: (key: string) => string,
-  applied: { year: number; status: string; fundId: string; category: string; query: string },
+  applied: {
+    year: number;
+    status: string;
+    reconciliationStatus: string;
+    fundId: string;
+    category: string;
+    query: string;
+  },
   summaryYear: number | null | undefined
 ) {
   const narrowed = Boolean(
-    applied.status || applied.fundId || applied.category || applied.query
+    applied.status ||
+      applied.reconciliationStatus ||
+      applied.fundId ||
+      applied.category ||
+      applied.query
   );
   return t(
     narrowed ? "givingPage.totals.captionFiltered" : "givingPage.totals.caption"

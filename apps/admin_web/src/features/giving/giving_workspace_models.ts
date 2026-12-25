@@ -15,6 +15,7 @@ import {
 export type GivingTransactionFilterForm = {
   year: number;
   status: GivingTransactionStatus | "";
+  reconciliationStatus: GivingReconciliationStatus | "";
   category: string;
   fundId: string;
   query: string;
@@ -47,7 +48,14 @@ export type GivingReconciliationFilterForm = {
 export function createGivingTransactionFilters(
   year: number
 ): GivingTransactionFilterForm {
-  return { year, status: "", category: "", fundId: "", query: "" };
+  return {
+    year,
+    status: "",
+    reconciliationStatus: "",
+    category: "",
+    fundId: "",
+    query: ""
+  };
 }
 
 export function createGivingStatementFilters(

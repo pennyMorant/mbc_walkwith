@@ -18,6 +18,7 @@ export type ApiErrorMessageKey =
   | "apiError.lastActiveOwner"
   | "apiError.bibleKnowledgeExists"
   | "apiError.translationSavedMeanwhile"
+  | "apiError.givingReviewOutdated"
   | "apiError.imageChanged"
   | "apiError.audioCleanupNotReady"
   | "apiError.sessionRefreshing"
@@ -50,6 +51,8 @@ export const apiErrorMessages: Record<
     "apiError.adminEmailTaken": "Another admin account already uses this email.",
     "apiError.lastActiveOwner":
       "This is the last active owner. Make another active account an owner first.",
+    "apiError.givingReviewOutdated":
+      "This gift's refund, dispute or payout has changed since you opened it. Check it again before marking it reviewed.",
     "apiError.imageChanged":
       "The image changed while this was being saved. Refresh and try again.",
     "apiError.audioCleanupNotReady":
@@ -85,6 +88,8 @@ export const apiErrorMessages: Record<
     "apiError.adminEmailTaken": "Otra cuenta de administración ya usa este correo.",
     "apiError.lastActiveOwner":
       "Es el último propietario activo. Primero convierte otra cuenta activa en propietaria.",
+    "apiError.givingReviewOutdated":
+      "El reembolso, la disputa o el pago de esta donación cambió desde que la abriste. Compruébalo de nuevo antes de marcarla.",
     "apiError.imageChanged":
       "La imagen cambió mientras se guardaba. Actualiza e inténtalo de nuevo.",
     "apiError.audioCleanupNotReady":
@@ -118,6 +123,8 @@ export const apiErrorMessages: Record<
     "apiError.adminEmailTaken": "已有其他后台账号使用这个邮箱。",
     "apiError.lastActiveOwner":
       "这是最后一个启用的所有者。请先将另一个启用的账号设为所有者。",
+    "apiError.givingReviewOutdated":
+      "打开后，这笔奉献的退款、争议或入账情况有变化。请重新核对后再标记。",
     "apiError.imageChanged":
       "保存时图片已被更改。请刷新后重试。",
     "apiError.audioCleanupNotReady":
@@ -146,6 +153,8 @@ export const apiErrorMessages: Record<
     "apiError.adminEmailTaken": "已有其他後台帳號使用這個電子郵件。",
     "apiError.lastActiveOwner":
       "這是最後一個啟用的擁有者。請先將另一個啟用的帳號設為擁有者。",
+    "apiError.givingReviewOutdated":
+      "開啟後，這筆奉獻的退款、爭議或入帳情況有變化。請重新核對後再標記。",
     "apiError.imageChanged":
       "儲存時圖片已被變更。請重新整理後重試。",
     "apiError.audioCleanupNotReady":

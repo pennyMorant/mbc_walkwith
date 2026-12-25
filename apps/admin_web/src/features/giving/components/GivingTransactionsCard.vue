@@ -19,6 +19,7 @@ import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { GivingTransactionFilterForm } from "../giving_workspace_models";
 import {
+  givingReconciliationItems,
   givingStatusItems,
   givingStatusTone,
   type GivingLabelGroup
@@ -55,6 +56,7 @@ const statusItems = computed(() =>
     "refunded"
   ])
 );
+const reconciliationItems = computed(() => givingReconciliationItems(t));
 
 function reference(transaction: GivingTransaction) {
   return (
@@ -94,6 +96,11 @@ function reference(transaction: GivingTransaction) {
         v-model="filters.status"
         :label="t('givingPage.transactions.status')"
         :items="statusItems"
+      />
+      <AdminFilterSelect
+        v-model="filters.reconciliationStatus"
+        :label="t('givingDrawer.transaction.reconciliation')"
+        :items="reconciliationItems"
       />
       <AdminFilterSelect
         v-model="filters.fundId"

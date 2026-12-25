@@ -9,6 +9,8 @@ import {
   givingStatementListResponseSchema,
   givingStatementViewSchema,
   givingTransactionListResponseSchema,
+  givingTransactionReviewRequestSchema,
+  givingTransactionSchema,
   paymentProviderEventListResponseSchema,
   type GivingExportResponse,
   type GivingFund,
@@ -21,9 +23,11 @@ import {
   type GivingStatementListQuery,
   type GivingStatementListResponse,
   type GivingStatementGenerateRequest,
+  type GivingTransaction,
   type GivingTransactionExportQuery,
   type GivingTransactionListQuery,
   type GivingTransactionListResponse,
+  type GivingTransactionReviewRequest,
   type PaymentProviderEventListQuery,
   type PaymentProviderEventListResponse
 } from "@mbc/api-contracts";
@@ -34,12 +38,12 @@ import { pathSegment } from "./path_segments";
 
 export type GivingTransactionFilters = QueryWithSelectAll<
   GivingTransactionListQuery,
-  "status"
+  "status" | "reconciliationStatus"
 >;
 
 export type GivingTransactionExportFilters = QueryWithSelectAll<
   GivingTransactionExportQuery,
-  "status"
+  "status" | "reconciliationStatus"
 >;
 
 export type GivingFundFilters = QueryWithSelectAll<
@@ -71,6 +75,24 @@ export async function listGivingTransactions(
   return apiClient.getData(
     `/admin/giving/transactions?${params.toString()}`,
     givingTransactionListResponseSchema
+  );
+}
+
+export function getGivingTransaction(id: string): Promise<GivingTransaction> {
+  return apiClient.getData(
+    `/admin/giving/transactions/${pathSegment(id)}`,
+    givingTransactionSchema
+  );
+}
+
+export function reviewGivingTransaction(
+  id: string,
+  input: GivingTransactionReviewRequest
+): Promise<GivingTransaction> {
+  return apiClient.postData(
+    `/admin/giving/transactions/${pathSegment(id)}/review`,
+    givingTransactionReviewRequestSchema.parse(input),
+    givingTransactionSchema
   );
 }
 
@@ -193,6 +215,7 @@ function transactionParams(filters: GivingTransactionExportFilters) {
     params.set("year", String(filters.year));
   }
   appendParam(params, "status", filters.status);
+  appendParam(params, "reconciliationStatus", filters.reconciliationStatus);
   appendParam(params, "category", filters.category);
   appendParam(params, "fundId", filters.fundId);
   appendParam(params, "query", filters.query);

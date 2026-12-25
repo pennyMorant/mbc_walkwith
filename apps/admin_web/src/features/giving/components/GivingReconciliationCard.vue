@@ -11,7 +11,7 @@ import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { GivingReconciliationFilterForm } from "../giving_workspace_models";
-import { givingStatusItems } from "../giving_presenters";
+import { givingReconciliationItems } from "../giving_presenters";
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 const props = defineProps<{
@@ -29,13 +29,7 @@ const props = defineProps<{
 defineEmits<{ retry: [] }>();
 
 const { t } = useI18n();
-const statusItems = computed(() =>
-  givingStatusItems(t, "reconciliationStatus", [
-    "unreconciled",
-    "reconciled",
-    "needs_review"
-  ])
-);
+const statusItems = computed(() => givingReconciliationItems(t));
 // Amounts and counts come from the backend reconciliation as they are.
 const primary = computed(() => [
   { id: "gross", label: t("givingPage.reconciliation.gross"), value: props.dollars(props.reconciliation?.grossAmountCents) },

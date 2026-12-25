@@ -26,6 +26,7 @@ const {
   canDownloadStatement,
   canGenerateStatement,
   canManageFunds,
+  canReview,
   dateTime,
   dollars,
   downloadStatement,
@@ -57,6 +58,7 @@ const {
   isExportingTransactions,
   isGeneratingStatement,
   isRefreshing,
+  isReviewing,
   isSavingFund,
   label,
   newFund,
@@ -80,6 +82,8 @@ const {
   refreshReconciliation,
   refreshStatements,
   refreshTransactions,
+  reviewError,
+  reviewTransaction,
   saveFund,
   selectedProviderEvent,
   selectedFund,
@@ -296,10 +300,14 @@ const {
     <GivingTransactionDrawer
       v-model="transactionDrawer"
       :transaction="selectedTransaction"
+      :can-review="canReview"
+      :is-reviewing="isReviewing"
+      :review-error="reviewError"
       :date-time="dateTime"
       :dollars="dollars"
       :fund-name="fundName"
       :label="label"
+      @review="reviewTransaction"
     />
 
     <GivingProviderEventDrawer

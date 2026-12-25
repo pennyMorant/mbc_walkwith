@@ -29,7 +29,8 @@ type SentRequest = { method: string; path: string; url: URL; body: unknown };
 export class FailedAnswer {
   constructor(
     readonly status: number,
-    readonly code: string
+    readonly code: string,
+    readonly nextAction?: string
   ) {}
 }
 
@@ -59,7 +60,7 @@ export function usePageHarness() {
         return json(200, { data });
       } catch (error) {
         if (!(error instanceof FailedAnswer)) throw error;
-        return json(error.status, { error: { code: error.code, message: error.code } });
+        return json(error.status, { error: { code: error.code, message: error.code, nextAction: error.nextAction } });
       }
     }) as typeof fetch;
   });

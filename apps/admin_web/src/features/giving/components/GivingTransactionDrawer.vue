@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { GivingTransaction } from "@mbc/api-contracts";
+import { ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -9,8 +11,12 @@ import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import { givingStatusTone, type GivingLabelGroup } from "../giving_presenters";
 
-defineProps<{
+const props = defineProps<{
   transaction: GivingTransaction | null;
+  /** Whether this admin can mark this gift reviewed now. */
+  canReview: boolean;
+  isReviewing: boolean;
+  reviewError: string;
   dollars: (amountCents: number | undefined) => string;
   dateTime: (value: string | null | undefined) => string;
   fundName: (fundId: string | null) => string;
@@ -19,6 +25,11 @@ defineProps<{
 
 const drawer = defineModel<boolean>({ required: true });
 const { t } = useI18n();
+defineEmits<{ review: [] }>();
+
+const confirming = ref(false);
+// What is confirmed is what was on screen when the question was asked.
+watch([drawer, () => props.transaction], () => (confirming.value = false));
 </script>
 
 <template>
@@ -47,6 +58,28 @@ const { t } = useI18n();
           {{ dollars(transaction.amountCents) }}
         </div>
       </div>
+
+      <v-alert
+        v-if="transaction.reconciliationStatus === 'needs_review'"
+        class="mt-4"
+        type="warning"
+        variant="tonal"
+      >
+        {{ t("givingDrawer.review.needed") }}
+        <div v-if="canReview || isReviewing" class="mt-3">
+          <v-btn
+            size="small"
+            variant="outlined"
+            :loading="isReviewing"
+            @click="confirming = true"
+          >
+            {{ t("givingDrawer.review.mark") }}
+          </v-btn>
+        </div>
+      </v-alert>
+      <v-alert v-if="reviewError" class="mt-4" type="error" variant="tonal">
+        {{ reviewError }}
+      </v-alert>
 
       <v-list class="detail-list mt-4" density="compact">
         <v-list-item
@@ -90,6 +123,11 @@ const { t } = useI18n();
         <v-list-item
           :title="t('givingDrawer.transaction.reconciliation')"
           :subtitle="label('reconciliationStatus', transaction.reconciliationStatus)"
+        />
+        <v-list-item
+          v-if="transaction.reviewedAt"
+          :title="t('givingDrawer.review.by')"
+          :subtitle="`${transaction.reviewedByName} · ${dateTime(transaction.reviewedAt)}`"
         />
         <v-list-item
           :title="t('givingDrawer.transaction.payoutId')"
@@ -139,6 +177,19 @@ const { t } = useI18n();
       </v-list>
     </div>
   </AdminResponsiveDrawer>
+
+  <AdminConfirmDialog
+    v-model="confirming"
+    :title="t('givingDrawer.review.confirmTitle')"
+    :message="t('givingDrawer.review.confirmMessage')"
+    :confirm-label="t('givingDrawer.review.mark')"
+    :cancel-label="t('common.cancel')"
+    icon="mdi-check-circle-outline"
+    @confirm="
+      confirming = false;
+      $emit('review');
+    "
+  />
 </template>
 
 <style scoped>

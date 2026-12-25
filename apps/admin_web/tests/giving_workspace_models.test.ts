@@ -58,6 +58,7 @@ describe("giving workspace models", () => {
     expect(givingFilterSnapshot(form)).toEqual({
       year: 2026,
       status: "",
+      reconciliationStatus: "",
       category: "missions",
       fundId: "",
       query: "donor@example.com"

@@ -1,7 +1,4 @@
-import type {
-  GivingTransaction,
-  PaymentProviderEvent
-} from "@mbc/api-contracts";
+import type { PaymentProviderEvent } from "@mbc/api-contracts";
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
@@ -19,6 +16,7 @@ import {
   type GivingLabelGroup
 } from "../giving_presenters";
 import { useGivingCommands } from "./use_giving_commands";
+import { useGivingReview } from "./use_giving_review";
 import { useGivingQueries } from "./use_giving_queries";
 
 export function useGivingPageController() {
@@ -26,9 +24,7 @@ export function useGivingPageController() {
   const { locale, t } = useI18n();
   const currentYear = new Date().getFullYear();
 
-  const selectedTransaction = ref<GivingTransaction | null>(null);
   const selectedProviderEvent = ref<PaymentProviderEvent | null>(null);
-  const transactionDrawer = ref(false);
   const providerEventDrawer = ref(false);
 
   const {
@@ -72,6 +68,8 @@ export function useGivingPageController() {
     queryClient,
     statementFilters
   });
+
+  const review = useGivingReview(queryClient);
 
   // Every page carries the totals of all the gifts that match.
   const summary = computed(
@@ -177,11 +175,6 @@ export function useGivingPageController() {
     );
   }
 
-  function openTransaction(transaction: GivingTransaction) {
-    selectedTransaction.value = transaction;
-    transactionDrawer.value = true;
-  }
-
   function openProviderEvent(event: PaymentProviderEvent) {
     selectedProviderEvent.value = event;
     providerEventDrawer.value = true;
@@ -189,6 +182,7 @@ export function useGivingPageController() {
 
   return {
     ...commands,
+    ...review,
     dateTime,
     dollars,
     filters,
@@ -205,7 +199,6 @@ export function useGivingPageController() {
     isRefreshing,
     label,
     openProviderEvent,
-    openTransaction,
     providerEventDrawer,
     providerEventFilterState,
     providerEventFilters,
@@ -228,7 +221,6 @@ export function useGivingPageController() {
     refreshStatements,
     refreshTransactions,
     selectedProviderEvent,
-    selectedTransaction,
     shortDateTime,
     statementFilterState,
     statementFilters,
@@ -240,7 +232,6 @@ export function useGivingPageController() {
     summary,
     summaryCaption,
     t,
-    transactionDrawer,
     transactionFilterState,
     transactionPages,
     transactions,
