@@ -116,6 +116,8 @@ describe("Bible knowledge list", () => {
       props: {
         modelValue: createBibleKnowledgeFilterForm(),
         entities: [jesus],
+        hasMore: false,
+        loadingMore: false,
         isPending: false,
         isFetching: false,
         errorMessage: "",

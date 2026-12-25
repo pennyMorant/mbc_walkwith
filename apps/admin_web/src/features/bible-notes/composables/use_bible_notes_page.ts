@@ -145,6 +145,7 @@ export function useBibleNotesPage() {
     hideSelectedNote,
     hiding,
     initialErrorMessage,
+    notePages: query.notePages,
     notes: query.notes,
     notesQuery: query.notesQuery,
     openNote,

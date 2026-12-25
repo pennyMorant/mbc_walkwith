@@ -9,6 +9,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -21,6 +22,8 @@ type ResponseFilters = {
 };
 
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   canManage: boolean;
   commandErrorMessage: string;
   errorMessage: string;
@@ -36,6 +39,7 @@ defineProps<{
 }>();
 
 defineEmits<{
+  loadMore: [];
   hideResponse: [responseId: string];
   retry: [];
 }>();
@@ -202,6 +206,11 @@ const { locale, t } = useI18n();
           </div>
         </template>
       </AdminResponsiveTable>
+      <AdminLoadMore
+        :more="hasMore"
+        :loading="loadingMore"
+        @load="$emit('loadMore')"
+      />
     </AdminDataState>
   </div>
 </template>

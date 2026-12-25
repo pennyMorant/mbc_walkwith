@@ -3,12 +3,15 @@ import type { SermonDiscussionGuide } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import { discussionGuideLabel, guideSermonName, guideStatusTone } from "../sermon_discussion_guide_presenters";
 
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   guides: SermonDiscussionGuide[];
   selectedGuideId: string | null;
   pending: boolean;
@@ -17,7 +20,7 @@ defineProps<{
   refreshErrorMessage: string;
   sermonNames: ReadonlyMap<string, string>;
 }>();
-defineEmits<{ retry: []; select: [guide: SermonDiscussionGuide] }>();
+defineEmits<{ loadMore: []; retry: []; select: [guide: SermonDiscussionGuide] }>();
 const { t } = useI18n();
 </script>
 
@@ -68,6 +71,11 @@ const { t } = useI18n();
         </button>
       </div>
     </AdminDataState>
+    <AdminLoadMore
+      :more="hasMore"
+      :loading="loadingMore"
+      @load="$emit('loadMore')"
+    />
   </div>
 </template>
 

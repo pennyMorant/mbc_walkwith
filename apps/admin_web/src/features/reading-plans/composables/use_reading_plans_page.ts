@@ -118,7 +118,7 @@ export function useReadingPlansPage() {
     () =>
       Boolean(selectedPlan.value) &&
       (!queries.assignmentPresenceQuery.isSuccess.value ||
-        (queries.assignmentPresenceQuery.data.value?.length ?? 0) > 0)
+        (queries.assignmentPresenceQuery.data.value?.items.length ?? 0) > 0)
   );
   // The plan's state, not its fields, decides whether days can change and
   // whether it can be assigned; those buttons stay greyed while the plan
@@ -368,6 +368,7 @@ export function useReadingPlansPage() {
     assignmentErrors: assignmentCheck.errors,
     assignmentFilters: queries.assignmentFilters,
     assignmentForm,
+    assignmentPages: queries.assignmentPages,
     assignments: queries.assignments,
     assignmentsErrorMessage,
     assignmentsQuery: queries.assignmentsQuery,
@@ -401,6 +402,7 @@ export function useReadingPlansPage() {
     planErrorMessage,
     planErrors: planCheck.errors,
     planForm,
+    planPages: queries.planPages,
     plans: queries.plans,
     plansErrorMessage,
     plansQuery: queries.plansQuery,

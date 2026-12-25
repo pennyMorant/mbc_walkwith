@@ -38,7 +38,7 @@ const messages = readFileSync(
 describe("Bible knowledge query state", () => {
   test("applies filters through the shared filter state", () => {
     expect(query).toContain("useAdminFilters({");
-    expect(query).toContain("queryFn: ({ queryKey })");
+    expect(query).toContain("queryFn: ({ pageParam, queryKey })");
     expect(page).toContain(':filter-state="filterState"');
     expect(list).not.toContain('@update:model-value="$emit(\'applyFilters\')"');
   });

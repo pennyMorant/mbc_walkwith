@@ -26,6 +26,7 @@ const {
   assignmentErrors,
   assignmentFilters,
   assignmentForm,
+  assignmentPages,
   assignments,
   assignmentsErrorMessage,
   assignmentsQuery,
@@ -53,6 +54,7 @@ const {
   planErrorMessage,
   planErrors,
   planForm,
+  planPages,
   plans,
   plansErrorMessage,
   plansQuery,
@@ -106,6 +108,9 @@ const {
           :fetching="plansQuery.isFetching.value"
           :error-message="plansErrorMessage"
           :refresh-error-message="plansRefreshErrorMessage"
+          :has-more="planPages.hasMore.value"
+          :loading-more="planPages.loadingMore.value"
+          @load-more="planPages.loadMore"
           @retry="plansQuery.refetch()"
           @select="selectPlan"
         />
@@ -194,6 +199,9 @@ const {
             :pending="Boolean(selectedPlan) && assignmentsQuery.isPending.value"
             :saving="createAssignmentMutation.isPending.value"
             :filter-state="assignmentFilterState"
+            :has-more="assignmentPages.hasMore.value"
+            :loading-more="assignmentPages.loadingMore.value"
+            @load-more="assignmentPages.loadMore"
             @assign="assignPlan"
             @retry="assignmentsQuery.refetch()"
           />

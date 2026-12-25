@@ -1,11 +1,15 @@
 import type { MediaCleanupStatus } from "@mbc/api-contracts";
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import { useInfiniteQuery, type QueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, type ComputedRef } from "vue";
 
 import {
   listMediaAssets,
   listMediaCleanupTasks
 } from "@/core/api/media";
+import {
+  nextAdminListCursor,
+  useAdminListPages
+} from "@/core/query/use_admin_list_pages";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -26,9 +30,10 @@ export function useMediaLibraryQuery(queryClient: MediaQueryClient) {
     same: sameMediaLibraryFilters
   });
   const appliedFilters = filterState.applied;
-  const assetsQuery = useQuery({
+  const assetsQuery = useInfiniteQuery({
     queryKey: ["admin-media-assets", appliedFilters],
-    queryFn: ({ queryKey }) => {
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) => {
       const snapshot = queryKey[1] as MediaLibraryFilterSnapshot;
       return listMediaAssets({
         kind: "image",
@@ -36,11 +41,13 @@ export function useMediaLibraryQuery(queryClient: MediaQueryClient) {
         ...(snapshot.consentStatus
           ? { consentStatus: snapshot.consentStatus }
           : {}),
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 100
       });
-    }
+    },
+    getNextPageParam: nextAdminListCursor
   });
-  const assets = computed(() => assetsQuery.data.value ?? []);
+  const pages = useAdminListPages(assetsQuery);
   const initialError = computed(() =>
     assetsQuery.data.value === undefined ? assetsQuery.error.value : null
   );
@@ -56,11 +63,12 @@ export function useMediaLibraryQuery(queryClient: MediaQueryClient) {
   }
 
   return {
-    assets,
+    assets: pages.items,
     assetsQuery,
     filterState,
     filters,
     initialError,
+    pages,
     refresh,
     refreshError
   };
@@ -72,16 +80,19 @@ export function useMediaCleanupQuery(
 ) {
   // The status select applies as soon as it is chosen.
   const status = ref<MediaCleanupStatus | "">("failed");
-  const cleanupQuery = useQuery({
+  const cleanupQuery = useInfiniteQuery({
     queryKey: ["admin-media-cleanup-tasks", status],
     enabled,
-    queryFn: ({ queryKey }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) =>
       listMediaCleanupTasks({
         status: queryKey[1] as MediaCleanupStatus | "",
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 50
-      })
+      }),
+    getNextPageParam: nextAdminListCursor
   });
-  const tasks = computed(() => cleanupQuery.data.value ?? []);
+  const pages = useAdminListPages(cleanupQuery);
   const initialError = computed(() =>
     cleanupQuery.data.value === undefined ? cleanupQuery.error.value : null
   );
@@ -99,9 +110,10 @@ export function useMediaCleanupQuery(
   return {
     cleanupQuery,
     initialError,
+    pages,
     refresh,
     refreshError,
     status,
-    tasks
+    tasks: pages.items
   };
 }

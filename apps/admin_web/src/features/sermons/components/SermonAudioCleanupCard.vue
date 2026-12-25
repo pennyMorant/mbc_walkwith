@@ -3,7 +3,7 @@ import type {
   SermonAudioCleanupStatus,
   SermonAudioCleanupTask
 } from "@mbc/api-contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
@@ -13,9 +13,14 @@ import {
 } from "@/core/api/sermons";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import {
+  nextAdminListCursor,
+  useAdminListPages
+} from "@/core/query/use_admin_list_pages";
 import { useSermonNames } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import { useTaskFold } from "@/core/ui/use_task_fold";
@@ -33,14 +38,17 @@ const canRead = computed(() => authStore.can("sermons:read"));
 const canRetry = computed(() => authStore.can("sermons:update"));
 const statusItems = computed(() => sermonCleanupStatusFilterItems(t));
 
-const cleanupQuery = useQuery({
+const cleanupQuery = useInfiniteQuery({
   queryKey: [...cleanupQueryKey, status],
   enabled: canRead,
-  queryFn: () =>
+  initialPageParam: null as string | null,
+  queryFn: ({ pageParam }) =>
     listAdminSermonAudioCleanups({
       status: status.value,
+      ...(pageParam ? { cursor: pageParam } : {}),
       limit: 50
-    })
+    }),
+  getNextPageParam: nextAdminListCursor
 });
 
 const retryMutation = useMutation({
@@ -50,7 +58,8 @@ const retryMutation = useMutation({
   }
 });
 
-const tasks = computed(() => cleanupQuery.data.value ?? []);
+const { items: tasks, hasMore, loadingMore, loadMore } =
+  useAdminListPages(cleanupQuery);
 // Tasks name their sermon only by id.
 const sermonTitles = useSermonNames(canRead, () =>
   tasks.value.map((task) => task.sermonId)
@@ -115,7 +124,7 @@ async function retryTask(task: SermonAudioCleanupTask) {
           class="cleanup-toolbar__status"
         />
         <div class="cleanup-toolbar__end">
-          <AdminShownCount :count="tasks.length" />
+          <AdminShownCount :count="tasks.length" :more="hasMore" />
           <!-- The page header refreshes the library; this refreshes the tasks. -->
           <v-btn
             class="cleanup-toolbar__refresh"
@@ -151,6 +160,7 @@ async function retryTask(task: SermonAudioCleanupTask) {
           @retry="retryTask"
         />
       </AdminDataState>
+      <AdminLoadMore :more="hasMore" :loading="loadingMore" @load="loadMore" />
     </v-card>
   </AdminSection>
 </template>

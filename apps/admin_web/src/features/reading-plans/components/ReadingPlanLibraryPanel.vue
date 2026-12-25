@@ -3,11 +3,14 @@ import type { ReadingPlan } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import { readingPlanLabel, readingPlanStatusTone } from "../reading_plan_presenters";
 
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   errorMessage: string;
   fetching: boolean;
   plans: ReadingPlan[];
@@ -15,7 +18,7 @@ defineProps<{
   selectedPlanId: string | null;
   pending: boolean;
 }>();
-defineEmits<{ retry: []; select: [plan: ReadingPlan] }>();
+defineEmits<{ loadMore: []; retry: []; select: [plan: ReadingPlan] }>();
 
 const { t } = useI18n();
 </script>
@@ -66,6 +69,11 @@ const { t } = useI18n();
         </button>
       </div>
     </AdminDataState>
+    <AdminLoadMore
+      :more="hasMore"
+      :loading="loadingMore"
+      @load="$emit('loadMore')"
+    />
   </div>
 </template>
 

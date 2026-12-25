@@ -7,6 +7,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -23,6 +24,8 @@ import {
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   filters: GivingProviderEventFilterForm;
   filterState: AdminFilterBarState;
   events: PaymentProviderEvent[];
@@ -34,6 +37,7 @@ defineProps<{
 }>();
 
 defineEmits<{
+  loadMore: [];
   open: [event: PaymentProviderEvent];
   retry: [];
 }>();
@@ -140,6 +144,11 @@ const statusItems = computed(() =>
         </template>
       </AdminResponsiveTable>
     </AdminDataState>
+    <AdminLoadMore
+      :more="hasMore"
+      :loading="loadingMore"
+      @load="$emit('loadMore')"
+    />
   </v-card>
 </template>
 

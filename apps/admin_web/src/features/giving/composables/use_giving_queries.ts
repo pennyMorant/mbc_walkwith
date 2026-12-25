@@ -1,4 +1,8 @@
-import { useQuery, type QueryClient } from "@tanstack/vue-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  type QueryClient
+} from "@tanstack/vue-query";
 import { reactive } from "vue";
 
 import {
@@ -8,6 +12,10 @@ import {
   listGivingTransactions,
   listPaymentProviderEvents
 } from "@/core/api/giving";
+import {
+  nextAdminListCursor,
+  useAdminListPages
+} from "@/core/query/use_admin_list_pages";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -78,36 +86,45 @@ export function useGivingQueries(
   const appliedFundFilters = fundFilterState.applied;
   const appliedReconciliationFilters = reconciliationFilterState.applied;
 
-  const transactionsQuery = useQuery({
+  const transactionsQuery = useInfiniteQuery({
     queryKey: ["giving-transactions", appliedTransactionFilters],
-    queryFn: ({ queryKey }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) =>
       listGivingTransactions({
         ...(queryKey[1] as typeof appliedTransactionFilters.value),
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 50
-      })
+      }),
+    getNextPageParam: nextAdminListCursor
   });
-  const statementsQuery = useQuery({
+  const statementsQuery = useInfiniteQuery({
     queryKey: ["giving-statements", appliedStatementFilters],
-    queryFn: ({ queryKey }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) =>
       listGivingStatements({
         ...(queryKey[1] as typeof appliedStatementFilters.value),
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 50
-      })
+      }),
+    getNextPageParam: nextAdminListCursor
   });
-  const providerEventsQuery = useQuery({
+  const providerEventsQuery = useInfiniteQuery({
     queryKey: ["giving-provider-events", appliedProviderEventFilters],
-    queryFn: ({ queryKey }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) =>
       listPaymentProviderEvents({
         ...(queryKey[1] as typeof appliedProviderEventFilters.value),
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 50
-      })
+      }),
+    getNextPageParam: nextAdminListCursor
   });
   const fundsQuery = useQuery({
     queryKey: ["giving-funds", appliedFundFilters],
     queryFn: ({ queryKey }) =>
       listGivingFunds({
         ...(queryKey[1] as typeof appliedFundFilters.value),
-        limit: 50
+        limit: 200
       })
   });
   const fundDirectoryQuery = useQuery({
@@ -121,6 +138,10 @@ export function useGivingQueries(
         queryKey[1] as typeof appliedReconciliationFilters.value
       )
   });
+
+  const transactionPages = useAdminListPages(transactionsQuery);
+  const statementPages = useAdminListPages(statementsQuery);
+  const providerEventPages = useAdminListPages(providerEventsQuery);
 
   function refreshTransactions() {
     return invalidate("giving-transactions", appliedTransactionFilters.value);
@@ -185,8 +206,11 @@ export function useGivingQueries(
     reconciliationFilterState,
     appliedTransactionFilters,
     transactionsQuery,
+    transactionPages,
     statementsQuery,
+    statementPages,
     providerEventsQuery,
+    providerEventPages,
     fundsQuery,
     fundDirectoryQuery,
     reconciliationQuery,

@@ -39,8 +39,11 @@ export function useGivingPageController() {
     reconciliationFilters,
     appliedTransactionFilters,
     transactionsQuery,
+    transactionPages,
     statementsQuery,
+    statementPages,
     providerEventsQuery,
+    providerEventPages,
     fundsQuery,
     fundDirectoryQuery,
     reconciliationQuery,
@@ -67,10 +70,10 @@ export function useGivingPageController() {
     statementFilters
   });
 
-  const transactions = computed(() => transactionsQuery.data.value?.items ?? []);
-  const summary = computed(() => transactionsQuery.data.value?.summary);
-  const statements = computed(() => statementsQuery.data.value ?? []);
-  const providerEvents = computed(() => providerEventsQuery.data.value ?? []);
+  // Every page carries the totals of all the gifts that match.
+  const summary = computed(
+    () => transactionsQuery.data.value?.pages.at(-1)?.summary
+  );
   const funds = computed(() => fundsQuery.data.value ?? []);
   const fundDirectory = computed(
     () => fundDirectoryQuery.data.value ?? fundsQuery.data.value ?? []
@@ -203,7 +206,8 @@ export function useGivingPageController() {
     providerEventDrawer,
     providerEventFilterState,
     providerEventFilters,
-    providerEvents,
+    providerEventPages,
+    providerEvents: providerEventPages.items,
     providerEventsError,
     providerEventsPending,
     providerEventsRefreshError,
@@ -225,7 +229,8 @@ export function useGivingPageController() {
     shortDateTime,
     statementFilterState,
     statementFilters,
-    statements,
+    statementPages,
+    statements: statementPages.items,
     statementsError,
     statementsPending,
     statementsRefreshError,
@@ -234,7 +239,8 @@ export function useGivingPageController() {
     t,
     transactionDrawer,
     transactionFilterState,
-    transactions,
+    transactionPages,
+    transactions: transactionPages.items,
     transactionsError,
     transactionsRefreshError,
     transactionsPending,

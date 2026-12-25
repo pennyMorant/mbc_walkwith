@@ -5,6 +5,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
@@ -22,6 +23,8 @@ import type { BibleKnowledgeFilterForm } from "../bible_knowledge_workspace_mode
 
 const filters = defineModel<BibleKnowledgeFilterForm>({ required: true });
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   entities: BibleKnowledgeEntity[];
   isPending: boolean;
   isFetching: boolean;
@@ -30,6 +33,7 @@ defineProps<{
   filterState: AdminFilterBarState;
 }>();
 defineEmits<{
+  loadMore: [];
   openEntity: [entity: BibleKnowledgeEntity];
   retry: [];
 }>();
@@ -75,7 +79,7 @@ const { localeOptions, t } = useI18n();
         :set="filters.locale !== 'en'"
       />
       <template #meta>
-        <AdminShownCount :count="entities.length" />
+        <AdminShownCount :count="entities.length" :more="hasMore" />
       </template>
     </AdminFilterBar>
     <v-divider />
@@ -158,6 +162,11 @@ const { localeOptions, t } = useI18n();
         </template>
       </AdminResponsiveTable>
     </AdminDataState>
+    <AdminLoadMore
+      :more="hasMore"
+      :loading="loadingMore"
+      @load="$emit('loadMore')"
+    />
   </v-card>
 </template>
 

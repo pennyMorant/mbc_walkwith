@@ -63,6 +63,7 @@ const {
   providerEventDrawer,
   providerEventFilterState,
   providerEventFilters,
+  providerEventPages,
   providerEvents,
   providerEventsError,
   providerEventsPending,
@@ -87,6 +88,7 @@ const {
   statementFilterState,
   statementFilters,
   statementForm,
+  statementPages,
   statements,
   statementsError,
   statementsPending,
@@ -96,6 +98,7 @@ const {
   t,
   transactionDrawer,
   transactionFilterState,
+  transactionPages,
   transactions,
   transactionsError,
   transactionsRefreshError,
@@ -158,6 +161,9 @@ const {
       :date-time="shortDateTime"
       :fund-name="fundName"
       :label="label"
+      :has-more="transactionPages.hasMore.value"
+      :loading-more="transactionPages.loadingMore.value"
+      @load-more="transactionPages.loadMore"
       @open="openTransaction"
       @retry="refreshTransactions"
     />
@@ -247,6 +253,9 @@ const {
           :refresh-error="statementsRefreshError"
           :dollars="dollars"
           :label="label"
+          :has-more="statementPages.hasMore.value"
+          :loading-more="statementPages.loadingMore.value"
+          @load-more="statementPages.loadMore"
           @retry="refreshStatements"
         />
       </v-col>
@@ -283,6 +292,9 @@ const {
       :error="providerEventsError"
       :refresh-error="providerEventsRefreshError"
       :label="label"
+      :has-more="providerEventPages.hasMore.value"
+      :loading-more="providerEventPages.loadingMore.value"
+      @load-more="providerEventPages.loadMore"
       @open="openProviderEvent"
       @retry="refreshProviderEvents"
     />

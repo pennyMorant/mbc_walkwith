@@ -6,6 +6,7 @@ import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
@@ -23,6 +24,8 @@ const status = defineModel<MediaCleanupStatus | "">("status", {
   required: true
 });
 const props = defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   tasks: MediaCleanupTask[];
   canRead: boolean;
   canRetry: boolean;
@@ -34,6 +37,7 @@ const props = defineProps<{
   retryingTaskId: string | null;
 }>();
 const emit = defineEmits<{
+  loadMore: [];
   retryQuery: [];
   retryTask: [task: MediaCleanupTask];
 }>();
@@ -80,7 +84,7 @@ const noneFailed = computed(
           :set="status !== 'failed'"
         />
         <div class="cleanup-toolbar__end">
-          <AdminShownCount :count="tasks.length" />
+          <AdminShownCount :count="tasks.length" :more="hasMore" />
           <v-btn
             class="cleanup-quiet"
             icon="mdi-refresh"
@@ -205,6 +209,11 @@ const noneFailed = computed(
           </template>
         </AdminResponsiveTable>
       </AdminDataState>
+      <AdminLoadMore
+        :more="hasMore"
+        :loading="loadingMore"
+        @load="emit('loadMore')"
+      />
     </v-card>
   </AdminSection>
 </template>

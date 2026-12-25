@@ -111,10 +111,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   const exportTransactionsMutation = useMutation({
     mutationFn: () => {
       requireCanExport();
-      return exportGivingTransactions({
-        ...options.appliedTransactionFilters.value,
-        limit: 200
-      });
+      return exportGivingTransactions(options.appliedTransactionFilters.value);
     },
     onSuccess: applyExportResult
   });

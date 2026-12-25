@@ -5,6 +5,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
@@ -19,6 +20,8 @@ const filters = defineModel<MediaLibraryFilterForm>("filters", {
   required: true
 });
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   assets: MediaAsset[];
   canManage: boolean;
   pending: boolean;
@@ -28,6 +31,7 @@ defineProps<{
   filterState: AdminFilterBarState;
 }>();
 const emit = defineEmits<{
+  loadMore: [];
   edit: [asset: MediaAsset];
   retry: [];
 }>();
@@ -51,7 +55,7 @@ const { t } = useI18n();
           :label="t('media.consentStatus')"
         />
         <template #meta>
-          <AdminShownCount :count="assets.length" />
+          <AdminShownCount :count="assets.length" :more="hasMore" />
         </template>
       </AdminFilterBar>
       <v-divider />
@@ -84,6 +88,11 @@ const { t } = useI18n();
           @edit="emit('edit', $event)"
         />
       </AdminDataState>
+      <AdminLoadMore
+        :more="hasMore"
+        :loading="loadingMore"
+        @load="emit('loadMore')"
+      />
     </v-card>
   </AdminSection>
 </template>

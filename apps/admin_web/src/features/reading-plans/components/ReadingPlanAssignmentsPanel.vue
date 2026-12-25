@@ -13,6 +13,7 @@ import {
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
@@ -32,6 +33,8 @@ type AssignmentFilters = {
 };
 
 const props = defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   filterState: AdminFilterBarState;
   assignmentFilters: AssignmentFilters;
   assignmentForm: ReadingPlanAssignmentCreateRequest;
@@ -55,6 +58,7 @@ const props = defineProps<{
 }>();
 
 defineEmits<{
+  loadMore: [];
   assign: [];
   retry: [];
 }>();
@@ -160,6 +164,11 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           </AdminMobileDataRow>
         </template>
       </AdminResponsiveTable>
+      <AdminLoadMore
+        :more="hasMore"
+        :loading="loadingMore"
+        @load="$emit('loadMore')"
+      />
 
       <div v-if="canManage && hasSelectedPlan" class="plan-assignments__form mt-4">
       <v-row dense>

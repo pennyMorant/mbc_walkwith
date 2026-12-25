@@ -1,5 +1,5 @@
 import type { ReadingPlan } from "@mbc/api-contracts";
-import { useQuery } from "@tanstack/vue-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/vue-query";
 import { computed, reactive, type Ref } from "vue";
 
 import {
@@ -7,6 +7,10 @@ import {
   listReadingPlanDays,
   listReadingPlans
 } from "@/core/api/reading_plans";
+import {
+  nextAdminListCursor,
+  useAdminListPages
+} from "@/core/query/use_admin_list_pages";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -44,13 +48,16 @@ export function useReadingPlanQueries(
   });
   const appliedAssignmentFilters = assignmentFilterState.applied;
 
-  const plansQuery = useQuery({
+  const plansQuery = useInfiniteQuery({
     queryKey: computed(() => ["reading-plans", appliedFilters.value]),
-    queryFn: ({ queryKey }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) =>
       listReadingPlans({
         ...(queryKey[1] as ReadingPlanFilterForm),
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 50
-      })
+      }),
+    getNextPageParam: nextAdminListCursor
   });
 
   const daysQuery = useQuery({
@@ -62,19 +69,22 @@ export function useReadingPlanQueries(
     queryFn: ({ queryKey }) => listReadingPlanDays(queryKey[1] as string)
   });
 
-  const assignmentsQuery = useQuery({
+  const assignmentsQuery = useInfiniteQuery({
     queryKey: computed(() => [
       "reading-plan-assignments",
       selectedPlan.value?.id ?? "",
       appliedAssignmentFilters.value
     ]),
     enabled: computed(() => Boolean(selectedPlan.value)),
-    queryFn: ({ queryKey }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, queryKey }) =>
       listReadingPlanAssignments({
         ...(queryKey[2] as ReadingPlanAssignmentFilterForm),
         planId: queryKey[1] as string,
+        ...(pageParam ? { cursor: pageParam } : {}),
         limit: 100
-      })
+      }),
+    getNextPageParam: nextAdminListCursor
   });
 
   const assignmentPresenceQuery = useQuery({
@@ -90,9 +100,9 @@ export function useReadingPlanQueries(
       })
   });
 
-  const plans = computed(() => plansQuery.data.value ?? []);
+  const planPages = useAdminListPages(plansQuery);
   const days = computed(() => daysQuery.data.value ?? []);
-  const assignments = computed(() => assignmentsQuery.data.value ?? []);
+  const assignmentPages = useAdminListPages(assignmentsQuery);
   const plansInitialError = initialError(plansQuery);
   const plansRefreshError = refreshError(plansQuery);
   const daysInitialError = initialError(daysQuery);
@@ -105,7 +115,8 @@ export function useReadingPlanQueries(
     planFilterState,
     assignmentPresenceQuery,
     assignmentFilters,
-    assignments,
+    assignmentPages,
+    assignments: assignmentPages.items,
     assignmentsInitialError,
     assignmentsQuery,
     assignmentsRefreshError,
@@ -114,7 +125,8 @@ export function useReadingPlanQueries(
     daysQuery,
     daysRefreshError,
     filters,
-    plans,
+    planPages,
+    plans: planPages.items,
     plansInitialError,
     plansQuery,
     plansRefreshError

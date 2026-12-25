@@ -8,6 +8,7 @@ import MediaUploadButton from "../components/MediaUploadButton.vue";
 import { useMediaPageController } from "../composables/use_media_page_controller";
 
 const {
+  assetPages,
   assets,
   assetsQuery,
   canManage,
@@ -17,6 +18,7 @@ const {
   cleanupRefreshErrorMessage,
   cleanupRetryErrorMessage,
   cleanupStatus,
+  cleanupPages,
   cleanupTasks,
   libraryFilterState,
   edit,
@@ -60,6 +62,9 @@ const {
       :refresh-error-message="libraryRefreshErrorMessage"
       :upload-error-message="uploadErrorMessage"
       :filter-state="libraryFilterState"
+      :has-more="assetPages.hasMore.value"
+      :loading-more="assetPages.loadingMore.value"
+      @load-more="assetPages.loadMore"
       @edit="edit"
       @retry="refreshLibrary"
     />
@@ -74,6 +79,9 @@ const {
       :refresh-error-message="cleanupRefreshErrorMessage"
       :retry-error-message="cleanupRetryErrorMessage"
       :retrying-task-id="retryingTaskId"
+      :has-more="cleanupPages.hasMore.value"
+      :loading-more="cleanupPages.loadingMore.value"
+      @load-more="cleanupPages.loadMore"
       @retry-query="refreshCleanup"
       @retry-task="retryCleanup"
     />

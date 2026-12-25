@@ -7,6 +7,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -22,6 +23,8 @@ import {
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 defineProps<{
+  hasMore: boolean;
+  loadingMore: boolean;
   filters: GivingStatementFilterForm;
   filterState: AdminFilterBarState;
   yearItems: Array<{ title: string; value: number }>;
@@ -37,7 +40,7 @@ defineProps<{
   label: (group: GivingLabelGroup, value: string) => string;
 }>();
 
-defineEmits<{ retry: [] }>();
+defineEmits<{ loadMore: []; retry: [] }>();
 
 const { t } = useI18n();
 const statusItems = computed(() =>
@@ -157,6 +160,11 @@ const statusItems = computed(() =>
         </template>
       </AdminResponsiveTable>
     </AdminDataState>
+    <AdminLoadMore
+      :more="hasMore"
+      :loading="loadingMore"
+      @load="$emit('loadMore')"
+    />
   </v-card>
 </template>
 

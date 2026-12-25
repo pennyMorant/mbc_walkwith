@@ -7,6 +7,7 @@ import {
   type BibleKnowledgeEntity,
   type BibleKnowledgeEntityType,
   type BibleKnowledgeListQuery,
+  type BibleKnowledgeListResponse,
   type BibleKnowledgeUpdateRequest,
   type BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
@@ -22,21 +23,20 @@ export type BibleKnowledgeListFilters = QueryWithSelectAll<
 
 export async function listBibleKnowledge(
   filters: BibleKnowledgeListFilters = {}
-): Promise<BibleKnowledgeEntity[]> {
+): Promise<BibleKnowledgeListResponse> {
   const params = new URLSearchParams();
   params.set("locale", filters.locale ?? "en");
   params.set("translationId", filters.translationId ?? "web");
   params.set("limit", String(filters.limit ?? 50));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "query", filters.query);
   appendParam(params, "type", filters.type);
   appendParam(params, "status", filters.status);
 
-  return (
-    await apiClient.getData(
-      `/admin/bible-knowledge?${params.toString()}`,
-      bibleKnowledgeListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/bible-knowledge?${params.toString()}`,
+    bibleKnowledgeListResponseSchema
+  );
 }
 
 export async function createBibleKnowledgeEntity(

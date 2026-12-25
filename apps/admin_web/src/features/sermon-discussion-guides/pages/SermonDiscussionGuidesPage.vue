@@ -35,6 +35,7 @@ const {
   guideErrors,
   guideForm,
   guideRefreshErrorMessage,
+  guidePages,
   guides,
   guidesQuery,
   hideResponse,
@@ -48,6 +49,7 @@ const {
   responseFilterState,
   responseFilters,
   responseRefreshErrorMessage,
+  responsePages,
   responses,
   responsesQuery,
   saveErrorMessage,
@@ -98,6 +100,9 @@ const {
           :error-message="guideErrorMessage"
           :refresh-error-message="guideRefreshErrorMessage"
           :sermon-names="sermonNames"
+          :has-more="guidePages.hasMore.value"
+          :loading-more="guidePages.loadingMore.value"
+          @load-more="guidePages.loadMore"
           @retry="guidesQuery.refetch()"
           @select="selectGuide"
         />
@@ -179,6 +184,9 @@ const {
             :selected-guide="selectedGuide"
             :user-type-items="discussionGuideLabelItems(t, 'userType', ['', ...sermonDiscussionResponseUserTypeOptions])"
             :filter-state="responseFilterState"
+            :has-more="responsePages.hasMore.value"
+            :loading-more="responsePages.loadingMore.value"
+            @load-more="responsePages.loadMore"
             @hide-response="hideResponse"
             @retry="responsesQuery.refetch()"
           />

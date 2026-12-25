@@ -13,6 +13,7 @@ import {
   type LocalSermonPackageRequest,
   type Sermon,
   type SermonAudioCleanupListQuery,
+  type SermonAudioCleanupListResponse,
   type SermonAudioCleanupTask,
   type SermonDiscoveryFacets,
   type SermonListResponse,
@@ -209,15 +210,15 @@ export async function deleteAdminSermon(
 
 export async function listAdminSermonAudioCleanups(
   filters: AdminSermonAudioCleanupFilters = {}
-): Promise<SermonAudioCleanupTask[]> {
+): Promise<SermonAudioCleanupListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "status", filters.status);
-  const response = await apiClient.getData(
+  return apiClient.getData(
     `/admin/sermons/audio-cleanups?${params.toString()}`,
     sermonAudioCleanupListResponseSchema
   );
-  return response.items;
 }
 
 export async function retryAdminSermonAudioCleanup(

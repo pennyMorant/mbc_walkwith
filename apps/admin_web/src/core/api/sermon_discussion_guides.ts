@@ -12,11 +12,13 @@ import {
   type SermonDiscussionGuide,
   type SermonDiscussionGuideCreateRequest,
   type SermonDiscussionGuideListQuery,
+  type SermonDiscussionGuideListResponse,
   type SermonDiscussionGuideStatus,
   type SermonDiscussionGuideUpdateRequest,
   type SermonDiscussionQuestionType,
   type SermonDiscussionResponse,
   type SermonDiscussionResponseListQuery,
+  type SermonDiscussionResponseListResponse,
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -35,20 +37,19 @@ export type SermonDiscussionResponseFilters = QueryWithSelectAll<
 
 export async function listSermonDiscussionGuides(
   filters: SermonDiscussionGuideFilters = {}
-): Promise<SermonDiscussionGuide[]> {
+): Promise<SermonDiscussionGuideListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "query", filters.query);
   appendParam(params, "sermonId", filters.sermonId);
   appendParam(params, "status", filters.status);
   appendParam(params, "audienceType", filters.audienceType);
 
-  return (
-    await apiClient.getData(
-      `/admin/sermon-discussion-guides?${params.toString()}`,
-      sermonDiscussionGuideListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/sermon-discussion-guides?${params.toString()}`,
+    sermonDiscussionGuideListResponseSchema
+  );
 }
 
 export async function createSermonDiscussionGuide(
@@ -77,17 +78,16 @@ export async function updateSermonDiscussionGuide(
 export async function listSermonDiscussionResponses(
   guideId: string,
   filters: SermonDiscussionResponseFilters = {}
-): Promise<SermonDiscussionResponse[]> {
+): Promise<SermonDiscussionResponseListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "userType", filters.userType);
 
-  return (
-    await apiClient.getData(
-      `/admin/sermon-discussion-guides/${pathSegment(guideId)}/responses?${params.toString()}`,
-      sermonDiscussionResponseListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/sermon-discussion-guides/${pathSegment(guideId)}/responses?${params.toString()}`,
+    sermonDiscussionResponseListResponseSchema
+  );
 }
 
 export async function hideSermonDiscussionResponse(

@@ -19,11 +19,13 @@ import {
   type GivingReconciliationResponse,
   type GivingStatementView,
   type GivingStatementListQuery,
+  type GivingStatementListResponse,
   type GivingStatementGenerateRequest,
+  type GivingTransactionExportQuery,
   type GivingTransactionListQuery,
   type GivingTransactionListResponse,
-  type PaymentProviderEvent,
-  type PaymentProviderEventListQuery
+  type PaymentProviderEventListQuery,
+  type PaymentProviderEventListResponse
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -32,6 +34,11 @@ import { pathSegment } from "./path_segments";
 
 export type GivingTransactionFilters = QueryWithSelectAll<
   GivingTransactionListQuery,
+  "status"
+>;
+
+export type GivingTransactionExportFilters = QueryWithSelectAll<
+  GivingTransactionExportQuery,
   "status"
 >;
 
@@ -58,8 +65,11 @@ export type GivingReconciliationFilters = QueryWithSelectAll<
 export async function listGivingTransactions(
   filters: GivingTransactionFilters = {}
 ): Promise<GivingTransactionListResponse> {
+  const params = transactionParams(filters);
+  params.set("limit", String(filters.limit ?? 50));
+  appendParam(params, "cursor", filters.cursor);
   return apiClient.getData(
-    `/admin/giving/transactions?${transactionParams(filters).toString()}`,
+    `/admin/giving/transactions?${params.toString()}`,
     givingTransactionListResponseSchema
   );
 }
@@ -100,7 +110,7 @@ export async function updateGivingFund(
 
 export async function listGivingStatements(
   filters: GivingStatementFilters = {}
-): Promise<GivingStatementView[]> {
+): Promise<GivingStatementListResponse> {
   const params = new URLSearchParams();
   if (filters.year) {
     params.set("year", String(filters.year));
@@ -108,28 +118,26 @@ export async function listGivingStatements(
   appendParam(params, "status", filters.status);
   appendParam(params, "query", filters.query);
   params.set("limit", String(filters.limit ?? 50));
-  return (
-    await apiClient.getData(
-      `/admin/giving/statements?${params.toString()}`,
-      givingStatementListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/giving/statements?${params.toString()}`,
+    givingStatementListResponseSchema
+  );
 }
 
 export async function listPaymentProviderEvents(
   filters: PaymentProviderEventFilters = {}
-): Promise<PaymentProviderEvent[]> {
+): Promise<PaymentProviderEventListResponse> {
   const params = new URLSearchParams();
   appendParam(params, "provider", filters.provider);
   appendParam(params, "status", filters.status);
   appendParam(params, "query", filters.query);
   params.set("limit", String(filters.limit ?? 50));
-  return (
-    await apiClient.getData(
-      `/admin/giving/provider-events?${params.toString()}`,
-      paymentProviderEventListResponseSchema
-    )
-  ).items;
+  appendParam(params, "cursor", filters.cursor);
+  return apiClient.getData(
+    `/admin/giving/provider-events?${params.toString()}`,
+    paymentProviderEventListResponseSchema
+  );
 }
 
 export async function getGivingReconciliation(
@@ -169,8 +177,9 @@ export async function downloadGivingStatement(
   );
 }
 
+/** The CSV of every gift that matches, whatever the list has loaded. */
 export async function exportGivingTransactions(
-  filters: GivingTransactionFilters = {}
+  filters: GivingTransactionExportFilters = {}
 ): Promise<GivingExportResponse> {
   return apiClient.getData(
     `/admin/giving/export?${transactionParams(filters).toString()}`,
@@ -178,7 +187,7 @@ export async function exportGivingTransactions(
   );
 }
 
-function transactionParams(filters: GivingTransactionFilters) {
+function transactionParams(filters: GivingTransactionExportFilters) {
   const params = new URLSearchParams();
   if (filters.year) {
     params.set("year", String(filters.year));
@@ -187,7 +196,6 @@ function transactionParams(filters: GivingTransactionFilters) {
   appendParam(params, "category", filters.category);
   appendParam(params, "fundId", filters.fundId);
   appendParam(params, "query", filters.query);
-  params.set("limit", String(filters.limit ?? 50));
   return params;
 }
 
