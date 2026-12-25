@@ -43,7 +43,7 @@
   小组成员、排班等），其审计行的 before/after 还要求能读取该类记录的权限，否则返回
   `null`，行本身（谁、何时、什么动作、哪条记录）仍可见。规则按 resource type 只在
   `backend/src/modules/audit/audit_detail_access.ts` 定义一次，由 `AuditService.list`
-  应用；新增这类 resource type 时在那里登记。
+  应用；每个 resource type 都在那里登记，没有登记的类型不向任何人显示 before/after。
 - 审计失败时，高风险业务动作应失败或进入需复核状态。
 - 后台列表按 `createdAt DESC, id DESC` 稳定排序，并使用后端签发的复合游标翻页；
   前端不能只按时间生成游标，也不能把当前已加载页面当作完整历史。

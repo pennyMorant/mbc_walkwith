@@ -3,10 +3,12 @@ import type { AdminPermission, AdminRole, AuditLog } from "@mbc/api-contracts";
 import { roleHasPermission } from "../admin/auth/admin-rbac.js";
 
 /**
- * The permission that shows records of each type about money or people. An
- * audit row's detail may hold amounts, a member's id or what a request is
- * about, so only an admin who may read the records themselves reads it. A
- * new record type of that kind is added here with its module.
+ * The permission that shows the audit detail of each record type. The detail
+ * of a record about money or people may hold amounts, a member's id or what
+ * a request is about, so only an admin who may read the records themselves
+ * reads it. "audit:read" shows the rest to every reader of the log. A type
+ * that is not listed shows its detail to nobody, so a new one is added here
+ * with its module.
  */
 const detailPermissions = new Map<string, AdminPermission>([
   ["giving_fund", "giving:read"],
@@ -35,13 +37,43 @@ const detailPermissions = new Map<string, AdminPermission>([
   ["discipleship_task_progress", "discipleship:read"],
   ["reading_plan_assignment", "reading_plans:read"],
   ["bible_verse_note", "bible_notes:read"],
-  ["sermon_discussion_response", "sermon_guides:read"]
+  ["sermon_discussion_response", "sermon_guides:read"],
+  ["admin_auth", "audit:read"],
+  ["ai_budget", "audit:read"],
+  ["ai_policy", "audit:read"],
+  ["ai_provider", "audit:read"],
+  ["bible_knowledge", "audit:read"],
+  ["course", "audit:read"],
+  ["course_lesson", "audit:read"],
+  ["discipleship_journey", "audit:read"],
+  ["discipleship_stage", "audit:read"],
+  ["discipleship_task", "audit:read"],
+  ["group", "audit:read"],
+  ["group_material_assignment", "audit:read"],
+  ["life_post", "audit:read"],
+  ["life_post_image", "audit:read"],
+  ["life_post_notification", "audit:read"],
+  ["media_asset", "audit:read"],
+  ["media_cleanup_task", "audit:read"],
+  ["notification_delivery_task", "audit:read"],
+  ["reading_plan", "audit:read"],
+  ["reading_plan_day", "audit:read"],
+  ["sermon", "audit:read"],
+  ["sermon_audio_cleanup_task", "audit:read"],
+  ["sermon_discussion_guide", "audit:read"],
+  ["serving_role", "audit:read"],
+  ["serving_team", "audit:read"],
+  ["setting", "audit:read"]
 ]);
+
+export function hasAuditDetailRule(resourceType: string) {
+  return detailPermissions.has(resourceType);
+}
 
 /** The row as an admin of the role reads it: that it happened, always. */
 export function auditLogForRole(log: AuditLog, role: AdminRole): AuditLog {
   const permission = detailPermissions.get(log.resourceType);
-  return !permission || roleHasPermission(role, permission)
+  return permission && roleHasPermission(role, permission)
     ? log
     : { ...log, beforeJson: null, afterJson: null };
 }
