@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import { clientRequestColumns } from "./client_request_columns.js";
 import { sermons } from "./sermons.js";
 
 export const sermonDiscussionGuides = pgTable(
@@ -88,6 +89,7 @@ export const sermonDiscussionResponses = pgTable(
       .notNull()
       .default("private"),
     content: text("content").notNull(),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -98,6 +100,10 @@ export const sermonDiscussionResponses = pgTable(
       .defaultNow()
   },
   (table) => ({
+    // One response per submission id for each member or guest installation.
+    clientRequestIdx: uniqueIndex(
+      "uq_sermon_discussion_responses_client_request"
+    ).on(table.userType, table.userId, table.clientRequestId),
     guideIdx: index("idx_sermon_discussion_responses_guide").on(
       table.guideId,
       table.updatedAt,

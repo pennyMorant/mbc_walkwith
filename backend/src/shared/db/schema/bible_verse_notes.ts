@@ -4,10 +4,12 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid
 } from "drizzle-orm/pg-core";
 
 import { adminUsers } from "./admin.js";
+import { clientRequestColumns } from "./client_request_columns.js";
 import { users } from "./members.js";
 
 export const bibleVerseNotes = pgTable(
@@ -39,6 +41,7 @@ export const bibleVerseNotes = pgTable(
       { onDelete: "set null" }
     ),
     hiddenReason: text("hidden_reason"),
+    ...clientRequestColumns(),
     // Whole milliseconds, the precision of the list cursor that names a row
     // by this time and its id.
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
@@ -49,6 +52,11 @@ export const bibleVerseNotes = pgTable(
       .defaultNow()
   },
   (table) => ({
+    // One note per submission id for each author: a member, or the
+    // installation a guest writes from. The other one is null.
+    clientRequestUnique: unique("uq_bible_verse_notes_client_request")
+      .on(table.memberUserId, table.externalUserId, table.clientRequestId)
+      .nullsNotDistinct(),
     verseStatusIdx: index("idx_bible_verse_notes_verse_status").on(
       table.verseId,
       table.status,
