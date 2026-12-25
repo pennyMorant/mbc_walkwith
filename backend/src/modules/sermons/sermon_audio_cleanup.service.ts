@@ -71,13 +71,14 @@ export class SermonAudioCleanupService {
 
   /**
    * Deletes an upload that was not bound, or not even stored completely.
-   * Its task starts over first: an attempt may have finished it before the
-   * object was there, and a finished task deletes nothing.
+   * Its task starts over first, even when an attempt is running: that one may
+   * have looked for the object before it was there. Its outcome is then not
+   * recorded, and a finished task would delete nothing.
    */
   async discardUnbound(sermonId: string, storagePath: string): Promise<void> {
     const reason = "unbound_upload";
     await this.repository
-      .schedule({ sermonId, storagePath, reason }, this.now())
+      .restart({ sermonId, storagePath, reason }, this.now())
       .catch(() => null);
     await this.processBestEffort(storagePath, reason);
   }

@@ -37,6 +37,17 @@ export class PostgresMediaCleanupRepository implements MediaCleanupRepository {
     return schedulePostgresMediaCleanup(this.db, input, now);
   }
 
+  async restart(input: ScheduleMediaCleanupInput, now: Date): Promise<void> {
+    const fresh = freshTask(input, now);
+    await this.db
+      .insert(mediaObjectCleanupTasks)
+      .values({ storageKey: input.storageKey, ...fresh })
+      .onConflictDoUpdate({
+        target: mediaObjectCleanupTasks.storageKey,
+        set: fresh
+      });
+  }
+
   async list(
     query: MediaCleanupListQuery
   ): Promise<ListPage<MediaCleanupTaskRecord>> {
@@ -145,18 +156,7 @@ export async function schedulePostgresMediaCleanup(
   input: ScheduleMediaCleanupInput,
   now: Date
 ): Promise<MediaCleanupTaskRecord | null> {
-  const fresh = {
-    mediaAssetId: input.mediaAssetId,
-    reason: input.reason,
-    status: "pending" as const,
-    attempts: 0,
-    lastError: null,
-    completedAt: null,
-    nextAttemptAt: firstCleanupAttemptAt(input.reason, now),
-    claimedUntil: null,
-    createdAt: now,
-    updatedAt: now
-  };
+  const fresh = freshTask(input, now);
   const [row] = await db
     .insert(mediaObjectCleanupTasks)
     .values({ storageKey: input.storageKey, ...fresh })
@@ -170,6 +170,21 @@ export async function schedulePostgresMediaCleanup(
     })
     .returning();
   return row ? toRecord(row) : null;
+}
+
+function freshTask(input: ScheduleMediaCleanupInput, now: Date) {
+  return {
+    mediaAssetId: input.mediaAssetId,
+    reason: input.reason,
+    status: "pending" as const,
+    attempts: 0,
+    lastError: null,
+    completedAt: null,
+    nextAttemptAt: firstCleanupAttemptAt(input.reason, now),
+    claimedUntil: null,
+    createdAt: now,
+    updatedAt: now
+  };
 }
 
 type CleanupRow = typeof mediaObjectCleanupTasks.$inferSelect;

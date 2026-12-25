@@ -68,6 +68,21 @@ export class InMemoryMediaCleanupRepository
     if (existing && isCleanupClaimed(existing, now)) {
       return null;
     }
+    return this.startOver(existing, input, now);
+  }
+
+  async restart(input: ScheduleMediaCleanupInput, now: Date): Promise<void> {
+    const existing = [...this.tasks.values()].find(
+      (task) => task.storageKey === input.storageKey
+    );
+    this.startOver(existing, input, now);
+  }
+
+  private startOver(
+    existing: MediaCleanupTaskRecord | undefined,
+    input: ScheduleMediaCleanupInput,
+    now: Date
+  ): MediaCleanupTaskRecord {
     const task: MediaCleanupTaskRecord = {
       id: existing?.id ?? randomUUID(),
       ...input,

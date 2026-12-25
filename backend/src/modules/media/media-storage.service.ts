@@ -14,7 +14,10 @@ import { Readable } from "node:stream";
 import type { MediaAssetKind } from "@mbc/api-contracts";
 
 import type { AppConfig } from "../../config/env.js";
-import { objectDeleteTimeoutMs } from "../../shared/object_cleanup/object_cleanup_task.js";
+import {
+  objectDeleteTimeoutMs,
+  objectStoreTimeoutMs
+} from "../../shared/object_cleanup/object_cleanup_task.js";
 import { localMediaUploadDir } from "./local_media_path.js";
 import {
   mediaObjectDeleteFailed,
@@ -262,7 +265,8 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
           ContentType: content.mimeType,
           ContentLength: content.buffer.length,
           CacheControl: "no-store"
-        })
+        }),
+        { abortSignal: AbortSignal.timeout(objectStoreTimeoutMs) }
       );
     } catch {
       throw mediaObjectUploadFailed();
@@ -331,7 +335,8 @@ export class R2MediaStorageDriver implements MediaStorageDriver {
           ContentType: input.mimeType,
           MetadataDirective: "REPLACE",
           CacheControl: "no-store"
-        })
+        }),
+        { abortSignal: AbortSignal.timeout(objectStoreTimeoutMs) }
       );
     } catch {
       throw mediaObjectUploadFailed();

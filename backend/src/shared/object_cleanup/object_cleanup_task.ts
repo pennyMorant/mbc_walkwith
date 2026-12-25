@@ -36,6 +36,12 @@ const claimMs = 5 * 60 * 1000;
 const firstRetryDelayMs = 60 * 1000;
 const longestRetryDelayMs = 6 * 60 * 60 * 1000;
 
+/**
+ * A store that has not answered an upload or a copy by then is given up, so
+ * a new object is bound or discarded well before its task comes due.
+ */
+export const objectStoreTimeoutMs = bindingGraceMs / 2;
+
 /** A deletion is abandoned well before its claim ends. */
 export const objectDeleteTimeoutMs = 30 * 1000;
 

@@ -9,7 +9,10 @@ import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 
 import type { AppConfig } from "../../config/env.js";
-import { objectDeleteTimeoutMs } from "../../shared/object_cleanup/object_cleanup_task.js";
+import {
+  objectDeleteTimeoutMs,
+  objectStoreTimeoutMs
+} from "../../shared/object_cleanup/object_cleanup_task.js";
 import {
   isMissingS3Object,
   objectReadFailed
@@ -69,7 +72,8 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
         Body: input.buffer,
         ContentType: input.mimeType,
         ContentLength: input.buffer.length
-      })
+      }),
+      { abortSignal: AbortSignal.timeout(objectStoreTimeoutMs) }
     );
   }
 

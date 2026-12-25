@@ -37,18 +37,7 @@ export class PostgresSermonAudioCleanupRepository
     input: ScheduleSermonAudioCleanupInput,
     now: Date
   ): Promise<SermonAudioCleanupTaskRecord | null> {
-    const fresh = {
-      sermonId: input.sermonId,
-      reason: input.reason,
-      status: "pending" as const,
-      attempts: 0,
-      lastError: null,
-      completedAt: null,
-      nextAttemptAt: firstCleanupAttemptAt(input.reason, now),
-      claimedUntil: null,
-      createdAt: now,
-      updatedAt: now
-    };
+    const fresh = freshTask(input, now);
     const [row] = await this.db
       .insert(sermonAudioCleanupTasks)
       .values({ storagePath: input.storagePath, ...fresh })
@@ -62,6 +51,20 @@ export class PostgresSermonAudioCleanupRepository
       })
       .returning();
     return row ? toRecord(row) : null;
+  }
+
+  async restart(
+    input: ScheduleSermonAudioCleanupInput,
+    now: Date
+  ): Promise<void> {
+    const fresh = freshTask(input, now);
+    await this.db
+      .insert(sermonAudioCleanupTasks)
+      .values({ storagePath: input.storagePath, ...fresh })
+      .onConflictDoUpdate({
+        target: sermonAudioCleanupTasks.storagePath,
+        set: fresh
+      });
   }
 
   async list(
@@ -164,6 +167,21 @@ function holdsClaim(claimed: SermonAudioCleanupTaskRecord) {
     eq(sermonAudioCleanupTasks.id, claimed.id),
     eq(sermonAudioCleanupTasks.claimedUntil, new Date(claimed.claimedUntil!))
   );
+}
+
+function freshTask(input: ScheduleSermonAudioCleanupInput, now: Date) {
+  return {
+    sermonId: input.sermonId,
+    reason: input.reason,
+    status: "pending" as const,
+    attempts: 0,
+    lastError: null,
+    completedAt: null,
+    nextAttemptAt: firstCleanupAttemptAt(input.reason, now),
+    claimedUntil: null,
+    createdAt: now,
+    updatedAt: now
+  };
 }
 
 type CleanupRow = typeof sermonAudioCleanupTasks.$inferSelect;

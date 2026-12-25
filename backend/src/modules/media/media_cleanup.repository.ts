@@ -31,6 +31,9 @@ export interface MediaCleanupRepository {
     input: ScheduleMediaCleanupInput,
     now: Date
   ): Promise<MediaCleanupTaskRecord | null>;
+  // As schedule, but also takes the task from a running attempt, whose
+  // outcome is then not recorded. Only for an object its owner gave up.
+  restart(input: ScheduleMediaCleanupInput, now: Date): Promise<void>;
   list(query: MediaCleanupListQuery): Promise<ListPage<MediaCleanupTaskRecord>>;
   getById(id: string): Promise<MediaCleanupTaskRecord | null>;
   // Null when no such task can be claimed. A task whose object is in use is

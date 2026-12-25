@@ -44,6 +44,9 @@ export interface SermonAudioCleanupRepository {
     input: ScheduleSermonAudioCleanupInput,
     now: Date
   ): Promise<SermonAudioCleanupTaskRecord | null>;
+  // As schedule, but also takes the task from a running attempt, whose
+  // outcome is then not recorded. Only for an object its owner gave up.
+  restart(input: ScheduleSermonAudioCleanupInput, now: Date): Promise<void>;
   list(
     query: SermonAudioCleanupListQuery
   ): Promise<ListPage<SermonAudioCleanupTask>>;

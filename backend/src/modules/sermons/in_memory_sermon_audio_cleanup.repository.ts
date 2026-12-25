@@ -64,6 +64,24 @@ export class InMemorySermonAudioCleanupRepository
     if (existing && isCleanupClaimed(existing, now)) {
       return null;
     }
+    return this.startOver(existing, input, now);
+  }
+
+  async restart(
+    input: ScheduleSermonAudioCleanupInput,
+    now: Date
+  ): Promise<void> {
+    const existing = [...this.tasks.values()].find(
+      (task) => task.storagePath === input.storagePath
+    );
+    this.startOver(existing, input, now);
+  }
+
+  private startOver(
+    existing: SermonAudioCleanupTaskRecord | undefined,
+    input: ScheduleSermonAudioCleanupInput,
+    now: Date
+  ): SermonAudioCleanupTaskRecord {
     const task: SermonAudioCleanupTaskRecord = {
       id: existing?.id ?? randomUUID(),
       sermonId: input.sermonId,

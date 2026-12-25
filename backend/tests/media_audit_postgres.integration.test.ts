@@ -417,6 +417,64 @@ describeIfDatabase("media audits in Postgres", () => {
     expect(await rows()).toEqual([]);
   });
 
+  it("deletes an upload or copy stored while its overdue cleanup was deleting", async () => {
+    const { db, service, upload, storage, actor, tasks } = setup();
+    const asset = await upload({ consentStatus: "pending" });
+    const [source] = storage.objects;
+    const later = new MediaCleanupService(
+      new PostgresMediaCleanupRepository(db),
+      storage.service,
+      { record: async () => undefined, recordAll: async () => undefined },
+      () => new Date(Date.now() + 16 * 60_000)
+    );
+    const remove = storage.service.delete.bind(storage.service);
+    // The attempt finds nothing to delete, and is recorded only at the end.
+    async function startCleanup(mediaId: string) {
+      const [task] = await db
+        .select()
+        .from(mediaObjectCleanupTasks)
+        .where(eq(mediaObjectCleanupTasks.mediaAssetId, mediaId));
+      let finish!: () => void;
+      const finished = new Promise<void>((resolve) => (finish = resolve));
+      let attempt!: Promise<unknown>;
+      await new Promise<void>((looked) => {
+        vi.spyOn(storage.service, "delete").mockImplementationOnce(
+          async (key) => {
+            await remove(key);
+            looked();
+            await finished;
+          }
+        );
+        attempt = later.retry(task!.id, null);
+      });
+      return async () => {
+        finish();
+        await attempt;
+      };
+    }
+
+    let finish!: () => Promise<void>;
+    let lostId = "";
+    storage.beforePut = async (key) => {
+      storage.beforePut = null;
+      lostId = key.slice(objectKey("", true).length);
+      finish = await startCleanup(lostId);
+    };
+    await expect(upload()).rejects.toThrow("cleanup candidate was not found");
+    await finish();
+    expect([...storage.objects]).toEqual([source]);
+    expect(await tasks(lostId)).toEqual(["unbound_upload:succeeded:1"]);
+
+    storage.beforeCopy = async () => {
+      finish = await startCleanup(asset.id);
+    };
+    await expect(
+      service.update(asset.id, { consentStatus: "approved" }, actor)
+    ).rejects.toThrow();
+    await finish();
+    expect([...storage.objects]).toEqual([source]);
+  });
+
   it("refuses to restrict only the row of a photo that became public", async () => {
     const { service, upload, storage, actor } = setup();
     const { id } = await upload();
