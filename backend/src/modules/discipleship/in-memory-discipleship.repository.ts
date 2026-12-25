@@ -15,6 +15,15 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  AuditLogBuilder,
+  AuditLogInput,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
 import { resolveAssignmentStateAfterProgress } from "./discipleship_status_rules.js";
 
@@ -26,6 +35,8 @@ export class InMemoryDiscipleshipRepository
   private tasks = new Map<string, DiscipleshipTask>();
   private assignments = new Map<string, DiscipleshipAssignment>();
   private progress = new Map<string, DiscipleshipTaskProgress>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listJourneys(
     query: DiscipleshipJourneyListQuery
@@ -51,7 +62,8 @@ export class InMemoryDiscipleshipRepository
   }
 
   async createJourney(
-    input: DiscipleshipJourneyCreateRequest
+    input: DiscipleshipJourneyCreateRequest,
+    audit: AuditLogBuilder<DiscipleshipJourney>
   ): Promise<DiscipleshipJourney> {
     const now = new Date().toISOString();
     const journey: DiscipleshipJourney = {
@@ -62,13 +74,13 @@ export class InMemoryDiscipleshipRepository
       createdAt: now,
       updatedAt: now
     };
-    this.journeys.set(journey.id, journey);
-    return journey;
+    return this.save(this.journeys, journey, audit(journey));
   }
 
   async updateJourney(
     id: string,
-    input: DiscipleshipJourneyUpdateRequest
+    input: DiscipleshipJourneyUpdateRequest,
+    audit: AuditLogBuilder<DiscipleshipJourney>
   ): Promise<DiscipleshipJourney | null> {
     const existing = this.journeys.get(id);
     if (!existing) {
@@ -84,13 +96,13 @@ export class InMemoryDiscipleshipRepository
       status: input.status ?? existing.status,
       updatedAt: new Date().toISOString()
     };
-    this.journeys.set(id, updated);
-    return updated;
+    return this.save(this.journeys, updated, audit(updated));
   }
 
   async createStage(
     journeyId: string,
-    input: DiscipleshipStageCreateRequest
+    input: DiscipleshipStageCreateRequest,
+    audit: AuditLogBuilder<DiscipleshipStage>
   ): Promise<DiscipleshipStage> {
     const now = new Date().toISOString();
     const stage: DiscipleshipStage = {
@@ -102,8 +114,7 @@ export class InMemoryDiscipleshipRepository
       createdAt: now,
       updatedAt: now
     };
-    this.stages.set(stage.id, stage);
-    return stage;
+    return this.save(this.stages, stage, audit(stage));
   }
 
   async getStageById(id: string): Promise<DiscipleshipStage | null> {
@@ -118,7 +129,8 @@ export class InMemoryDiscipleshipRepository
 
   async createTask(
     journeyId: string,
-    input: DiscipleshipTaskCreateRequest
+    input: DiscipleshipTaskCreateRequest,
+    audit: AuditLogBuilder<DiscipleshipTask>
   ): Promise<DiscipleshipTask> {
     const now = new Date().toISOString();
     const task: DiscipleshipTask = {
@@ -134,8 +146,7 @@ export class InMemoryDiscipleshipRepository
       createdAt: now,
       updatedAt: now
     };
-    this.tasks.set(task.id, task);
-    return task;
+    return this.save(this.tasks, task, audit(task));
   }
 
   async getTaskById(id: string): Promise<DiscipleshipTask | null> {
@@ -183,8 +194,11 @@ export class InMemoryDiscipleshipRepository
   }
 
   async createAssignment(
-    input: DiscipleshipAssignmentCreateRequest
+    input: DiscipleshipAssignmentCreateRequest,
+    requireAssignable: (journey: DiscipleshipJourney | null) => void,
+    audit: AuditLogBuilder<DiscipleshipAssignment>
   ): Promise<DiscipleshipAssignment> {
+    requireAssignable(this.journeys.get(input.journeyId) ?? null);
     const now = new Date().toISOString();
     const assignment: DiscipleshipAssignment = {
       id: randomUUID(),
@@ -203,20 +217,23 @@ export class InMemoryDiscipleshipRepository
       createdAt: now,
       updatedAt: now
     };
-    this.assignments.set(assignment.id, assignment);
-    return this.withProgress(assignment);
+    return this.save(this.assignments, assignment, audit(assignment));
   }
 
   async upsertTaskProgress(
     assignmentId: string,
     taskId: string,
-    input: DiscipleshipTaskProgressUpdateRequest
-  ): Promise<DiscipleshipTaskProgress> {
+    input: DiscipleshipTaskProgressUpdateRequest,
+    audit: AuditLogBuilder<DiscipleshipTaskProgress>
+  ): Promise<DiscipleshipTaskProgress | null> {
+    const assignment = this.assignments.get(assignmentId);
+    if (!assignment) {
+      return null;
+    }
     const key = progressKey(assignmentId, taskId);
     const now = new Date().toISOString();
-    const existing = this.progress.get(key);
     const progress: DiscipleshipTaskProgress = {
-      id: existing?.id ?? randomUUID(),
+      id: this.progress.get(key)?.id ?? randomUUID(),
       assignmentId,
       taskId,
       status: input.status,
@@ -224,26 +241,54 @@ export class InMemoryDiscipleshipRepository
       completedAt: input.status === "completed" ? now : null,
       updatedAt: now
     };
-    this.progress.set(key, progress);
-    const assignment = this.assignments.get(assignmentId);
-    if (assignment) {
-      const state = resolveAssignmentStateAfterProgress({
-        current: {
-          status: assignment.status,
-          startedAt: assignment.startedAt,
-          completedAt: assignment.completedAt
-        },
-        taskTotalCount: this.taskCountForJourney(assignment.journeyId),
-        completedTaskCount: this.completedTaskCountForAssignment(assignmentId),
-        now
-      });
-      this.assignments.set(assignmentId, {
-        ...assignment,
-        ...state,
-        updatedAt: now
-      });
-    }
-    return progress;
+    const rollbacks = [
+      rememberEntries(this.assignments, (_, id) => id === assignmentId),
+      rememberEntries(this.progress, (_, id) => id === key)
+    ];
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        this.progress.set(key, progress);
+        const state = resolveAssignmentStateAfterProgress({
+          current: {
+            status: assignment.status,
+            startedAt: assignment.startedAt,
+            completedAt: assignment.completedAt
+          },
+          taskTotalCount: this.taskCountForJourney(assignment.journeyId),
+          completedTaskCount:
+            this.completedTaskCountForAssignment(assignmentId),
+          now
+        });
+        this.assignments.set(assignmentId, {
+          ...assignment,
+          ...state,
+          updatedAt: now
+        });
+        await writer.record(audit(progress));
+        return progress;
+      },
+      () => rollbacks.forEach((rollback) => rollback())
+    );
+  }
+
+  // Like the Postgres transaction: the record is stored with its audit row,
+  // and a failed audit write takes it back.
+  private save<T extends { id: string }>(
+    records: Map<string, T>,
+    record: T,
+    auditRow: AuditLogInput
+  ): Promise<T> {
+    const rollback = rememberEntries(records, (_, id) => id === record.id);
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        records.set(record.id, record);
+        await writer.record(auditRow);
+        return record;
+      },
+      rollback
+    );
   }
 
   private withProgress(

@@ -25,6 +25,13 @@ import type {
   DiscipleshipReferenceDirectory,
   DiscipleshipSourceDirectory
 } from "./discipleship_directories.js";
+import {
+  assignmentCreateAudit,
+  journeyAudit,
+  stageCreateAudit,
+  taskCreateAudit,
+  taskProgressUpdateAudit
+} from "./discipleship_audit.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
 
 export class DiscipleshipService {
@@ -38,21 +45,38 @@ export class DiscipleshipService {
     return this.repository.listJourneys(query);
   }
 
-  createJourney(input: DiscipleshipJourneyCreateRequest) {
-    return this.repository.createJourney(input);
+  createJourney(
+    input: DiscipleshipJourneyCreateRequest,
+    actorAdminUserId: string | null
+  ) {
+    return this.repository.createJourney(input, (journey) =>
+      journeyAudit(actorAdminUserId, "discipleship.journey.create", journey)
+    );
   }
 
-  async updateJourney(id: string, input: DiscipleshipJourneyUpdateRequest) {
-    const journey = await this.repository.updateJourney(id, input);
+  async updateJourney(
+    id: string,
+    input: DiscipleshipJourneyUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const journey = await this.repository.updateJourney(id, input, (updated) =>
+      journeyAudit(actorAdminUserId, "discipleship.journey.update", updated)
+    );
     if (!journey) {
       throw discipleshipJourneyNotFound(id);
     }
     return journey;
   }
 
-  async createStage(journeyId: string, input: DiscipleshipStageCreateRequest) {
+  async createStage(
+    journeyId: string,
+    input: DiscipleshipStageCreateRequest,
+    actorAdminUserId: string | null
+  ) {
     await this.requireJourney(journeyId);
-    return this.repository.createStage(journeyId, input);
+    return this.repository.createStage(journeyId, input, (stage) =>
+      stageCreateAudit(actorAdminUserId, stage)
+    );
   }
 
   async listStagesForJourney(journeyId: string) {
@@ -60,7 +84,11 @@ export class DiscipleshipService {
     return this.repository.listStagesForJourney(journeyId);
   }
 
-  async createTask(journeyId: string, input: DiscipleshipTaskCreateRequest) {
+  async createTask(
+    journeyId: string,
+    input: DiscipleshipTaskCreateRequest,
+    actorAdminUserId: string | null
+  ) {
     await this.requireJourney(journeyId);
     if (input.stageId) {
       const stage = await this.repository.getStageById(input.stageId);
@@ -69,7 +97,9 @@ export class DiscipleshipService {
       }
     }
     await this.assertTaskReference(input);
-    return this.repository.createTask(journeyId, input);
+    return this.repository.createTask(journeyId, input, (task) =>
+      taskCreateAudit(actorAdminUserId, task)
+    );
   }
 
   async listTasksForJourney(journeyId: string) {
@@ -105,9 +135,17 @@ export class DiscipleshipService {
     );
   }
 
-  async createAssignment(input: DiscipleshipAssignmentCreateRequest) {
-    const journey = await this.requireJourney(input.journeyId);
-    assertJourneyCanBeAssigned(journey);
+  async createAssignment(
+    input: DiscipleshipAssignmentCreateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const requireAssignable = (journey: DiscipleshipJourney | null) => {
+      if (!journey) {
+        throw discipleshipJourneyNotFound(input.journeyId);
+      }
+      assertJourneyCanBeAssigned(journey);
+    };
+    requireAssignable(await this.repository.getJourneyById(input.journeyId));
     if (!(await this.sources.exists(input))) {
       throw discipleshipSourceInvalid(
         input.sourceType,
@@ -115,13 +153,18 @@ export class DiscipleshipService {
         input.userId
       );
     }
-    return this.repository.createAssignment(input);
+    return this.repository.createAssignment(
+      input,
+      requireAssignable,
+      (assignment) => assignmentCreateAudit(actorAdminUserId, assignment)
+    );
   }
 
   async updateTaskProgress(
     assignmentId: string,
     taskId: string,
-    input: DiscipleshipTaskProgressUpdateRequest
+    input: DiscipleshipTaskProgressUpdateRequest,
+    actorAdminUserId: string | null
   ) {
     const assignment = await this.repository.getAssignmentById(assignmentId);
     if (!assignment) {
@@ -131,7 +174,16 @@ export class DiscipleshipService {
     if (!task || task.journeyId !== assignment.journeyId) {
       throw discipleshipTaskNotFound(taskId);
     }
-    return this.repository.upsertTaskProgress(assignmentId, taskId, input);
+    const progress = await this.repository.upsertTaskProgress(
+      assignmentId,
+      taskId,
+      input,
+      (updated) => taskProgressUpdateAudit(actorAdminUserId, updated)
+    );
+    if (!progress) {
+      throw discipleshipAssignmentNotFound(assignmentId);
+    }
+    return progress;
   }
 
   private async requireJourney(journeyId: string) {

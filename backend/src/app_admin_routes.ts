@@ -118,7 +118,6 @@ export async function registerAdminAppRoutes(
   await registerAdminDiscipleshipRoutes(
     app,
     dependencies.discipleshipService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminPrayerRequestRoutes(

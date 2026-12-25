@@ -7,19 +7,13 @@ import {
   discipleshipStageCreateRequestSchema,
   discipleshipTaskCreateRequestSchema,
   discipleshipTaskProgressUpdateRequestSchema,
-  type AdminPermission,
-  type DiscipleshipAssignment,
-  type DiscipleshipJourney,
-  type DiscipleshipStage,
-  type DiscipleshipTask,
-  type DiscipleshipTaskProgress
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import type { DiscipleshipService } from "../../discipleship/discipleship.service.js";
 
 type AdminPreHandler = (
@@ -32,7 +26,6 @@ type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 export async function registerAdminDiscipleshipRoutes(
   app: FastifyInstance,
   service: DiscipleshipService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -55,14 +48,10 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipJourneyCreateRequestSchema,
         request.body
       );
-      const journey = await service.createJourney(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "discipleship.journey.create",
-        resourceType: "discipleship_journey",
-        resourceId: journey.id,
-        afterJson: journeyAuditSnapshot(journey)
-      });
+      const journey = await service.createJourney(
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(journey);
     }
   );
@@ -76,14 +65,11 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipJourneyUpdateRequestSchema,
         request.body ?? {}
       );
-      const journey = await service.updateJourney(params.journeyId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "discipleship.journey.update",
-        resourceType: "discipleship_journey",
-        resourceId: journey.id,
-        afterJson: journeyAuditSnapshot(journey)
-      });
+      const journey = await service.updateJourney(
+        params.journeyId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(journey);
     }
   );
@@ -97,14 +83,11 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipStageCreateRequestSchema,
         request.body
       );
-      const stage = await service.createStage(params.journeyId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "discipleship.stage.create",
-        resourceType: "discipleship_stage",
-        resourceId: stage.id,
-        afterJson: stageAuditSnapshot(stage)
-      });
+      const stage = await service.createStage(
+        params.journeyId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(stage);
     }
   );
@@ -127,14 +110,11 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipTaskCreateRequestSchema,
         request.body
       );
-      const task = await service.createTask(params.journeyId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "discipleship.task.create",
-        resourceType: "discipleship_task",
-        resourceId: task.id,
-        afterJson: taskAuditSnapshot(task)
-      });
+      const task = await service.createTask(
+        params.journeyId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(task);
     }
   );
@@ -168,14 +148,10 @@ export async function registerAdminDiscipleshipRoutes(
         discipleshipAssignmentCreateRequestSchema,
         request.body
       );
-      const assignment = await service.createAssignment(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "discipleship.assignment.create",
-        resourceType: "discipleship_assignment",
-        resourceId: assignment.id,
-        afterJson: assignmentAuditSnapshot(assignment)
-      });
+      const assignment = await service.createAssignment(
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(assignment);
     }
   );
@@ -192,15 +168,9 @@ export async function registerAdminDiscipleshipRoutes(
       const progress = await service.updateTaskProgress(
         params.assignmentId,
         params.taskId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "discipleship.task_progress.update",
-        resourceType: "discipleship_task_progress",
-        resourceId: progress.id,
-        afterJson: progressAuditSnapshot(progress)
-      });
       return ok(progress);
     }
   );
@@ -214,50 +184,3 @@ const taskProgressParamsSchema = z.object({
   assignmentId: z.string(),
   taskId: z.string()
 });
-
-function journeyAuditSnapshot(journey: DiscipleshipJourney) {
-  return {
-    id: journey.id,
-    status: journey.status
-  };
-}
-
-function stageAuditSnapshot(stage: DiscipleshipStage) {
-  return {
-    id: stage.id,
-    journeyId: stage.journeyId,
-    position: stage.position
-  };
-}
-
-function taskAuditSnapshot(task: DiscipleshipTask) {
-  return {
-    id: task.id,
-    journeyId: task.journeyId,
-    stageId: task.stageId,
-    referenceType: task.referenceType,
-    hasReferenceId: task.referenceId.trim().length > 0,
-    required: task.required,
-    position: task.position
-  };
-}
-
-function assignmentAuditSnapshot(assignment: DiscipleshipAssignment) {
-  return {
-    id: assignment.id,
-    journeyId: assignment.journeyId,
-    userId: assignment.userId,
-    status: assignment.status,
-    assigneeAdminUserId: assignment.assigneeAdminUserId
-  };
-}
-
-function progressAuditSnapshot(progress: DiscipleshipTaskProgress) {
-  return {
-    id: progress.id,
-    assignmentId: progress.assignmentId,
-    taskId: progress.taskId,
-    status: progress.status,
-    hasNote: progress.note.trim().length > 0
-  };
-}

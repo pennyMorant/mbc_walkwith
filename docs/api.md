@@ -1775,6 +1775,9 @@ PATCH  /v1/admin/discipleship/assignments/:assignmentId/tasks/:taskId
 
 Auth: admin with `discipleship:read` or `discipleship:manage`.
 
+Each change commits with its audit row, or not at all. Creating an assignment
+checks that the journey is `active` in the same transaction.
+
 Task progress writes contain status and note only. `completedAt` is generated or
 cleared by the backend from the submitted status and is never client-owned.
 

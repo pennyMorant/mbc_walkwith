@@ -137,7 +137,7 @@ export function createAppRepositories(
     : new InMemoryNewcomerRepository(auditRepository);
   const discipleshipRepository = db
     ? new PostgresDiscipleshipRepository(db)
-    : new InMemoryDiscipleshipRepository();
+    : new InMemoryDiscipleshipRepository(auditRepository);
   const sermonDiscussionGuideRepository = db
     ? new PostgresSermonDiscussionGuideRepository(db)
     : new InMemorySermonDiscussionGuideRepository();

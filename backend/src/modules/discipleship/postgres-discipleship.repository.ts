@@ -15,7 +15,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   discipleshipAssignments,
   discipleshipJourneys,
@@ -23,6 +23,8 @@ import {
   discipleshipTaskProgress,
   discipleshipTasks
 } from "../../shared/db/schema/discipleship.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
 import { resolveAssignmentStateAfterProgress } from "./discipleship_status_rules.js";
 
@@ -62,65 +64,76 @@ export class PostgresDiscipleshipRepository
   }
 
   async createJourney(
-    input: DiscipleshipJourneyCreateRequest
+    input: DiscipleshipJourneyCreateRequest,
+    audit: AuditLogBuilder<DiscipleshipJourney>
   ): Promise<DiscipleshipJourney> {
-    const [row] = await this.db
-      .insert(discipleshipJourneys)
-      .values({
-        title: input.title.trim(),
-        description: input.description.trim(),
-        status: input.status,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create discipleship journey.");
-    }
-    return journeyFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(discipleshipJourneys)
+        .values({
+          title: input.title.trim(),
+          description: input.description.trim(),
+          status: input.status,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create discipleship journey.");
+      }
+      const created = journeyFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(created));
+      return created;
+    });
   }
 
   async updateJourney(
     id: string,
-    input: DiscipleshipJourneyUpdateRequest
+    input: DiscipleshipJourneyUpdateRequest,
+    audit: AuditLogBuilder<DiscipleshipJourney>
   ): Promise<DiscipleshipJourney | null> {
-    const existing = await this.getJourneyById(id);
-    if (!existing) {
-      return null;
-    }
-    const [row] = await this.db
-      .update(discipleshipJourneys)
-      .set({
-        title: input.title === undefined ? existing.title : input.title.trim(),
-        description:
-          input.description === undefined
-            ? existing.description
-            : input.description.trim(),
-        status: input.status ?? existing.status,
-        updatedAt: new Date()
-      })
-      .where(eq(discipleshipJourneys.id, id))
-      .returning();
-    return row ? journeyFromRow(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .update(discipleshipJourneys)
+        .set({
+          title: input.title?.trim(),
+          description: input.description?.trim(),
+          status: input.status,
+          updatedAt: new Date()
+        })
+        .where(eq(discipleshipJourneys.id, id))
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const journey = journeyFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(journey));
+      return journey;
+    });
   }
 
   async createStage(
     journeyId: string,
-    input: DiscipleshipStageCreateRequest
+    input: DiscipleshipStageCreateRequest,
+    audit: AuditLogBuilder<DiscipleshipStage>
   ): Promise<DiscipleshipStage> {
-    const [row] = await this.db
-      .insert(discipleshipStages)
-      .values({
-        journeyId,
-        title: input.title.trim(),
-        description: input.description.trim(),
-        position: input.position,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create discipleship stage.");
-    }
-    return stageFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(discipleshipStages)
+        .values({
+          journeyId,
+          title: input.title.trim(),
+          description: input.description.trim(),
+          position: input.position,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create discipleship stage.");
+      }
+      const created = stageFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(created));
+      return created;
+    });
   }
 
   async getStageById(id: string): Promise<DiscipleshipStage | null> {
@@ -147,26 +160,31 @@ export class PostgresDiscipleshipRepository
 
   async createTask(
     journeyId: string,
-    input: DiscipleshipTaskCreateRequest
+    input: DiscipleshipTaskCreateRequest,
+    audit: AuditLogBuilder<DiscipleshipTask>
   ): Promise<DiscipleshipTask> {
-    const [row] = await this.db
-      .insert(discipleshipTasks)
-      .values({
-        journeyId,
-        stageId: input.stageId ?? null,
-        title: input.title.trim(),
-        description: input.description.trim(),
-        referenceType: input.referenceType,
-        referenceId: input.referenceId.trim(),
-        required: input.required,
-        position: input.position,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create discipleship task.");
-    }
-    return taskFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(discipleshipTasks)
+        .values({
+          journeyId,
+          stageId: input.stageId ?? null,
+          title: input.title.trim(),
+          description: input.description.trim(),
+          referenceType: input.referenceType,
+          referenceId: input.referenceId.trim(),
+          required: input.required,
+          position: input.position,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create discipleship task.");
+      }
+      const created = taskFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(created));
+      return created;
+    });
   }
 
   async getTaskById(id: string): Promise<DiscipleshipTask | null> {
@@ -209,7 +227,7 @@ export class PostgresDiscipleshipRepository
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(discipleshipAssignments.updatedAt))
       .limit(query.limit);
-    return Promise.all(rows.map((row) => this.assignmentFromRow(row)));
+    return Promise.all(rows.map((row) => assignmentFromRow(this.db, row)));
   }
 
   listAssignmentsForUser(userId: string): Promise<DiscipleshipAssignment[]> {
@@ -224,65 +242,83 @@ export class PostgresDiscipleshipRepository
       .from(discipleshipAssignments)
       .where(eq(discipleshipAssignments.id, id))
       .limit(1);
-    return row ? this.assignmentFromRow(row) : null;
+    return row ? assignmentFromRow(this.db, row) : null;
   }
 
   async createAssignment(
-    input: DiscipleshipAssignmentCreateRequest
+    input: DiscipleshipAssignmentCreateRequest,
+    requireAssignable: (journey: DiscipleshipJourney | null) => void,
+    audit: AuditLogBuilder<DiscipleshipAssignment>
   ): Promise<DiscipleshipAssignment> {
-    const [row] = await this.db
-      .insert(discipleshipAssignments)
-      .values({
-        journeyId: input.journeyId,
-        userId: input.userId.trim(),
-        sourceType: input.sourceType,
-        sourceId: input.sourceId ?? null,
-        assigneeAdminUserId: input.assigneeAdminUserId ?? null,
-        assigneeName: input.assigneeName.trim(),
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create discipleship assignment.");
-    }
-    return this.assignmentFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      // Held until commit, so the journey cannot be paused in between;
+      // assignments of the same journey do not wait for each other.
+      const [journey] = await transaction
+        .select()
+        .from(discipleshipJourneys)
+        .where(eq(discipleshipJourneys.id, input.journeyId))
+        .for("share");
+      requireAssignable(journey ? journeyFromRow(journey) : null);
+      const [row] = await transaction
+        .insert(discipleshipAssignments)
+        .values({
+          journeyId: input.journeyId,
+          userId: input.userId.trim(),
+          sourceType: input.sourceType,
+          sourceId: input.sourceId ?? null,
+          assigneeAdminUserId: input.assigneeAdminUserId ?? null,
+          assigneeName: input.assigneeName.trim(),
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create discipleship assignment.");
+      }
+      const assignment = await assignmentFromRow(transaction, row);
+      await new PostgresAuditRepository(transaction).record(audit(assignment));
+      return assignment;
+    });
   }
 
   async upsertTaskProgress(
     assignmentId: string,
     taskId: string,
-    input: DiscipleshipTaskProgressUpdateRequest
-  ): Promise<DiscipleshipTaskProgress> {
-    const now = new Date();
-    const completedAt = input.status === "completed" ? now : null;
-    const [row] = await this.db
-      .insert(discipleshipTaskProgress)
-      .values({
-        assignmentId,
-        taskId,
+    input: DiscipleshipTaskProgressUpdateRequest,
+    audit: AuditLogBuilder<DiscipleshipTaskProgress>
+  ): Promise<DiscipleshipTaskProgress | null> {
+    return this.db.transaction(async (transaction) => {
+      // Updates of one assignment take turns, so each derives the status
+      // from every task the earlier ones completed.
+      const [locked] = await transaction
+        .select()
+        .from(discipleshipAssignments)
+        .where(eq(discipleshipAssignments.id, assignmentId))
+        .for("update");
+      if (!locked) {
+        return null;
+      }
+      const now = new Date();
+      const values = {
         status: input.status,
         note: input.note.trim(),
-        completedAt,
+        completedAt: input.status === "completed" ? now : null,
         updatedAt: now
-      })
-      .onConflictDoUpdate({
-        target: [
-          discipleshipTaskProgress.assignmentId,
-          discipleshipTaskProgress.taskId
-        ],
-        set: {
-          status: input.status,
-          note: input.note.trim(),
-          completedAt,
-          updatedAt: now
-        }
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to update discipleship task progress.");
-    }
-    const assignment = await this.getAssignmentById(assignmentId);
-    if (assignment) {
+      };
+      const [row] = await transaction
+        .insert(discipleshipTaskProgress)
+        .values({ assignmentId, taskId, ...values })
+        .onConflictDoUpdate({
+          target: [
+            discipleshipTaskProgress.assignmentId,
+            discipleshipTaskProgress.taskId
+          ],
+          set: values
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to update discipleship task progress.");
+      }
+      const assignment = await assignmentFromRow(transaction, locked);
       const state = resolveAssignmentStateAfterProgress({
         current: {
           status: assignment.status,
@@ -293,7 +329,7 @@ export class PostgresDiscipleshipRepository
         completedTaskCount: assignment.completedTaskCount,
         now: now.toISOString()
       });
-      await this.db
+      await transaction
         .update(discipleshipAssignments)
         .set({
           status: state.status,
@@ -302,55 +338,45 @@ export class PostgresDiscipleshipRepository
           updatedAt: now
         })
         .where(eq(discipleshipAssignments.id, assignmentId));
-    } else {
-      await this.db
-        .update(discipleshipAssignments)
-        .set({ updatedAt: now })
-        .where(eq(discipleshipAssignments.id, assignmentId));
-    }
-    return progressFromRow(row);
+      const progress = progressFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(progress));
+      return progress;
+    });
   }
+}
 
-  private async assignmentFromRow(
-    row: typeof discipleshipAssignments.$inferSelect
-  ): Promise<DiscipleshipAssignment> {
-    const progress = await this.progressForAssignment(row.id);
-    return {
-      id: row.id,
-      journeyId: row.journeyId,
-      userId: row.userId,
-      sourceType: row.sourceType,
-      sourceId: row.sourceId,
-      assigneeAdminUserId: row.assigneeAdminUserId,
-      assigneeName: row.assigneeName,
-      status: row.status,
-      startedAt: row.startedAt?.toISOString() ?? null,
-      completedAt: row.completedAt?.toISOString() ?? null,
-      taskTotalCount: await this.taskCountForJourney(row.journeyId),
-      completedTaskCount: progress.filter(
-        (item) => item.status === "completed"
-      ).length,
-      progress,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString()
-    };
-  }
-
-  private async taskCountForJourney(journeyId: string) {
-    const [row] = await this.db
-      .select({ value: count() })
-      .from(discipleshipTasks)
-      .where(eq(discipleshipTasks.journeyId, journeyId));
-    return Number(row?.value ?? 0);
-  }
-
-  private async progressForAssignment(assignmentId: string) {
-    const rows = await this.db
-      .select()
-      .from(discipleshipTaskProgress)
-      .where(eq(discipleshipTaskProgress.assignmentId, assignmentId));
-    return rows.map(progressFromRow);
-  }
+/** Reads the counts through db: the caller's transaction when it has one. */
+async function assignmentFromRow(
+  db: AppDbOrTransaction,
+  row: typeof discipleshipAssignments.$inferSelect
+): Promise<DiscipleshipAssignment> {
+  const progressRows = await db
+    .select()
+    .from(discipleshipTaskProgress)
+    .where(eq(discipleshipTaskProgress.assignmentId, row.id));
+  const [tasks] = await db
+    .select({ value: count() })
+    .from(discipleshipTasks)
+    .where(eq(discipleshipTasks.journeyId, row.journeyId));
+  const progress = progressRows.map(progressFromRow);
+  return {
+    id: row.id,
+    journeyId: row.journeyId,
+    userId: row.userId,
+    sourceType: row.sourceType,
+    sourceId: row.sourceId,
+    assigneeAdminUserId: row.assigneeAdminUserId,
+    assigneeName: row.assigneeName,
+    status: row.status,
+    startedAt: row.startedAt?.toISOString() ?? null,
+    completedAt: row.completedAt?.toISOString() ?? null,
+    taskTotalCount: Number(tasks?.value ?? 0),
+    completedTaskCount: progress.filter((item) => item.status === "completed")
+      .length,
+    progress,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString()
+  };
 }
 
 function journeyFromRow(
