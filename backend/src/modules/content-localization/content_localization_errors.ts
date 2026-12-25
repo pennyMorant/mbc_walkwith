@@ -25,6 +25,20 @@ export function contentLocalizationSourceChanged() {
   });
 }
 
+/** An admin saved this language while its automatic translation ran. */
+export function contentLocalizationTranslationChanged() {
+  return appError({
+    code: "content_localization_translation_changed",
+    message:
+      "Someone saved this translation while the automatic one was being made. Theirs was kept.",
+    statusCode: 409,
+    category: "state_conflict",
+    sourceLayer: "feature",
+    retryable: false,
+    nextAction: "refresh"
+  });
+}
+
 export function contentLocalizationFieldsInvalid() {
   return appError({
     code: "content_localization_fields_invalid",

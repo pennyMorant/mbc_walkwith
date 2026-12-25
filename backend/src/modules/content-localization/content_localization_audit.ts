@@ -6,8 +6,8 @@ import type {
 import type { AuditLogInput } from "../audit/audit.repository.js";
 
 /**
- * The audit row for a translation an admin saved by hand; written in its
- * transaction. It names the translated fields, never their text.
+ * The audit row for a translation an admin wrote (`source` "admin") or had
+ * generated ("ai"); written in its transaction. It names the translated fields, never their text.
  */
 export function contentLocalizationUpdateAudit(
   actorAdminUserId: string,
@@ -23,7 +23,7 @@ export function contentLocalizationUpdateAudit(
     afterJson: {
       locale: input.locale,
       sourceVersion: input.sourceVersion,
-      source: "admin",
+      source: input.source,
       fields: Object.keys(input.fields)
     }
   };

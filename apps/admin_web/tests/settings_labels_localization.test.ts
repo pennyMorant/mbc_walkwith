@@ -49,7 +49,8 @@ afterAll(() => {
 
 const locales = ["en", "es", "zh-Hans", "zh-Hant"] as const;
 
-// The keys the backend seeds (backend/src/modules/settings/settings_seed_data.ts)
+// The keys the backend seeds (backend/src/modules/settings/settings_seed_data.ts),
+// without the internal ones it never lists,
 // and the per-language public website sections.
 const seededKeys = [
   "church.name",
@@ -60,7 +61,6 @@ const seededKeys = [
   "church.contactPhone",
   "church.contactEmail",
   "app.defaultLocale",
-  "ai.runtime",
   "features.prayerEnabled",
   "features.givingEnabled",
   "member.registrationMode",

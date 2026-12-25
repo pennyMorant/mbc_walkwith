@@ -90,11 +90,11 @@
   `media.cleanup.retry`，以及生活动态图片上传 `life_post.upload_image`）。对象存储操作在事务
   外：上传或迁移的事务回滚时删除新对象，旧对象在提交后删除。自动清理重试不写审计。
 - 已按此规则：后台设置（`setting.update`，首次修改时 `before` 是默认值）。
-- 已按此规则：后台手动保存的译文（`content_localization.update`，只记录字段名，不记录
-  译文；写入事务会锁定源内容并再次核对 revision，源内容已变更时返回
+- 已按此规则：后台保存的译文（`content_localization.update`，`source` 是 `admin`（手工）
+  或 `ai`（自动翻译），只记录字段名，不记录译文；写入事务会锁定源内容并再次核对 revision，源内容已变更时返回
   `409 content_localization_source_changed`）。
 - 已按此规则：AI provider、policy 和 budget 配置（`ai.provider.update`、
-  `ai.policy.update`、`ai.budget.update`，不记录密钥）。运行中的配置在提交后才切换。
+  `ai.policy.update`、`ai.budget.update`，不记录密钥）。每次使用都读取已保存的配置，所有 API 进程同时生效。
   AI provider 调用记录（测试、草稿、学习、翻译）是外部调用日志，不是改动，仍由调用方逐次写入。
 - 已按此规则：单个通知投递的取消和重试（`notification.delivery.cancel`、
   `notification.delivery.retry_one`）。推送在事务外先发送，投递结果和审计行一起提交；

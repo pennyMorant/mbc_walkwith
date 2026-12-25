@@ -165,4 +165,84 @@ describe("content localization routes", () => {
     );
     await harness.close();
   });
+
+  it("keeps a translation an admin saves while the automatic one is made", async () => {
+    let duringTranslation: (() => Promise<void>) | null = null;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      await duringTranslation?.();
+      duringTranslation = null;
+      const request = JSON.parse(String(init.body)) as {
+        messages: Array<{ content: string }>;
+      };
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: request.messages[1]!.content } }],
+          usage: { prompt_tokens: 4, completion_tokens: 5, total_tokens: 9 }
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }));
+    const harness = await buildTestApp({
+      aiProvider: "openai_compatible",
+      aiApiKey: "test-key",
+      aiBaseUrl: "https://relay.example.com/v1",
+      aiModel: "test-model"
+    });
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const headers = { authorization: `Bearer ${accessToken}` };
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/admin/life-posts",
+      headers,
+      payload: { type: "announcement", title: "Prayer Night", body: "Join us.", visibility: "private" }
+    });
+    const post = created.json().data as { id: string; revision: number };
+    const url = `/v1/admin/content-localizations/life_post/${post.id}`;
+    const save = (title: string) =>
+      app.inject({
+        method: "PUT",
+        url: `${url}/es`,
+        headers,
+        payload: { sourceVersion: post.revision, fields: { title } }
+      });
+    const generate = () =>
+      app.inject({
+        method: "POST",
+        url: `${url}/es/auto-translate`,
+        headers,
+        payload: { sourceVersion: post.revision }
+      });
+    const stored = async () =>
+      (await app.inject({ method: "GET", url, headers })).json().data.items;
+
+    duringTranslation = async () => {
+      expect((await save("Noche de oración")).statusCode).toBe(200);
+    };
+    const refused = await generate();
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.code).toBe(
+      "content_localization_translation_changed"
+    );
+    expect(await stored()).toMatchObject([
+      { source: "admin", fields: { title: "Noche de oración" } }
+    ]);
+
+    // Asked for again, now over a translation the admin has seen.
+    expect((await generate()).statusCode).toBe(200);
+    expect(await stored()).toMatchObject([
+      { source: "ai", fields: { title: "Prayer Night" } }
+    ]);
+    const audits = await app.inject({
+      method: "GET",
+      url: `/v1/admin/audit-logs?action=content_localization.update&resourceId=${post.id}`,
+      headers
+    });
+    expect(
+      audits.json().data.items.map(
+        (item: { afterJson: { source: string } }) => item.afterJson.source
+      )
+    ).toEqual(["ai", "admin"]);
+    await harness.close();
+  });
 });

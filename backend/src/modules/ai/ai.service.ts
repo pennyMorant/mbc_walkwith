@@ -29,22 +29,26 @@ const supportedMemberTasks: MemberAiTask[] = [
   "sermon_qa"
 ];
 
+type ProviderResolver = (
+  task: AiTask | "content_translation"
+) => Promise<AiProvider>;
+
 type AiServiceOptions = {
   auditEnabled: boolean;
   maxOutputTokens: number;
 };
 
 export class AiService {
-  private providerResolver: (task: AiTask | "content_translation") => AiProvider;
+  private providerResolver: ProviderResolver;
 
   constructor(
     private readonly provider: AiProvider,
     private readonly options: AiServiceOptions
   ) {
-    this.providerResolver = () => this.provider;
+    this.providerResolver = async () => this.provider;
   }
 
-  setProviderResolver(resolver: (task: AiTask | "content_translation") => AiProvider) {
+  setProviderResolver(resolver: ProviderResolver) {
     this.providerResolver = resolver;
   }
 
@@ -52,8 +56,8 @@ export class AiService {
     return this.options.auditEnabled;
   }
 
-  status(): AiStatusResponse {
-    const provider = this.providerResolver("life_post_draft");
+  async status(): Promise<AiStatusResponse> {
+    const provider = await this.providerResolver("life_post_draft");
     return {
       enabled: provider.enabled,
       provider: provider.id,
@@ -77,7 +81,7 @@ export class AiService {
   }
 
   async translateContent(locale: AiLocale, fields: Record<string, string>) {
-    const provider = this.providerResolver("content_translation");
+    const provider = await this.providerResolver("content_translation");
     const result = await provider.generateText({
       systemPrompt: [
         "You translate approved church content.",
@@ -104,7 +108,7 @@ export class AiService {
       throw aiTaskInputRequired(task);
     }
 
-    const provider = this.providerResolver(task);
+    const provider = await this.providerResolver(task);
     const result = await provider.generateText({
       systemPrompt: buildSystemPrompt(task, locale),
       userPrompt: buildUserPrompt(task, input),

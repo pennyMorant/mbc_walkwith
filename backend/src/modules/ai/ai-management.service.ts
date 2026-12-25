@@ -13,13 +13,15 @@ import type {
   AiModelPolicyUpdate,
   AiProviderConfig,
   AiProviderConfigUpdate,
+  AiTask,
   AiUsageRecord
 } from "@mbc/api-contracts";
 
 import type { AppConfig } from "../../config/env.js";
 import type { AuditLogInput } from "../audit/audit.repository.js";
 import type { AuditService } from "../audit/audit.service.js";
-import type { SettingsService } from "../settings/settings.service.js";
+import { aiRuntimeSettingKey } from "../settings/internal_settings.js";
+import type { SettingsRepository } from "../settings/settings.repository.js";
 import { DisabledAiProvider, MisconfiguredAiProvider } from "./disabled-ai.provider.js";
 import { GeminiAiProvider } from "./gemini-ai.provider.js";
 import { OpenAiCompatibleAiProvider } from "./openai-compatible-ai.provider.js";
@@ -33,7 +35,6 @@ import type { AiProvider } from "./ai.provider.js";
 import type { AiService } from "./ai.service.js";
 import { appError } from "../../shared/http/app-error.js";
 
-const runtimeSettingKey = "ai.runtime";
 const capabilities: AiCapability[] = [
   "content_translation",
   "admin_drafts",
@@ -49,37 +50,38 @@ type StoredRuntime = {
   budget: AiBudgetPolicy;
 };
 
+/**
+ * The AI configuration: providers with their encrypted keys, a policy for
+ * each capability, and the token budget. Every use reads the stored one, so
+ * all API processes follow a change at once.
+ */
 export class AiManagementService {
-  private runtime: StoredRuntime;
-  private lastChange: Promise<unknown> = Promise.resolve();
+  // In effect until an admin stores a configuration.
+  private readonly environmentRuntime: StoredRuntime;
 
   constructor(
     private readonly config: AppConfig,
-    private readonly settings: SettingsService,
+    private readonly settings: SettingsRepository,
     private readonly audit: AuditService,
     private readonly aiService: AiService
   ) {
-    this.runtime = defaultRuntime(config);
-  }
-
-  async initialize() {
-    const setting = await this.settings.getByKey(runtimeSettingKey);
-    if (setting?.value) {
-      this.runtime = parseRuntime(setting.value, this.config);
-    }
-    this.applyRuntime();
+    this.environmentRuntime = defaultRuntime(config);
+    this.aiService.setProviderResolver((task) => this.providerForTask(task));
   }
 
   async overview(): Promise<AiManagementOverview> {
-    const allUsage = await this.listUsage();
+    const [runtime, allUsage] = await Promise.all([
+      this.loadRuntime(),
+      this.listUsage()
+    ]);
     const usage = allUsage.slice(0, 200);
     const now = new Date();
     const todayKey = now.toISOString().slice(0, 10);
     const monthKey = now.toISOString().slice(0, 7);
     return {
-      providers: this.runtime.providers.map((provider) => publicProvider(provider, this.config.authSecret)),
-      policies: this.runtime.policies,
-      budget: this.runtime.budget,
+      providers: runtime.providers.map((provider) => publicProvider(provider, this.config.authSecret)),
+      policies: runtime.policies,
+      budget: runtime.budget,
       usage,
       todayTokens: tokenTotal(allUsage.filter((item) => item.createdAt.startsWith(todayKey))),
       monthTokens: tokenTotal(allUsage.filter((item) => item.createdAt.startsWith(monthKey)))
@@ -152,8 +154,9 @@ export class AiManagementService {
     task: string,
     reservation: { inputCharacters: number; providerCalls?: number }
   ) {
-    const policy = this.runtime.policies.find((item) => item.capability === capabilityForTask(task));
-    if (!policy || (this.runtime.budget.dailyTokenLimit === null && this.runtime.budget.monthlyTokenLimit === null)) return;
+    const { policies, budget } = await this.loadRuntime();
+    const policy = policies.find((item) => item.capability === capabilityForTask(task));
+    if (!policy || (budget.dailyTokenLimit === null && budget.monthlyTokenLimit === null)) return;
     const usage = await this.listUsage();
     const now = new Date();
     const day = now.toISOString().slice(0, 10);
@@ -163,13 +166,13 @@ export class AiManagementService {
     const providerCalls = Math.max(1, Math.trunc(reservation.providerCalls ?? 1));
     const inputTokens = Math.max(0, Math.ceil(reservation.inputCharacters * 2));
     const reservedTokens = inputTokens + policy.maxOutputTokens * providerCalls;
-    if ((this.runtime.budget.dailyTokenLimit !== null && daily + reservedTokens > this.runtime.budget.dailyTokenLimit) || (this.runtime.budget.monthlyTokenLimit !== null && monthly + reservedTokens > this.runtime.budget.monthlyTokenLimit)) {
+    if ((budget.dailyTokenLimit !== null && daily + reservedTokens > budget.dailyTokenLimit) || (budget.monthlyTokenLimit !== null && monthly + reservedTokens > budget.monthlyTokenLimit)) {
       throw appError({ code: "ai_token_quota_exceeded", message: "AI token quota reached.", statusCode: 429, category: "ai_budget", sourceLayer: "capability", retryable: false, nextAction: "review_budget" });
     }
   }
 
   async testProvider(id: string) {
-    const provider = this.providerFor(id, undefined);
+    const provider = this.providerFor(await this.loadRuntime(), id, undefined);
     if (!provider.enabled) {
       return { ok: false, provider: provider.id, model: provider.model, latencyMs: null, errorCode: "ai_provider_disabled" };
     }
@@ -186,52 +189,57 @@ export class AiManagementService {
     return records.flatMap((record) => usageRecordFromAudit(record));
   }
 
+  private async loadRuntime(): Promise<StoredRuntime> {
+    const setting = await this.settings.getByKey(aiRuntimeSettingKey);
+    return parseRuntime(setting?.value) ?? this.environmentRuntime;
+  }
+
   /**
-   * Stores a configuration change with its audit row in one transaction and
-   * only then uses it, so a failed one leaves the running configuration as it
-   * was. Changes run one at a time: the configuration is stored as one value,
-   * and each change builds on the one before it.
+   * Stores a configuration change with its audit row in one transaction. The
+   * configuration is one stored value: the change builds on it while it is
+   * locked, so changes made at the same time, in any process, all stay.
    */
-  private changeRuntime<T>(
+  private async changeRuntime<T>(
     change: (runtime: StoredRuntime) => {
       runtime: StoredRuntime;
       saved: T;
       audit: AuditLogInput;
     }
   ): Promise<T> {
-    const result = this.lastChange.then(async () => {
-      const { runtime, saved, audit } = change(this.runtime);
-      await this.settings.update(
-        runtimeSettingKey,
-        { value: runtime },
-        () => audit
+    let result: { saved: T } | undefined;
+    await this.settings.change(aiRuntimeSettingKey, (before) => {
+      const { runtime, saved, audit } = change(
+        parseRuntime(before.value) ?? this.environmentRuntime
       );
-      this.runtime = runtime;
-      this.applyRuntime();
-      return saved;
+      result = { saved };
+      return { value: runtime, audit: () => audit };
     });
-    this.lastChange = result.catch(() => undefined);
-    return result;
+    if (!result) {
+      throw new Error("The AI configuration setting is missing.");
+    }
+    return result.saved;
   }
 
-  private applyRuntime() {
-    this.aiService.setProviderResolver((task) => {
-      const capability = capabilityForTask(task);
-      const policy = this.runtime.policies.find((item) => item.capability === capability);
-      const primary = this.providerFor(policy?.providerId, policy?.model, policy);
-      const fallback = policy?.fallbackProviderId
-        ? this.providerFor(policy.fallbackProviderId, policy.fallbackModel ?? undefined, policy)
-        : null;
-      return new FallbackAiProvider(primary, fallback);
-    });
+  private async providerForTask(
+    task: AiTask | "content_translation"
+  ): Promise<AiProvider> {
+    const runtime = await this.loadRuntime();
+    const capability = capabilityForTask(task);
+    const policy = runtime.policies.find((item) => item.capability === capability);
+    const primary = this.providerFor(runtime, policy?.providerId, policy?.model, policy);
+    const fallback = policy?.fallbackProviderId
+      ? this.providerFor(runtime, policy.fallbackProviderId, policy.fallbackModel ?? undefined, policy)
+      : null;
+    return new FallbackAiProvider(primary, fallback);
   }
 
   private providerFor(
+    runtime: StoredRuntime,
     providerId: string | undefined,
     model: string | undefined,
     policy?: Pick<AiModelPolicy, "timeoutMs" | "maxOutputTokens">
   ): AiProvider {
-    const configured = this.runtime.providers.find((item) => item.id === providerId);
+    const configured = runtime.providers.find((item) => item.id === providerId);
     if (!configured || !configured.enabled || !configured.encryptedApiKey) {
       return new DisabledAiProvider();
     }
@@ -302,10 +310,10 @@ function defaultRuntime(config: AppConfig): StoredRuntime {
   };
 }
 
-function parseRuntime(value: unknown, config: AppConfig): StoredRuntime {
-  if (!value || typeof value !== "object") return defaultRuntime(config);
+function parseRuntime(value: unknown): StoredRuntime | null {
+  if (!value || typeof value !== "object") return null;
   const candidate = value as Partial<StoredRuntime>;
-  if (!Array.isArray(candidate.providers) || !Array.isArray(candidate.policies)) return defaultRuntime(config);
+  if (!Array.isArray(candidate.providers) || !Array.isArray(candidate.policies)) return null;
   return {
     providers: candidate.providers as StoredProvider[],
     policies: candidate.policies as AiModelPolicy[],

@@ -459,6 +459,10 @@ refuses, with `400 setting_value_invalid`, a map link that is not an
 `+ ( ) . -` (or fewer than three digits), and an email that is not an address.
 An empty string clears a value.
 
+The AI configuration is stored as a setting too, but the settings API neither
+lists nor changes it (`404 setting_not_found`): it holds encrypted provider
+keys and has its own routes and permissions under `/v1/admin/ai`.
+
 ```text
 GET /v1/admin/settings/completeness
 ```

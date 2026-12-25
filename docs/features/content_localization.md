@@ -40,7 +40,9 @@ Life 可翻译 `title`、`body`、`meta`、`ctaLabel`；讲道可翻译 `title`�
 ## Verification
 
 - 非法资源返回 not found。
-- 旧 sourceVersion 返回 conflict。
+- 旧 sourceVersion 返回 conflict；自动翻译进行中源内容被修改时，保存同样返回 conflict。
+- 自动翻译进行中有管理员保存了同一语言的译文时，保留管理员的译文，返回
+  `409 content_localization_translation_changed`；管理员再次触发才会覆盖。
 - 未允许字段返回 validation error。
 - 资源更新后旧翻译不会继续公开。
 - 请求 `Accept-Language` 匹配的语言时，Life 和讲道投影当前翻译；无匹配翻译时返回原文。

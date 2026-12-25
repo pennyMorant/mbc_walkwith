@@ -11,6 +11,7 @@ import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
 import { parseChurchContactSettingValue } from "./church_contact_settings.js";
 import { isFeatureSwitchSettingKey } from "./feature_switches.js";
+import { isInternalSettingKey } from "./internal_settings.js";
 import { settingValueInvalid } from "./settings-errors.js";
 import { settingsCompleteness } from "./settings_completeness.js";
 import type {
@@ -25,8 +26,10 @@ export class SettingsService {
     private readonly mediaReferenceValidator: MediaReferenceValidator
   ) {}
 
-  list(query: AppSettingListQuery) {
-    return this.repository.list(query);
+  /** Without the settings a module keeps for itself. */
+  async list(query: AppSettingListQuery) {
+    const settings = await this.repository.list(query);
+    return settings.filter((setting) => !isInternalSettingKey(setting.key));
   }
 
   async listPublic(query: AppSettingListQuery) {
@@ -63,14 +66,17 @@ export class SettingsService {
 
   /**
    * Checks and stores a value. audit builds the row recorded in the same
-   * transaction; the caller that owns the setting (AI keeps its runtime
-   * configuration here) names its own action and keeps credentials out.
+   * transaction. Null when there is no such setting, or a module keeps it
+   * for itself.
    */
   async update(
     key: string,
     input: AppSettingUpdateRequest,
     audit?: AuditLogBuilder<SettingChange>
   ) {
+    if (isInternalSettingKey(key)) {
+      return null;
+    }
     return this.repository.update(
       key,
       { ...input, value: await this.checkedValue(key, input.value) },

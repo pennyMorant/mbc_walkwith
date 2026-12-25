@@ -13,9 +13,6 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
     "settings.categories.ai.title": "AI",
     "settings.categories.ai.description":
       "Providers and limits for AI assistance.",
-    "settings.keys.ai.runtime.label": "AI runtime",
-    "settings.keys.ai.runtime.description":
-      "Providers, models and limits used for AI assistance.",
     "settings.keys.church.about.label": "About the church",
     "settings.keys.church.about.description":
       "The short introduction on the App's About page.",
@@ -86,9 +83,6 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
     "settings.categories.ai.title": "IA",
     "settings.categories.ai.description":
       "Proveedores y límites de la asistencia con IA.",
-    "settings.keys.ai.runtime.label": "Configuración de IA",
-    "settings.keys.ai.runtime.description":
-      "Proveedores, modelos y límites de la asistencia con IA.",
     "settings.keys.church.about.label": "Sobre la iglesia",
     "settings.keys.church.about.description":
       "La breve presentación de la página «Acerca de» de la App.",
@@ -160,9 +154,6 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
   "zh-Hans": {
     "settings.categories.ai.title": "AI",
     "settings.categories.ai.description": "AI 辅助使用的服务商和用量限制。",
-    "settings.keys.ai.runtime.label": "AI 运行配置",
-    "settings.keys.ai.runtime.description":
-      "AI 辅助使用的服务商、模型和用量限制。",
     "settings.keys.church.about.label": "教会简介",
     "settings.keys.church.about.description": "App“关于”页面里的简短介绍。",
     "settings.keys.church.address.label": "教会地址",
@@ -226,9 +217,6 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
   "zh-Hant": {
     "settings.categories.ai.title": "AI",
     "settings.categories.ai.description": "AI 輔助使用的服務商和用量限制。",
-    "settings.keys.ai.runtime.label": "AI 執行設定",
-    "settings.keys.ai.runtime.description":
-      "AI 輔助使用的服務商、模型和用量限制。",
     "settings.keys.church.about.label": "教會簡介",
     "settings.keys.church.about.description": "App「關於」頁面裡的簡短介紹。",
     "settings.keys.church.address.label": "教會地址",
