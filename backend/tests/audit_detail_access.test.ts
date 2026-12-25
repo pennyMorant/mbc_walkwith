@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AuditLog } from "@mbc/api-contracts";
+import {
+  aiResourceReferenceSchema,
+  localizedResourceTypeSchema,
+  type AuditLog
+} from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -22,6 +26,11 @@ describe("audit detail rules", () => {
         ].map((match) => match[1]!)
       );
     expect(types.length).toBeGreaterThan(40);
+    // An AI task or a translation is audited under its resource's type.
+    types.push(
+      ...aiResourceReferenceSchema.shape.resourceType.removeDefault().options,
+      ...localizedResourceTypeSchema.options
+    );
     expect([...new Set(types)].filter((type) => !hasAuditDetailRule(type))).toEqual(
       []
     );
