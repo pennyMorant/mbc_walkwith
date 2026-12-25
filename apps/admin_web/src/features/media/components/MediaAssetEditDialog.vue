@@ -32,11 +32,7 @@ const emit = defineEmits<{
   save: [input: MediaAssetUpdateRequest];
 }>();
 const { t } = useI18n();
-const consentStatuses: MediaConsentStatus[] = [
-  "pending",
-  "approved",
-  "restricted"
-];
+const consentStatuses: MediaConsentStatus[] = ["pending", "approved", "restricted"];
 const form = reactive({
   consentStatus: "pending" as MediaConsentStatus,
   altText: "",
@@ -101,12 +97,7 @@ function save() {
 </script>
 
 <template>
-  <v-dialog
-    v-model="editorDialog"
-    :aria-label="t('media.editTitle')"
-    max-width="720"
-    :persistent="saving"
-  >
+  <v-dialog v-model="editorDialog" :aria-label="t('media.editTitle')" max-width="720" :persistent="saving">
     <v-card v-if="asset">
       <AdminDialogHeader
         :title="t('media.editTitle')"
