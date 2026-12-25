@@ -1771,6 +1771,14 @@ Newcomer PATCH requests must contain at least one field. Non-completed follow-up
 records require `plannedAt` and reject `completedAt`; completed records receive
 their canonical completion time from the backend when one is omitted.
 
+The follow-up create requires `clientRequestId`, a UUID naming the form
+submission. The backend stores it, unique per newcomer, with a hash of the
+follow-up as sent. The same id again with the same follow-up returns the one it
+added, without a write, a second status advance, or a second audit row; the
+same id with another follow-up returns `409 idempotency_conflict`
+(`nextAction: refresh`, `evidence` naming the newcomer and the follow-up) and
+changes nothing.
+
 ## 9.5 Discipleship Journey API
 
 Discipleship journey is an orchestration layer. It stores paths, stages, task
@@ -1813,6 +1821,16 @@ Journeys and assignments are pages (3.8), last updated first.
 
 Each change commits with its audit row, or not at all. Creating an assignment
 checks that the journey is `active` in the same transaction.
+
+The journey, stage, task and assignment creates require `clientRequestId`, a
+UUID naming the form submission (`PATCH` takes none). The backend stores it,
+unique across journeys and across assignments, and per journey for stages and
+tasks, with a hash of the record's normalized details. The same id again with
+the same details returns the record it created, as it is now, without checking
+its references or the journey's status again, a write, or a second audit row;
+the same id with other details returns `409 idempotency_conflict`
+(`nextAction: refresh`, `evidence` naming the created record) and changes
+nothing.
 
 Task progress writes contain status and note only. `completedAt` is generated or
 cleared by the backend from the submitted status and is never client-owned.
@@ -2426,6 +2444,21 @@ course enrollment, and serving member, assignment, availability and check-in
 lists are pages (3.8). Assignments and availability read oldest first and
 attendance by meeting date, newest first; the others last updated first.
 Serving teams and roles and a course's lessons are few and answer whole.
+
+The creates `POST /v1/admin/groups`, `/groups/:groupId/materials`, `/courses`,
+`/courses/:courseId/lessons`, `/serving/teams`, `/serving/roles`,
+`/serving/assignments` and `/serving/availability`, and the member's
+`POST /v1/me/serving-availability`, require `clientRequestId`, a UUID naming the
+form submission (`PATCH` takes none). The backend stores it with a hash of the
+record's normalized details: unique per group for materials, per course for
+lessons, per member for availability, and across all records of the kind for
+the others. The same id again with the same details returns the record it
+created, as it is now, without a write or a second audit row, and before the
+checks a repeat would fail (an overlapping assignment or availability record,
+a material whose source is gone). The same id with other details returns
+`409 idempotency_conflict` (`nextAction: refresh`, `evidence` naming the created
+record) and changes nothing. Recording attendance takes no id: it writes one
+record per group, meeting and member.
 
 Serving assignment create/update requests submit a canonical member `userId`;
 the backend resolves `memberDisplayName` and `memberEmail` from the member

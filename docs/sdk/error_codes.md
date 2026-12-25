@@ -85,9 +85,9 @@ the guest response, and a write without a token still runs as a guest. See
   (`core/api/submission_id.dart`, a UUID v4) for as long as it is open: its
   action sends `submission.value`, sends the same value when the member
   retries after a failure or no answer, and calls `submission.next()` after
-  a success. A form opened again makes a new one. Prayer, care and newcomer
-  submissions work this way; admin Web does the same for offline
-  registrations.
+  a success. A form opened again makes a new one. Prayer, care, newcomer
+  and serving availability submissions work this way; admin Web does the same
+  for its keyed creates.
 - `idempotency_conflict`: the id was already sent with other details (`409`,
   `state_conflict`, `nextAction: refresh`, no evidence naming the earlier
   record). `ApiError.isSubmissionConflict` names it. The action reads again

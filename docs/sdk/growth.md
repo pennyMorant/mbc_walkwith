@@ -71,6 +71,7 @@ Mobile App repository and surface：
   `new` maps to `NewcomerStatus.newProfile` because `new` is reserved in Dart.
 - Admin follow-up notes are admin-only and must not be returned to normal App user profile APIs.
 - Non-completed follow-up records require `plannedAt` and reject `completedAt`; completed records may omit `completedAt` so the backend records its canonical completion time.
+- An Admin follow-up create sends its form's `clientRequestId`: a retry keeps it and gets the first follow-up back; another follow-up under it is `idempotency_conflict`, which keeps the typed note, gives the form a new id and reloads the follow-ups.
 - Audit payloads must avoid storing contact content or follow-up note body.
 - App and Admin clients must call typed helpers/repositories and parse shared schemas from `packages/api_contracts/src/newcomers.ts`.
 
@@ -105,6 +106,11 @@ the total from `progress.length`.
 Admin Web reads stage and task lists from the backend after selecting a journey.
 It should use the returned stage list for task-stage selection instead of
 holding only the last created stage id in page state.
+
+Journey, stage, task and assignment creates send their form's
+`clientRequestId`: a retry keeps it and gets the first record back; other
+details under it are `idempotency_conflict`, which keeps what was typed, gives
+the form a new id and reloads the list. A journey update sends none.
 
 Admin Web updates assignment task progress through
 `PATCH /v1/admin/discipleship/assignments/:assignmentId/tasks/:taskId`.

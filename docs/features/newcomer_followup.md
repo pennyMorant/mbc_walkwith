@@ -127,6 +127,10 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
   不显示之后的跟进，不建第二份、不再审计；两个同时到达的相同请求只建一份。同一 ID
   内容不同或来自另一安装返回 `409 idempotency_conflict`（`nextAction: refresh`），
   不指出已有资料，也不改动任何记录。
+- 后台跟进创建同样要求 `clientRequestId`，按新朋友唯一：同一 ID 同一跟进返回第一次添加的
+  跟进，不再写入、审计或推进状态；同一 ID 不同跟进返回 `409 idempotency_conflict`，不改动
+  任何记录。Admin 跟进表单重试时保留 ID，添加成功或打开另一位新朋友后换新 ID；ID 被拒绝时
+  保留所填内容、换新 ID 并重新加载。
 
 ## Side Effects
 
@@ -142,7 +146,8 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
 ## Error Model
 
 - `newcomer_not_found`
-- `idempotency_conflict`：这个提交 ID 已用不同内容或从另一安装送出。
+- `idempotency_conflict`：这个提交 ID 已用不同内容或从另一安装送出；或后台跟进的提交 ID 已添加
+  另一条跟进。
 - `newcomer_duplicate_candidate`
 - `newcomer_assignment_required`
 - `newcomer_transition_invalid`

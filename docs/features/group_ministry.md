@@ -135,6 +135,7 @@ v2 后端还负责小组长权限、出席状态、小组内材料分配引用�
 - `group_material_assignment_not_found`
 - `group_material_reference_not_found`
 - `group_attendance_invalid`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一个小组或另一份材料）
 
 ## Main Logic Chain
 
@@ -147,6 +148,10 @@ v2 链路：后台给小组分配讲道讨论包、读经计划或课程材料 -
 ## Failure Chains
 
 - 重复申请返回当前申请状态。
+- 新建小组和小组材料要求 `clientRequestId`（材料按小组唯一）：答复丢失后用同一 id 重试，返回第一次
+  创建的记录（当前状态），不再校验材料引用，不再写入或审计；同一 id 不同内容返回
+  `409 idempotency_conflict`。Admin 表单重试时保留 id，创建成功后换新 id；id 被拒绝时保留所填内容、
+  换新 id 并重新加载列表。更新不带 id；出席按小组、聚会和成员 upsert，也不带 id。
 - 会员只能撤回自己的 `submitted` 申请，终态不能改写。
 - 小组归档后不能继续申请。
 - 并发审批由 group row lock 串行化，满员后返回 `group_capacity_full`。

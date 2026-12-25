@@ -466,6 +466,18 @@ Required examples:
 - `POST /v1/admin/life-posts`, `POST /v1/admin/reading-plans`,
   `POST /v1/admin/sermon-discussion-guides`
   - the same, by `clientRequestId` in the body
+- `POST /v1/admin/courses`, `POST /v1/admin/groups`,
+  `POST /v1/admin/discipleship/journeys`,
+  `POST /v1/admin/discipleship/assignments`, `POST /v1/admin/serving/teams`,
+  `POST /v1/admin/serving/roles`, `POST /v1/admin/serving/assignments`
+  - the same, by `clientRequestId` in the body
+- `POST /v1/admin/courses/:courseId/lessons`,
+  `POST /v1/admin/discipleship/journeys/:journeyId/stages` and `/tasks`,
+  `POST /v1/admin/groups/:groupId/materials`,
+  `POST /v1/admin/newcomers/:newcomerId/follow-ups`
+  - idempotent by `(parent, clientRequestId)` in the body
+- `POST /v1/me/serving-availability`, `POST /v1/admin/serving/availability`
+  - idempotent by `(member, clientRequestId)` in the body
 - `POST /v1/admin/media/images`, `POST /v1/admin/life-posts/images`
   - idempotent by `clientRequestId` in the query, unique across all images;
     same id with another file or other details is `idempotency_conflict`
@@ -613,6 +625,19 @@ Keyed creates (scope of the unique index in brackets):
 - `POST /v1/admin/reading-plans` (all reading plans)
 - `POST /v1/admin/sermon-discussion-guides` (all guides; the sermon is part of
   the request hash)
+- `POST /v1/admin/courses` (all courses) and
+  `POST /v1/admin/courses/:courseId/lessons` (per course)
+- `POST /v1/admin/discipleship/journeys` (all journeys), its
+  `/:journeyId/stages` and `/:journeyId/tasks` (per journey), and
+  `POST /v1/admin/discipleship/assignments` (all assignments)
+- `POST /v1/admin/groups` (all groups) and
+  `POST /v1/admin/groups/:groupId/materials` (per group)
+- `POST /v1/admin/newcomers/:newcomerId/follow-ups` (per newcomer)
+- `POST /v1/admin/serving/teams`, `/roles` and `/assignments` (all teams, roles
+  or assignments; an assignment's hash holds its member's id, not the name and
+  email read from the member)
+- `POST /v1/admin/serving/availability` and `POST /v1/me/serving-availability`
+  (per member, both routes sharing the scope)
 - `POST /v1/prayer-requests` (per member; guests share one scope, the unique
   constraint on author and id being `NULLS NOT DISTINCT`)
 - `POST /v1/me/care-requests` (per member)

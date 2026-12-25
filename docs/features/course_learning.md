@@ -96,6 +96,7 @@ App 课程目录和普通详情只展示 `open` 与 `in_progress` 课程；`draf
 - `course_lesson_status_transition_invalid`
 - `course_enrollment_status_transition_invalid`
 - `course_enrollment_progress_unavailable`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一门课程或另一个课次）
 
 ## Main Logic Chain
 
@@ -106,6 +107,9 @@ App 课程目录和普通详情只展示 `open` 与 `in_progress` 课程；`draf
 - 报名关闭后拒绝新报名。
 - 资料无权限时返回 denial，不暴露存储 URL。
 - 重复报名返回当前 enrollment state。
+- 新建课程和课次要求 `clientRequestId`（课次按课程唯一）：答复丢失后用同一 id 重试，返回第一次
+  创建的记录（当前状态），不再写入或审计；同一 id 不同内容返回 `409 idempotency_conflict`。Admin
+  表单重试时保留 id，创建成功后换新 id；id 被拒绝时保留所填内容、换新 id 并重新加载列表。更新不带 id。
 - 并发报名在同一个数据库事务和课程行锁内完成容量判断，不能超卖。
 - 候补、已取消或已提交状态不能写学习进度。
 - 课程关闭后，同一用户对已有有效报名的重试仍返回 canonical enrollment；只有新报名 intent 被拒绝。

@@ -179,6 +179,7 @@ assignment。展示组件只渲染状态并发出 intent，不持有 transport�
 - `discipleship_transition_invalid`
 - `discipleship_permission_denied`
 - `discipleship_task_blocked`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一条路径、阶段、任务或分配）
 
 ## Main Logic Chain
 
@@ -190,6 +191,10 @@ assignment。展示组件只渲染状态并发出 intent，不持有 transport�
 - 被引用资源下架后，已分配任务进入 `needs_review`，App 不展示失效入口。
 - 用户无权限访问某任务资源时，后端返回 permission denied，不由 App 隐藏。
 - 重复完成同一任务必须幂等。
+- 新建路径、阶段、任务和分配要求 `clientRequestId`（阶段和任务按路径唯一）：答复丢失后用同一 id
+  重试，返回第一次创建的记录（当前状态），不再检查引用和路径状态，不再写入或审计；同一 id 不同内容
+  返回 `409 idempotency_conflict`。Admin 表单重试时保留 id，创建成功后换新 id；id 被拒绝时保留所填
+  内容、换新 id 并重新加载列表。更新路径不带 id。
 - 管理员跳过任务必须写审计。
 - 通知失败不改变任务状态，只进入通知重试链路。
 

@@ -139,6 +139,7 @@ v2 后端还负责可用性规则、换班状态机、替补覆盖、到岗确�
 - `serving_check_in_reason_required`
 - `serving_availability_conflict`
 - `serving_time_range_invalid`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一个团队、角色、排班或可用时间）
 
 ## Main Logic Chain
 
@@ -158,6 +159,12 @@ v2 链路：同工发布排班 -> 同工查看未确认和缺口 -> 会友提交
 - 替补已覆盖后不能重复接受换班。
 - 到岗确认只能作用于有效排班。
 - 可用性冲突不自动删除既有排班，需要管理员处理。
+- 新建团队、角色、排班和可用时间要求 `clientRequestId`（可用时间按会友唯一，会友和后台入口共用）：
+  答复丢失后用同一 id 重试，返回第一次创建的记录（当前状态），不再写入或审计；先查 id 再检查时间
+  冲突，所以重试不会因与自己第一次的记录重叠而被拒绝。同一 id 不同内容返回
+  `409 idempotency_conflict`。Admin 表单重试时保留 id，创建成功后换新 id；id 被拒绝时保留所填
+  内容、换新 id 并重新加载列表。App 可用时间表单在打开期间沿用一个提交 ID，保存成功或重新打开后
+  换新的；被拒绝时显示共用的“已送出”提示并重新读取我的可用时间。更新不带 id。
 - 同一成员的可用性记录不能重叠；相邻区间允许，结束时间必须晚于开始时间。
 
 ## Verification Checklist

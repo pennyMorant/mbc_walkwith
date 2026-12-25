@@ -111,6 +111,15 @@ This document covers event attendance, group ministry, course learning, and serv
 - Admin creation commands snapshot normalized intents before transport; late
   results refresh canonical queries without clearing newer form edits, and
   mutation feedback is isolated by serving command type.
+- The group, group material, course, lesson, serving team, role, assignment and
+  availability forms each own a `clientRequestId` (UUID) sent with the create,
+  never with an update. It stays while the admin retries a failed or
+  unanswered create and is replaced after a success or when the form is reset:
+  the backend returns the record a lost answer already created and refuses the
+  same id with other details (`idempotency_conflict`, `nextAction: refresh`),
+  which keeps what was typed, gives the form a new id and reloads its list
+  ([Admin SDK](admin.md#errors)). A success replaces it even when the form was
+  edited meanwhile and keeps its text (`renewUsedSubmission`).
 - The Admin workspace keeps an unfiltered assignment directory for selectors and
   an unfiltered check-in directory for correction decisions. Table filters only
   change presentation queries and cannot redefine whether an existing check-in
@@ -201,6 +210,13 @@ This document covers event attendance, group ministry, course learning, and serv
   `life_screens.md`); a longer one sends nothing and the sheet asks to
   shorten it, and a `validation_failed` answer shows the sheet's own copy
   and is reported once without the note (`reportFormSubmitFailure`).
+- The availability sheet's `SubmissionId` is sent as `clientRequestId`:
+  `ServingActions.addAvailability` sends the same id for a retry after a
+  failure or no answer and moves to the next one after a success; the sheet
+  makes a new one when it opens. A resend gets the first record, not
+  `serving_availability_conflict`. A refusal that asks to refresh reloads the
+  member's availability, and an `idempotency_conflict` shows
+  `submissionAlreadySentError` ([Errors](errors.md)).
 - App display converts canonical UTC timestamps to the device timezone. The
   availability editor uses local system date/time pickers and the repository
   performs the UTC serialization at the transport boundary.
