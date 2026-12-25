@@ -49,12 +49,6 @@ String formatMoneyAmount({
   return formatter.format(amountCents / 100);
 }
 
-num? parseDecimalInput(BuildContext context, String value) {
-  final clean = value.trim();
-  return NumberFormat.decimalPattern(_localeTag(context))
-      .tryParse(clean.isEmpty ? '0' : clean);
-}
-
 String formatDateRangeByDay(
   BuildContext context,
   DateTime start, {
