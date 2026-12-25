@@ -2726,7 +2726,8 @@ Any later change of those facts clears the review.
 
 Transactions, provider events and statements are pages (3.8), newest first.
 Transactions take `year`, `status`, `reconciliationStatus`, `category`, `fundId`
-and `query`; `reconciliationStatus=needs_review` lists what is still to review. The
+and `query`; `reconciliationStatus=needs_review` lists what is still to review; like
+`/reconciliation`, that filter covers paid gifts only. The
 transactions `summary` covers every gift the filters match, not the page;
 without `year` that is every year, and `summary.year` is `null`.
 

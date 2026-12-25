@@ -25,6 +25,55 @@ describe("FCM push provider", () => {
     vi.unstubAllGlobals();
   });
 
+  it("reports the devices it reached when a refused one cannot be handled", async () => {
+    // The refusal of one device breaks off while it is read; the token of
+    // another cannot be revoked.
+    const reached: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "https://oauth2.googleapis.com/token") {
+          return Response.json({ access_token: "test-access-token" });
+        }
+        const { token } = JSON.parse(String(init?.body)).message;
+        if (token === device("broken").pushToken) {
+          const body = new ReadableStream({
+            start: (controller) => controller.error(new Error("reset"))
+          });
+          return new Response(body, { status: 503 });
+        }
+        if (token === device("gone").pushToken) {
+          return new Response("UNREGISTERED", { status: 404 });
+        }
+        reached.push(token);
+        return Response.json({});
+      })
+    );
+    const provider = new FcmPushProvider(signingServiceAccount(), {
+      timeoutMs: 100,
+      onInvalidToken: async () => false
+    });
+
+    const result = await provider.sendToDevices(
+      ["first", "broken", "gone", "last"].map((id) => ({
+        device: device(id),
+        userId: null,
+        audience: "guest" as const,
+        inboxItemId: null
+      })),
+      { type: "sermon_published", title: "Sermon", body: "New sermon." }
+    );
+
+    expect(reached).toEqual([device("first").pushToken, device("last").pushToken]);
+    expect(result).toEqual({
+      attempted: 4,
+      sent: 2,
+      failed: 2,
+      revokedTokens: 0,
+      retryDeviceIds: [device("broken").id, device("gone").id]
+    });
+  });
+
   it("names the account and the member's inbox item of each device in its data", async () => {
     const sent = stubFcm();
     const provider = new FcmPushProvider(signingServiceAccount(), {

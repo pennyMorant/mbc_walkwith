@@ -32,7 +32,8 @@ export class FcmPushProvider implements PushProvider {
     private readonly serviceAccount: FcmServiceAccount,
     private readonly options: {
       timeoutMs: number;
-      onInvalidToken?: (pushToken: string) => Promise<void>;
+      /** Whether the token's device was revoked; it must not throw. */
+      onInvalidToken?: (pushToken: string) => Promise<boolean>;
     }
   ) {}
 
@@ -56,6 +57,8 @@ export class FcmPushProvider implements PushProvider {
     let revokedTokens = 0;
     const retryDeviceIds: string[] = [];
 
+    // Nothing may throw in here: the devices already reached would be lost
+    // with the result, and get the push again.
     for (const target of targets) {
       const device = target.device;
       const response = await fetch(
@@ -80,14 +83,15 @@ export class FcmPushProvider implements PushProvider {
 
       failed += 1;
       retryDeviceIds.push(device.id);
-      const raw = response ? await response.text() : "";
+      const raw = response ? await response.text().catch(() => "") : "";
       if (
         raw.includes("UNREGISTERED") ||
         raw.includes("registration-token-not-registered") ||
         raw.includes("SENDER_ID_MISMATCH")
       ) {
-        revokedTokens += 1;
-        await this.options.onInvalidToken?.(device.pushToken);
+        // One that was not revoked is refused, and revoked, on the retry.
+        const revoked = await this.options.onInvalidToken?.(device.pushToken);
+        revokedTokens += revoked === false ? 0 : 1;
       }
     }
 

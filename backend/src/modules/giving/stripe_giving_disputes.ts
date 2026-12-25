@@ -55,6 +55,8 @@ function normalizeDisputeStatus(status: string): GivingDisputeStatus {
     case "warning_under_review":
       return "warning";
     case "warning_closed":
+    // Settled before it became a dispute: nothing is taken back by it.
+    case "prevented":
       return "closed";
     case "won":
     case "lost":

@@ -550,3 +550,12 @@ function permutations(items: string[]): string[][] {
         ])
       );
 }
+
+it("takes a dispute Stripe prevented as settled", () => {
+  expect(
+    summarizeStripeDisputes(
+      [{ id: "dp_prevented", status: "prevented", amountCents: 5000 }],
+      new Date()
+    )
+  ).toMatchObject({ disputeStatus: "closed", disputedAmountCents: 0 });
+});

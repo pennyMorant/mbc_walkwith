@@ -8,6 +8,7 @@ import { createAppRepositories } from "./app_repositories.js";
 import { registerAppRoutes } from "./app_routes.js";
 import type { AppConfig } from "./config/env.js";
 import { createManagedDbFromConfig } from "./shared/db/client.js";
+import { loggableError } from "./shared/db/database_error_log.js";
 import { AdminAuthService } from "./modules/admin/auth/admin-auth.service.js";
 import { AdminAuthRateLimiter } from "./modules/admin/auth/admin_auth_rate_limiter.js";
 import { MinistryAnalyticsService } from "./modules/admin/dashboard/ministry_analytics.service.js";
@@ -341,7 +342,13 @@ export async function buildApp(
   );
   const pushProvider = createPushProvider(config, {
     onInvalidToken: (pushToken) =>
-      pushRepository.revokeMemberDeviceByToken(pushToken).then(() => undefined)
+      pushRepository.revokeMemberDeviceByToken(pushToken).then(
+        () => true,
+        (error: unknown) => {
+          app.log.warn({ err: loggableError(error) }, "push token not revoked");
+          return false;
+        }
+      )
   });
   const notificationService = new NotificationService(
     pushRepository,

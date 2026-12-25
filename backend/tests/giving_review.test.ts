@@ -174,6 +174,32 @@ describe.each(modes)("gift review $mode", ({ create }) => {
     }
   });
 
+  it("lists only paid gifts by reconciliation status", async () => {
+    const { repository } = create();
+    const [pending, paid] = await Promise.all(
+      (["pending", "succeeded"] as const).map((status) =>
+        repository.createTransaction({
+          userId: null,
+          donorName: "Synthetic Donor",
+          donorEmail: null,
+          provider: "stripe",
+          amountCents: 5000,
+          currency: "USD",
+          category: "offering",
+          status,
+          givenAt: new Date()
+        })
+      )
+    );
+    const { items } = await repository.listTransactions({
+      reconciliationStatus: "unreconciled",
+      limit: 200
+    });
+    const ids = items.map((item) => item.id);
+    expect(ids).toContain(paid!.id);
+    expect(ids).not.toContain(pending!.id);
+  });
+
   it("follows the payout once nothing is in question", async () => {
     const { id, service, gift, disputed, paidOut } = await paidGift();
     await paidOut();

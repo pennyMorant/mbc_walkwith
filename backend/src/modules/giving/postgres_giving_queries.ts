@@ -7,7 +7,7 @@ import type {
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery
 } from "@mbc/api-contracts";
-import { and, eq, gte, lt, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, or } from "drizzle-orm";
 
 import { containsText } from "../../shared/db/contains_text.js";
 import {
@@ -17,6 +17,9 @@ import {
   givingTransactions
 } from "../../shared/db/schema/giving.js";
 import type { GivingStatementTransactionQuery } from "./giving.repository.js";
+
+/** Only a gift that was paid can be reconciled. */
+const paidGift = inArray(givingTransactions.status, ["succeeded", "refunded"]);
 
 export function fundWhere(query: GivingFundListQuery) {
   const filters = [
@@ -54,7 +57,10 @@ export function transactionWhere(
     query.userId ? eq(givingTransactions.userId, query.userId) : undefined,
     query.status ? eq(givingTransactions.status, query.status) : undefined,
     "reconciliationStatus" in query && query.reconciliationStatus
-      ? eq(givingTransactions.reconciliationStatus, query.reconciliationStatus)
+      ? and(
+          eq(givingTransactions.reconciliationStatus, query.reconciliationStatus),
+          paidGift
+        )
       : undefined,
     query.category ? eq(givingTransactions.category, query.category) : undefined,
     "fundId" in query && query.fundId
@@ -89,10 +95,7 @@ export function reconciliationWhere(
       ? eq(givingTransactions.reconciliationStatus, query.status)
       : undefined,
     query.fundId ? eq(givingTransactions.fundId, query.fundId) : undefined,
-    or(
-      eq(givingTransactions.status, "succeeded"),
-      eq(givingTransactions.status, "refunded")
-    )
+    paidGift
   ].filter((filter) => filter !== undefined);
   return and(...filters);
 }

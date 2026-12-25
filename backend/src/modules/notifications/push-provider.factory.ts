@@ -6,7 +6,7 @@ import type { PushProvider } from "./push.provider.js";
 export function createPushProvider(
   config: AppConfig,
   options: {
-    onInvalidToken?: (pushToken: string) => Promise<void>;
+    onInvalidToken?: (pushToken: string) => Promise<boolean>;
   } = {}
 ): PushProvider {
   const json = config.fcmServiceAccountJson?.trim();

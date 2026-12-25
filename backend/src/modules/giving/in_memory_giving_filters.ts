@@ -34,6 +34,11 @@ export function filterGivingStatements(
   });
 }
 
+/** Only a gift that was paid can be reconciled. */
+function isPaidGift({ status }: GivingTransaction) {
+  return status === "succeeded" || status === "refunded";
+}
+
 export function filterGivingTransactions(
   transactions: Iterable<GivingTransaction>,
   query: GivingTransactionExportQuery | MemberGivingTransactionListQuery
@@ -50,7 +55,8 @@ export function filterGivingTransactions(
     if (
       "reconciliationStatus" in query &&
       query.reconciliationStatus &&
-      transaction.reconciliationStatus !== query.reconciliationStatus
+      (transaction.reconciliationStatus !== query.reconciliationStatus ||
+        !isPaidGift(transaction))
     ) {
       return false;
     }
@@ -106,7 +112,7 @@ export function filterGivingReconciliationTransactions(
     if (query.fundId && transaction.fundId !== query.fundId) {
       return false;
     }
-    return transaction.status === "succeeded" || transaction.status === "refunded";
+    return isPaidGift(transaction);
   });
 }
 
