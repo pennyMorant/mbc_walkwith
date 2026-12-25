@@ -8,9 +8,11 @@ import { inMemoryNotificationRepositories } from "../src/modules/notifications/i
  * repository under test queues its notifications in.
  */
 export function testNotificationRepositories() {
+  const audit = new InMemoryAuditRepository();
   return inMemoryNotificationRepositories(
-    new InMemoryMemberRepository(new InMemoryAuditRepository()),
-    new InMemoryContentLocalizationRepository()
+    audit,
+    new InMemoryMemberRepository(audit),
+    new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
   );
 }
 

@@ -3,6 +3,7 @@ import type {
   NotificationAudience
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { PushMessage, PushSendResult } from "./push.provider.js";
 
 export type NotificationDeliveryStatus =
@@ -77,6 +78,8 @@ export type NotificationDeliveryFailureInput = {
   message: string;
   retryable: boolean;
   evidence?: Record<string, unknown>;
+  /** The devices a later attempt still has to reach; unchanged when absent. */
+  pendingDeviceIds?: string[];
 };
 
 export interface NotificationDeliveryRepository {
@@ -94,20 +97,27 @@ export interface NotificationDeliveryRepository {
     mode: NotificationDeliveryClaimMode,
     now: Date
   ): Promise<NotificationDeliveryClaim | null>;
+  /** Records a finished attempt, and [audit]'s row in its transaction. */
   markAttemptResult(
     taskId: string,
     leaseId: string,
     result: PushSendResult,
-    pendingDeviceIds: string[]
+    pendingDeviceIds: string[],
+    audit?: AuditLogBuilder<NotificationDeliveryTask>
   ): Promise<NotificationDeliveryTask>;
   markAttemptFailure(
     taskId: string,
     leaseId: string,
     failure: NotificationDeliveryFailureInput
   ): Promise<NotificationDeliveryTask>;
+  /**
+   * Cancels a waiting task and writes its audit row in one transaction; null,
+   * and no row, when it no longer waits or a sender holds its lease.
+   */
   cancelTask(
     taskId: string,
-    now: Date
+    now: Date,
+    audit: AuditLogBuilder<NotificationDeliveryTask>
   ): Promise<NotificationDeliveryTask | null>;
   /**
    * Tasks a due retry may claim at [now]: retrying tasks whose next attempt

@@ -29,6 +29,8 @@ import type { PushDeliveryTarget } from "../src/modules/notifications/push.repos
 import { notificationHarness } from "./notification_service_test_harness.js";
 import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
+const adminId = "00000000-0000-4000-8000-0000000000a1";
+
 describe("notification service", () => {
   it("sends sermon published notifications only to opted-in active devices", async () => {
     const memberRepository = new InMemoryMemberRepository(
@@ -66,7 +68,9 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
 
-    const deliveryRepository = new InMemoryNotificationDeliveryRepository();
+    const deliveryRepository = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
@@ -163,7 +167,9 @@ describe("notification service", () => {
     );
     const { service, publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService,
       provider,
       memberService
@@ -236,7 +242,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     const localizations = new ContentLocalizationService(
-      new InMemoryContentLocalizationRepository()
+      new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
     );
     await localizations.upsert("life_post", lifePostFixture.id, {
       locale: "es",
@@ -256,7 +262,9 @@ describe("notification service", () => {
     const provider = new RecordingPushProvider();
     const { service, publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService,
       provider,
       memberService,
@@ -286,7 +294,7 @@ describe("notification service", () => {
     await memberRepository.update(seedMemberIds.lee, { appLocale: "es" });
     const memberService = new MemberService(memberRepository);
     const localizations = new ContentLocalizationService(
-      new InMemoryContentLocalizationRepository()
+      new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
     );
     await localizations.upsert("life_post", lifePostFixture.id, {
       locale: "es",
@@ -305,7 +313,9 @@ describe("notification service", () => {
     );
     const { service, publish } = notificationHarness({
       pushRepository: new InMemoryPushRepository(memberRepository),
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService,
       provider: new RecordingPushProvider(),
       memberService,
@@ -341,7 +351,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     const localizations = new ContentLocalizationService(
-      new InMemoryContentLocalizationRepository()
+      new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
     );
     await localizations.upsert("life_post", lifePostFixture.id, {
       locale: "es",
@@ -354,7 +364,9 @@ describe("notification service", () => {
     const provider = new RecordingPushProvider();
     const { service, publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
@@ -408,7 +420,9 @@ describe("notification service", () => {
     const provider = new RecordingPushProvider();
     const { service, publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
@@ -480,7 +494,9 @@ describe("notification service", () => {
     const provider = new RecordingPushProvider();
     const { service, publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
@@ -543,7 +559,9 @@ describe("notification service", () => {
     const provider = new RecordingPushProvider();
     const { service, publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
@@ -592,7 +610,9 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
 
-    const deliveryRepository = new InMemoryNotificationDeliveryRepository();
+    const deliveryRepository = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
@@ -630,7 +650,9 @@ describe("notification service", () => {
       new InMemoryAuditRepository()
     );
     const memberService = new MemberService(memberRepository);
-    const deliveryRepository = new InMemoryNotificationDeliveryRepository();
+    const deliveryRepository = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
     const { service } = notificationHarness({
       pushRepository: new InMemoryPushRepository(memberRepository),
       deliveryRepository,
@@ -657,7 +679,7 @@ describe("notification service", () => {
       nextAttemptAt: new Date()
     });
 
-    await expect(service.retryDelivery(task.id)).rejects.toMatchObject({
+    await expect(service.retryDelivery(task.id, adminId)).rejects.toMatchObject({
       code: "notification_task_transition_not_allowed",
       category: "state_conflict",
       sourceLayer: "feature",
@@ -688,7 +710,9 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
 
-    const deliveryRepository = new InMemoryNotificationDeliveryRepository();
+    const deliveryRepository = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
     const provider = new RecordingPushProvider({
       attempted: 1,
       sent: 0,
@@ -710,7 +734,7 @@ describe("notification service", () => {
     const task = tasks.tasks[0];
     expect(task?.status).toBe("retrying");
 
-    await service.cancelDelivery(task!.id);
+    await service.cancelDelivery(task!.id, adminId);
     const duplicateResult = await publish(sermonPublishedIntent(sermonFixture));
 
     expect(duplicateResult).toEqual(nothingSent);
@@ -731,7 +755,9 @@ describe("notification service", () => {
     );
     const { service } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService,
       provider: new RecordingPushProvider(),
       memberService

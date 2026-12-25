@@ -1,5 +1,6 @@
 import { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import type { ContentLocalizationRepository } from "../content-localization/content-localization.repository.js";
+import type { AuditLogWriter } from "../audit/audit.repository.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import { InMemoryNotificationDeliveryRepository } from "./in-memory-notification-delivery.repository.js";
 import { InMemoryNotificationInboxRepository } from "./in-memory-notification-inbox.repository.js";
@@ -63,6 +64,7 @@ export class InMemoryNotificationOutbox {
  * queue their notifications in, sharing the same stores.
  */
 export function inMemoryNotificationRepositories(
+  auditRepository: AuditLogWriter,
   memberRepository: MemberRepository,
   localizationRepository: ContentLocalizationRepository
 ) {
@@ -71,7 +73,7 @@ export function inMemoryNotificationRepositories(
     memberRepository
   );
   const notificationDeliveryRepository =
-    new InMemoryNotificationDeliveryRepository();
+    new InMemoryNotificationDeliveryRepository(auditRepository);
   return {
     pushRepository,
     notificationInboxRepository,

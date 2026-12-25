@@ -19,6 +19,11 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Retrying or cancelling one delivery is audited by NotificationService in
+ * its transaction, not here. Retry-due sends a batch whose deliveries each
+ * commit on their own, so its one row, a summary, is written after them.
+ */
 export async function registerAdminNotificationRoutes(
   app: FastifyInstance,
   deliveryRepository: NotificationDeliveryRepository,
@@ -88,14 +93,10 @@ export async function registerAdminNotificationRoutes(
         notificationDeliveryParamsSchema,
         request.params
       );
-      const result = await notificationService.retryDelivery(params.taskId);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "notification.delivery.retry_one",
-        resourceType: "notification_delivery_task",
-        resourceId: params.taskId,
-        afterJson: result
-      });
+      const result = await notificationService.retryDelivery(
+        params.taskId,
+        request.adminUser!.id
+      );
       return ok({ result });
     }
   );
@@ -108,20 +109,10 @@ export async function registerAdminNotificationRoutes(
         notificationDeliveryParamsSchema,
         request.params
       );
-      const task = await notificationService.cancelDelivery(params.taskId);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "notification.delivery.cancel",
-        resourceType: "notification_delivery_task",
-        resourceId: params.taskId,
-        afterJson: {
-          status: task.status,
-          type: task.type,
-          audience: task.audience,
-          preferenceKey: task.preferenceKey,
-          attempts: task.attempts
-        }
-      });
+      const task = await notificationService.cancelDelivery(
+        params.taskId,
+        request.adminUser!.id
+      );
       return ok({ task });
     }
   );

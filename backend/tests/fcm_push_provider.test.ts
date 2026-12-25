@@ -114,7 +114,9 @@ describe("FCM push provider", () => {
     );
     const { publish } = notificationHarness({
       pushRepository,
-      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    ),
       inboxService,
       provider: new FcmPushProvider(signingServiceAccount(), { timeoutMs: 100 }),
       memberService: new MemberService(memberRepository)

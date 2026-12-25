@@ -26,6 +26,8 @@ import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.
  * Each member's push names the member's backend inbox item, so a tap on it
  * marks that item read; a guest's push names none.
  */
+const adminId = "00000000-0000-4000-8000-0000000000a1";
+
 describe("the inbox item a push names", () => {
   it("is the member's own item for a member, and none for a guest", async () => {
     const { pushRepository, inboxService, provider, publish } = setUp();
@@ -95,7 +97,7 @@ describe("the inbox item a push names", () => {
       new Date(Date.now() + 60 * 60 * 1000),
       10
     );
-    await service.retryDelivery(task!.id);
+    await service.retryDelivery(task!.id, adminId);
 
     expect(provider.calls).toBe(2);
     expect(provider.sent()).toEqual(
@@ -114,7 +116,9 @@ function setUp({ slowItemsFor }: { slowItemsFor?: string } = {}) {
       ? new SlowItemsInboxRepository(memberRepository, slowItemsFor)
       : new InMemoryNotificationInboxRepository(memberRepository)
   );
-  const deliveries = new InMemoryNotificationDeliveryRepository();
+  const deliveries = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
   const provider = new TargetRecordingProvider();
   const { service, publish } = notificationHarness({
     pushRepository,

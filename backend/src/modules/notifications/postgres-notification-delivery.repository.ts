@@ -16,6 +16,8 @@ import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   notificationDeliveryTasks
 } from "../../shared/db/schema/notifications.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   CreateNotificationDeliveryTaskInput,
   NotificationDeliveryClaimMode,
@@ -176,45 +178,52 @@ export class PostgresNotificationDeliveryRepository implements NotificationDeliv
     taskId: string,
     leaseId: string,
     result: PushSendResult,
-    pendingDeviceIds: string[]
+    pendingDeviceIds: string[],
+    audit?: AuditLogBuilder<NotificationDeliveryTask>
   ) {
     const now = new Date();
     const pending = [...new Set(pendingDeviceIds)];
     const retrying = result.failed > 0 && pending.length > 0;
     const failed = result.failed > 0 && !retrying;
-    const [updated] = await this.db
-      .update(notificationDeliveryTasks)
-      .set({
-        status: retrying ? "retrying" : failed ? "failed" : "sent",
-        attempts: sql`${notificationDeliveryTasks.attempts} + 1`,
-        pendingDeviceIds: pending,
-        providerEvidence: { result: publicSendResult(result) },
-        lastErrorCode:
-          result.failed > 0 ? "notification_delivery_failed" : null,
-        lastErrorMessage:
-          result.failed > 0
-            ? `${result.failed} notification deliveries failed.`
-            : null,
-        nextAttemptAt: retrying ? retryAt() : null,
-        ...(result.failed === 0 ? { sentAt: now } : {}),
-        failedAt: result.failed > 0 ? now : null,
-        leaseId: null,
-        leaseExpiresAt: null,
-        updatedAt: now
-      })
-      .where(
-        and(
-          eq(notificationDeliveryTasks.id, taskId),
-          eq(notificationDeliveryTasks.leaseId, leaseId)
+    return this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(notificationDeliveryTasks)
+        .set({
+          status: retrying ? "retrying" : failed ? "failed" : "sent",
+          attempts: sql`${notificationDeliveryTasks.attempts} + 1`,
+          pendingDeviceIds: pending,
+          providerEvidence: { result: publicSendResult(result) },
+          lastErrorCode:
+            result.failed > 0 ? "notification_delivery_failed" : null,
+          lastErrorMessage:
+            result.failed > 0
+              ? `${result.failed} notification deliveries failed.`
+              : null,
+          nextAttemptAt: retrying ? retryAt() : null,
+          ...(result.failed === 0 ? { sentAt: now } : {}),
+          failedAt: result.failed > 0 ? now : null,
+          leaseId: null,
+          leaseExpiresAt: null,
+          updatedAt: now
+        })
+        .where(
+          and(
+            eq(notificationDeliveryTasks.id, taskId),
+            eq(notificationDeliveryTasks.leaseId, leaseId)
+          )
         )
-      )
-      .returning();
-    if (!updated) {
-      throw new Error(
-        `Notification delivery claim ${taskId} is no longer active.`
-      );
-    }
-    return taskFromRow(updated);
+        .returning();
+      if (!updated) {
+        throw new Error(
+          `Notification delivery claim ${taskId} is no longer active.`
+        );
+      }
+      const task = taskFromRow(updated);
+      if (audit) {
+        await new PostgresAuditRepository(tx).record(audit(task));
+      }
+      return task;
+    });
   }
 
   async markAttemptFailure(
@@ -229,6 +238,9 @@ export class PostgresNotificationDeliveryRepository implements NotificationDeliv
         status: failure.retryable ? "retrying" : "failed",
         attempts: sql`${notificationDeliveryTasks.attempts} + 1`,
         providerEvidence: failure.evidence ?? {},
+        ...(failure.pendingDeviceIds
+          ? { pendingDeviceIds: failure.pendingDeviceIds }
+          : {}),
         lastErrorCode: failure.code,
         lastErrorMessage: failure.message,
         nextAttemptAt: failure.retryable ? retryAt() : null,
@@ -252,25 +264,36 @@ export class PostgresNotificationDeliveryRepository implements NotificationDeliv
     return taskFromRow(updated);
   }
 
-  async cancelTask(taskId: string, now: Date) {
-    const [updated] = await this.db
-      .update(notificationDeliveryTasks)
-      .set({
-        status: "cancelled",
-        nextAttemptAt: null,
-        leaseId: null,
-        leaseExpiresAt: null,
-        updatedAt: now
-      })
-      .where(
-        and(
-          eq(notificationDeliveryTasks.id, taskId),
-          inArray(notificationDeliveryTasks.status, ["queued", "retrying"]),
-          leaseAvailableCondition(now)
+  async cancelTask(
+    taskId: string,
+    now: Date,
+    audit: AuditLogBuilder<NotificationDeliveryTask>
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(notificationDeliveryTasks)
+        .set({
+          status: "cancelled",
+          nextAttemptAt: null,
+          leaseId: null,
+          leaseExpiresAt: null,
+          updatedAt: now
+        })
+        .where(
+          and(
+            eq(notificationDeliveryTasks.id, taskId),
+            inArray(notificationDeliveryTasks.status, ["queued", "retrying"]),
+            leaseAvailableCondition(now)
+          )
         )
-      )
-      .returning();
-    return updated ? taskFromRow(updated) : null;
+        .returning();
+      if (!updated) {
+        return null;
+      }
+      const task = taskFromRow(updated);
+      await new PostgresAuditRepository(tx).record(audit(task));
+      return task;
+    });
   }
 
   async listRetryableTasks(now: Date, limit: number) {

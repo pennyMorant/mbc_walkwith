@@ -98,7 +98,7 @@ export function createAppRepositories(
     : inMemoryMediaRepositories(auditRepository);
   const contentLocalizationRepository = db
     ? new PostgresContentLocalizationRepository(db)
-    : new InMemoryContentLocalizationRepository();
+    : new InMemoryContentLocalizationRepository(auditRepository);
   const settingsRepository = db
     ? new PostgresSettingsRepository(db)
     : new InMemorySettingsRepository(auditRepository);
@@ -212,6 +212,7 @@ function inMemoryPublishingRepositories(
   contentLocalizationRepository: ContentLocalizationRepository
 ) {
   const notifications = inMemoryNotificationRepositories(
+    auditRepository,
     memberRepository,
     contentLocalizationRepository
   );

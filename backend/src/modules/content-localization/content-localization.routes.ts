@@ -1,7 +1,6 @@
 import { contentLocalizationAutoTranslateRequestSchema, contentLocalizationUpsertSchema, contentLocalizationResourceIdSchema, contentLocaleSchema, localizedResourceTypeSchema, type AdminPermission } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ok } from "../../shared/http/api-response.js";
-import { appError } from "../../shared/http/app-error.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import type { ContentLocalizationResourceDirectory, ContentLocalizationService } from "./content-localization.service.js";
 import type { AiManagementService } from "../ai/ai-management.service.js";
@@ -16,6 +15,11 @@ import {
 type AdminPreHandler = (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * A translation saved by hand is audited by ContentLocalizationService in its
+ * transaction. The AI provider calls of an automatic one are logged here, call
+ * by call.
+ */
 export async function registerContentLocalizationRoutes(app: FastifyInstance, service: ContentLocalizationService, directory: ContentLocalizationResourceDirectory, translationService: ContentTranslationService, aiManagementService: AiManagementService, auditService: AuditService, rateLimiter: AiRateLimiter, permission: PermissionPreHandler) {
   app.get("/v1/admin/content-localizations/:resourceType/:resourceId", async (request, reply) => {
     const params = parseParams(request.params);
@@ -27,15 +31,7 @@ export async function registerContentLocalizationRoutes(app: FastifyInstance, se
     const params = parseParams(request.params);
     await permission(permissionFor(params.resourceType))(request, reply);
     const input = parseRequest(contentLocalizationUpsertSchema, { ...(request.body as object), locale: params.locale, source: "admin", provider: null, model: null });
-    await service.assertWritable(params.resourceType, params.resourceId, input.sourceVersion, directory);
-    const source = await directory.get(params.resourceType, params.resourceId);
-    const unsupported = Object.keys(input.fields).filter((field) => !source!.allowedFields.includes(field));
-    if (unsupported.length > 0) {
-      throw appError({ code: "content_localization_fields_invalid", message: "Translation contains unsupported fields.", statusCode: 400, category: "validation_error", sourceLayer: "feature", retryable: false, nextAction: "review_request" });
-    }
-    const localized = await service.upsert(params.resourceType, params.resourceId, input);
-    await auditService.record({ actorUserId: request.adminUser!.id, action: "content_localization.update", resourceType: params.resourceType, resourceId: params.resourceId, afterJson: { locale: params.locale, sourceVersion: input.sourceVersion, source: "admin", fields: Object.keys(input.fields) } });
-    return ok(localized);
+    return ok(await service.saveByAdmin(params.resourceType, params.resourceId, input, directory, request.adminUser!.id));
   });
   app.post("/v1/admin/content-localizations/:resourceType/:resourceId/:locale/auto-translate", async (request, reply) => {
     const params = parseParams(request.params);

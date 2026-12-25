@@ -8,8 +8,10 @@ import {
 
 import { memberNotFound } from "../members/member-errors.js";
 import type { MemberService } from "../members/member.service.js";
+import type { AuditLogInput } from "../audit/audit.repository.js";
 import type {
   NotificationDeliveryClaim,
+  NotificationDeliveryFailureInput,
   NotificationDeliveryRepository
 } from "./notification-delivery.repository.js";
 import {
@@ -18,12 +20,17 @@ import {
 } from "./notification-errors.js";
 import type { NotificationInboxService } from "./notification-inbox.service.js";
 import {
+  notificationDeliveryCancelAudit,
+  notificationDeliveryRetryAudit
+} from "./notification_delivery_audit.js";
+import {
   deliveryFailureFromError,
   failedResult,
   mergeSendResults,
   publicSendResult,
   retryDeviceIdsForResult,
-  skippedResult
+  skippedResult,
+  unrecordedDeliveryFailure
 } from "./notification_send_results.js";
 import type {
   PushProvider,
@@ -165,7 +172,16 @@ export class NotificationService {
     return results;
   }
 
-  async retryDelivery(taskId: string): Promise<PushSendResult> {
+  /**
+   * An admin's retry of one task, audited in the transaction that records
+   * the attempt. The push itself is sent before it. When that transaction
+   * fails, the task is left failed with only the devices the push did not
+   * reach, so retrying it again records the outcome without sending twice.
+   */
+  async retryDelivery(
+    taskId: string,
+    actorAdminUserId: string
+  ): Promise<PushSendResult> {
     const task = await this.deliveryRepository.getTask(taskId);
     if (!task) {
       throw notificationTaskNotFound(taskId);
@@ -184,10 +200,13 @@ export class NotificationService {
     if (!claim) {
       throw notificationTaskTransitionNotAllowed(taskId, "retry");
     }
-    return this.deliverClaim(claim);
+    return this.deliverClaim(claim, (result) =>
+      notificationDeliveryRetryAudit(actorAdminUserId, taskId, result)
+    );
   }
 
-  async cancelDelivery(taskId: string) {
+  /** An admin's cancel of a waiting task, audited in its transaction. */
+  async cancelDelivery(taskId: string, actorAdminUserId: string) {
     const task = await this.deliveryRepository.getTask(taskId);
     if (!task) {
       throw notificationTaskNotFound(taskId);
@@ -197,7 +216,8 @@ export class NotificationService {
     }
     const cancelled = await this.deliveryRepository.cancelTask(
       taskId,
-      new Date()
+      new Date(),
+      (change) => notificationDeliveryCancelAudit(actorAdminUserId, change)
     );
     if (!cancelled) {
       const current = await this.deliveryRepository.getTask(taskId);
@@ -210,7 +230,8 @@ export class NotificationService {
   }
 
   private async deliverClaim(
-    claim: NotificationDeliveryClaim
+    claim: NotificationDeliveryClaim,
+    audit?: (result: PushSendResult) => AuditLogInput
   ): Promise<PushSendResult> {
     const task = claim.task;
     const pending = new Set(claim.pendingDeviceIds);
@@ -222,6 +243,7 @@ export class NotificationService {
     const pendingTargets = targets.filter((target) =>
       pending.has(target.device.id)
     );
+    let unrecorded: NotificationDeliveryFailureInput | null = null;
     try {
       const result = await this.provider.sendToDevices(
         await this.withInboxItems(task.messageId, pendingTargets),
@@ -231,18 +253,22 @@ export class NotificationService {
         result,
         pendingTargets.map((target) => target.device)
       );
+      if (audit) {
+        unrecorded = unrecordedDeliveryFailure(result, retryDeviceIds);
+      }
       await this.deliveryRepository.markAttemptResult(
         task.id,
         claim.leaseId,
         result,
-        retryDeviceIds
+        retryDeviceIds,
+        audit && (() => audit(result))
       );
       return publicSendResult(result);
     } catch (error) {
       await this.deliveryRepository.markAttemptFailure(
         task.id,
         claim.leaseId,
-        deliveryFailureFromError(error)
+        unrecorded ?? deliveryFailureFromError(error)
       );
       throw error;
     }

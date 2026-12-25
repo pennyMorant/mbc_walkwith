@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import { rememberEntries } from "../audit/deferred_audit_writer.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
 import type {
   CreateNotificationDeliveryTaskInput,
   NotificationDeliveryClaimMode,
@@ -24,6 +31,8 @@ type StoredNotificationDeliveryTask = NotificationDeliveryTask & {
 
 export class InMemoryNotificationDeliveryRepository implements NotificationDeliveryRepository {
   private tasks = new Map<string, StoredNotificationDeliveryTask>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async getTask(taskId: string) {
     const task = this.tasks.get(taskId);
@@ -141,7 +150,8 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
     taskId: string,
     leaseId: string,
     result: PushSendResult,
-    pendingDeviceIds: string[]
+    pendingDeviceIds: string[],
+    audit?: AuditLogBuilder<NotificationDeliveryTask>
   ) {
     const task = this.requireClaim(taskId, leaseId);
     const now = new Date().toISOString();
@@ -166,8 +176,7 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
       leaseExpiresAt: null,
       updatedAt: now
     } satisfies StoredNotificationDeliveryTask;
-    this.tasks.set(taskId, next);
-    return publicTask(next);
+    return this.replaceTask(next, audit);
   }
 
   async markAttemptFailure(
@@ -182,6 +191,7 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
       status: failure.retryable ? "retrying" : "failed",
       attempts: task.attempts + 1,
       providerEvidence: failure.evidence ?? {},
+      pendingDeviceIds: failure.pendingDeviceIds ?? task.pendingDeviceIds,
       lastErrorCode: failure.code,
       lastErrorMessage: failure.message,
       nextAttemptAt: failure.retryable ? retryAt().toISOString() : null,
@@ -194,7 +204,11 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
     return publicTask(next);
   }
 
-  async cancelTask(taskId: string, now: Date) {
+  async cancelTask(
+    taskId: string,
+    now: Date,
+    audit: AuditLogBuilder<NotificationDeliveryTask>
+  ) {
     const task = this.tasks.get(taskId);
     if (
       !task ||
@@ -211,8 +225,7 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
       leaseExpiresAt: null,
       updatedAt: now.toISOString()
     } satisfies StoredNotificationDeliveryTask;
-    this.tasks.set(taskId, next);
-    return publicTask(next);
+    return this.replaceTask(next, audit);
   }
 
   async listRetryableTasks(now: Date, limit: number) {
@@ -223,6 +236,25 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
       )
       .slice(0, limit)
       .map(publicTask);
+  }
+
+  // The task's new state and the audit row describing it, both or neither.
+  private replaceTask(
+    next: StoredNotificationDeliveryTask,
+    audit?: AuditLogBuilder<NotificationDeliveryTask>
+  ) {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        this.tasks.set(next.id, next);
+        const task = publicTask(next);
+        if (audit) {
+          await writer.record(audit(task));
+        }
+        return task;
+      },
+      rememberEntries(this.tasks, (task) => task.id === next.id)
+    );
   }
 
   private requireClaim(taskId: string, leaseId: string) {

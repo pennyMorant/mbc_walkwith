@@ -1,6 +1,7 @@
 import type { MemberPushDevice } from "@mbc/api-contracts";
 
 import { isAppError } from "../../shared/http/app-error.js";
+import type { NotificationDeliveryFailureInput } from "./notification-delivery.repository.js";
 import type { PushSendResult } from "./push.provider.js";
 
 export function mergeSendResults(results: PushSendResult[]): PushSendResult {
@@ -55,6 +56,25 @@ export function retryDeviceIdsForResult(
     return [...attemptedDeviceIds];
   }
   return [...new Set(requested)].filter((id) => attemptedDeviceIds.has(id));
+}
+
+/**
+ * An attempt that was sent but whose outcome and audit row could not be
+ * written. It waits for an admin (not the scheduler) and for the devices the
+ * push did not reach.
+ */
+export function unrecordedDeliveryFailure(
+  result: PushSendResult,
+  pendingDeviceIds: string[]
+): NotificationDeliveryFailureInput {
+  return {
+    code: "notification_delivery_unrecorded",
+    message:
+      "The notification was sent but its outcome could not be recorded. Retry it to finish.",
+    retryable: false,
+    evidence: { result: publicSendResult(result) },
+    pendingDeviceIds
+  };
 }
 
 export function deliveryFailureFromError(error: unknown) {

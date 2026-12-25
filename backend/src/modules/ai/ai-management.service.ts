@@ -17,12 +17,18 @@ import type {
 } from "@mbc/api-contracts";
 
 import type { AppConfig } from "../../config/env.js";
+import type { AuditLogInput } from "../audit/audit.repository.js";
 import type { AuditService } from "../audit/audit.service.js";
 import type { SettingsService } from "../settings/settings.service.js";
 import { DisabledAiProvider, MisconfiguredAiProvider } from "./disabled-ai.provider.js";
 import { GeminiAiProvider } from "./gemini-ai.provider.js";
 import { OpenAiCompatibleAiProvider } from "./openai-compatible-ai.provider.js";
 import { FallbackAiProvider } from "./fallback-ai.provider.js";
+import {
+  aiBudgetUpdateAudit,
+  aiPolicyUpdateAudit,
+  aiProviderUpdateAudit
+} from "./ai_management_audit.js";
 import type { AiProvider } from "./ai.provider.js";
 import type { AiService } from "./ai.service.js";
 import { appError } from "../../shared/http/app-error.js";
@@ -45,6 +51,7 @@ type StoredRuntime = {
 
 export class AiManagementService {
   private runtime: StoredRuntime;
+  private lastChange: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly config: AppConfig,
@@ -79,48 +86,66 @@ export class AiManagementService {
     };
   }
 
-  async saveProvider(input: AiProviderConfigUpdate): Promise<AiProviderConfig> {
-    const existing = this.runtime.providers.find((item) => item.id === input.id);
-    const provider: StoredProvider = {
-      id: input.id,
-      label: input.label,
-      type: input.type,
-      enabled: input.enabled,
-      baseUrl: input.baseUrl ?? defaultBaseUrl(input.type),
-      encryptedApiKey: input.apiKey
-        ? encrypt(input.apiKey, this.config.authSecret)
-        : existing?.encryptedApiKey ?? null,
-      defaultModel: input.defaultModel,
-      updatedAt: new Date().toISOString()
-    };
-    this.runtime = {
-      ...this.runtime,
-      providers: [...this.runtime.providers.filter((item) => item.id !== provider.id), provider]
-    };
-    await this.persist();
-    this.applyRuntime();
-    return publicProvider(provider, this.config.authSecret);
+  saveProvider(
+    input: AiProviderConfigUpdate,
+    actorAdminUserId: string
+  ): Promise<AiProviderConfig> {
+    return this.changeRuntime((runtime) => {
+      const existing = runtime.providers.find((item) => item.id === input.id);
+      const provider: StoredProvider = {
+        id: input.id,
+        label: input.label,
+        type: input.type,
+        enabled: input.enabled,
+        baseUrl: input.baseUrl ?? defaultBaseUrl(input.type),
+        encryptedApiKey: input.apiKey
+          ? encrypt(input.apiKey, this.config.authSecret)
+          : existing?.encryptedApiKey ?? null,
+        defaultModel: input.defaultModel,
+        updatedAt: new Date().toISOString()
+      };
+      const saved = publicProvider(provider, this.config.authSecret);
+      return {
+        runtime: {
+          ...runtime,
+          providers: [...runtime.providers.filter((item) => item.id !== provider.id), provider]
+        },
+        saved,
+        audit: aiProviderUpdateAudit(actorAdminUserId, saved)
+      };
+    });
   }
 
-  async savePolicy(input: AiModelPolicyUpdate): Promise<AiModelPolicy> {
-    this.assertProviderAvailable(input.providerId, "primary");
-    if (input.fallbackProviderId) this.assertProviderAvailable(input.fallbackProviderId, "fallback");
-    if (input.fallbackProviderId === input.providerId) {
-      throw appError({ code: "ai_fallback_provider_invalid", message: "Fallback provider must differ from the primary provider.", statusCode: 400, category: "validation_error", sourceLayer: "feature", retryable: false, nextAction: "review_request" });
-    }
-    this.runtime = {
-      ...this.runtime,
-      policies: [...this.runtime.policies.filter((item) => item.capability !== input.capability), input]
-    };
-    await this.persist();
-    this.applyRuntime();
-    return input;
+  savePolicy(
+    input: AiModelPolicyUpdate,
+    actorAdminUserId: string
+  ): Promise<AiModelPolicy> {
+    return this.changeRuntime((runtime) => {
+      assertProviderAvailable(runtime, input.providerId, "primary");
+      if (input.fallbackProviderId) assertProviderAvailable(runtime, input.fallbackProviderId, "fallback");
+      if (input.fallbackProviderId === input.providerId) {
+        throw appError({ code: "ai_fallback_provider_invalid", message: "Fallback provider must differ from the primary provider.", statusCode: 400, category: "validation_error", sourceLayer: "feature", retryable: false, nextAction: "review_request" });
+      }
+      return {
+        runtime: {
+          ...runtime,
+          policies: [...runtime.policies.filter((item) => item.capability !== input.capability), input]
+        },
+        saved: input,
+        audit: aiPolicyUpdateAudit(actorAdminUserId, input)
+      };
+    });
   }
 
-  async saveBudget(input: AiBudgetPolicy): Promise<AiBudgetPolicy> {
-    this.runtime = { ...this.runtime, budget: input };
-    await this.persist();
-    return input;
+  saveBudget(
+    input: AiBudgetPolicy,
+    actorAdminUserId: string
+  ): Promise<AiBudgetPolicy> {
+    return this.changeRuntime((runtime) => ({
+      runtime: { ...runtime, budget: input },
+      saved: input,
+      audit: aiBudgetUpdateAudit(actorAdminUserId, input)
+    }));
   }
 
   async assertBudgetForTask(
@@ -161,8 +186,32 @@ export class AiManagementService {
     return records.flatMap((record) => usageRecordFromAudit(record));
   }
 
-  private async persist() {
-    await this.settings.update(runtimeSettingKey, { value: this.runtime });
+  /**
+   * Stores a configuration change with its audit row in one transaction and
+   * only then uses it, so a failed one leaves the running configuration as it
+   * was. Changes run one at a time: the configuration is stored as one value,
+   * and each change builds on the one before it.
+   */
+  private changeRuntime<T>(
+    change: (runtime: StoredRuntime) => {
+      runtime: StoredRuntime;
+      saved: T;
+      audit: AuditLogInput;
+    }
+  ): Promise<T> {
+    const result = this.lastChange.then(async () => {
+      const { runtime, saved, audit } = change(this.runtime);
+      await this.settings.update(
+        runtimeSettingKey,
+        { value: runtime },
+        () => audit
+      );
+      this.runtime = runtime;
+      this.applyRuntime();
+      return saved;
+    });
+    this.lastChange = result.catch(() => undefined);
+    return result;
   }
 
   private applyRuntime() {
@@ -217,11 +266,11 @@ export class AiManagementService {
       maxOutputTokens
     });
   }
+}
 
-  private assertProviderAvailable(providerId: string, role: "primary" | "fallback") {
-    if (!this.runtime.providers.some((provider) => provider.id === providerId)) {
-      throw appError({ code: "ai_policy_provider_not_found", message: `The ${role} provider is not configured.`, statusCode: 400, category: "validation_error", sourceLayer: "feature", retryable: false, nextAction: "configure_provider" });
-    }
+function assertProviderAvailable(runtime: StoredRuntime, providerId: string, role: "primary" | "fallback") {
+  if (!runtime.providers.some((provider) => provider.id === providerId)) {
+    throw appError({ code: "ai_policy_provider_not_found", message: `The ${role} provider is not configured.`, statusCode: 400, category: "validation_error", sourceLayer: "feature", retryable: false, nextAction: "configure_provider" });
   }
 }
 

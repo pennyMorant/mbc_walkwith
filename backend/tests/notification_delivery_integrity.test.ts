@@ -12,6 +12,7 @@ import { InMemoryNotificationDeliveryRepository } from "../src/modules/notificat
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import type { CreateNotificationDeliveryTaskInput } from "../src/modules/notifications/notification-delivery.repository.js";
+import { notificationDeliveryCancelAudit } from "../src/modules/notifications/notification_delivery_audit.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
 import { sermonPublishedIntent } from "../src/modules/notifications/notification_intents.js";
 import { isPostgresPushDeviceConflict } from "../src/modules/notifications/postgres_notification_errors.js";
@@ -23,6 +24,8 @@ import type {
 import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
 import { notificationHarness } from "./notification_service_test_harness.js";
 import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
+
+const adminId = "00000000-0000-4000-8000-0000000000a1";
 
 describe("notification delivery integrity", () => {
   afterEach(() => {
@@ -113,7 +116,7 @@ describe("notification delivery integrity", () => {
     const [task] = (await harness.deliveries.listTasks({ limit: 10 })).tasks;
     expect(task).toMatchObject({ status: "retrying", attempts: 1 });
 
-    await expect(harness.service.retryDelivery(task!.id)).resolves.toEqual({
+    await expect(harness.service.retryDelivery(task!.id, adminId)).resolves.toEqual({
       attempted: 1,
       sent: 1,
       failed: 0,
@@ -140,10 +143,10 @@ describe("notification delivery integrity", () => {
 
     await harness.publishSermon("manual-retry");
     const [task] = (await harness.deliveries.listTasks({ limit: 10 })).tasks;
-    const firstRetry = harness.service.retryDelivery(task!.id);
+    const firstRetry = harness.service.retryDelivery(task!.id, adminId);
     await retryStarted.promise;
 
-    await expect(harness.service.retryDelivery(task!.id)).rejects.toMatchObject(
+    await expect(harness.service.retryDelivery(task!.id, adminId)).rejects.toMatchObject(
       {
         code: "notification_task_transition_not_allowed",
         evidence: { taskId: task!.id, action: "retry" }
@@ -195,7 +198,9 @@ describe("notification delivery integrity", () => {
   });
 
   it("does not cancel a task while a delivery claim is active", async () => {
-    const deliveries = new InMemoryNotificationDeliveryRepository();
+    const deliveries = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
     const { task } = await deliveries.createOrGetTask(
       taskInput("active-lease")
     );
@@ -203,7 +208,9 @@ describe("notification delivery integrity", () => {
     expect(claim).not.toBeNull();
 
     await expect(
-      deliveries.cancelTask(task.id, new Date())
+      deliveries.cancelTask(task.id, new Date(), (change) =>
+        notificationDeliveryCancelAudit(adminId, change)
+      )
     ).resolves.toBeNull();
     await expect(deliveries.getTask(task.id)).resolves.toMatchObject({
       status: "retrying"
@@ -213,7 +220,9 @@ describe("notification delivery integrity", () => {
   it("paginates tasks with identical timestamps without gaps", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-14T12:00:00.000Z"));
-    const deliveries = new InMemoryNotificationDeliveryRepository();
+    const deliveries = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
     for (let index = 0; index < 5; index += 1) {
       await deliveries.createOrGetTask(taskInput(`page-${index}`));
     }
@@ -239,7 +248,9 @@ async function createHarness(provider: ScriptedPushProvider) {
     registerDevice(pushes, seedMemberIds.lee, "ios-one", "token-one"),
     registerDevice(pushes, seedMemberIds.chan, "android-two", "token-two")
   ]);
-  const deliveries = new InMemoryNotificationDeliveryRepository();
+  const deliveries = new InMemoryNotificationDeliveryRepository(
+      new InMemoryAuditRepository()
+    );
   const { service, publish } = notificationHarness({
     pushRepository: pushes,
     deliveryRepository: deliveries,

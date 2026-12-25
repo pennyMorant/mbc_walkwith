@@ -12,7 +12,12 @@ import {
   sermonDiscussionGuideTranslations,
   sermonTranslations
 } from "../../shared/db/schema/content_localization.js";
-import type { ContentLocalizationRepository, ContentLocalizationWriteInput } from "./content-localization.repository.js";
+import { publicPosts } from "../../shared/db/schema/life.js";
+import { sermonDiscussionGuides } from "../../shared/db/schema/sermon_discussion_guides.js";
+import { sermons } from "../../shared/db/schema/sermons.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { ContentLocalizationRepository, ContentLocalizationSaveResult, ContentLocalizationWriteInput } from "./content-localization.repository.js";
 
 type TranslationRow = {
   locale: string;
@@ -57,6 +62,34 @@ export class PostgresContentLocalizationRepository
     };
     const row = await this.upsertFor(resourceType, resourceId, values);
     return localizedContentFromRow(row);
+  }
+
+  saveForSource(
+    resourceType: LocalizedResourceType,
+    resourceId: string,
+    input: ContentLocalizationWriteInput,
+    audit: AuditLogBuilder<LocalizedContent>
+  ): Promise<ContentLocalizationSaveResult> {
+    return this.db.transaction(async (tx) => {
+      // The source stays at this revision until the translation commits.
+      const table = sourceTables[resourceType];
+      const [source] = await tx
+        .select({ revision: table.revision })
+        .from(table)
+        .where(eq(table.id, resourceId))
+        .for("share");
+      if (!source) {
+        return { outcome: "source_missing" as const };
+      }
+      if (source.revision !== input.sourceVersion) {
+        return { outcome: "source_changed" as const };
+      }
+      const localized = await new PostgresContentLocalizationRepository(
+        tx
+      ).upsert(resourceType, resourceId, input);
+      await new PostgresAuditRepository(tx).record(audit(localized));
+      return { outcome: "saved" as const, localized };
+    });
   }
 
   async remove(
@@ -128,6 +161,12 @@ export class PostgresContentLocalizationRepository
     return row!;
   }
 }
+
+const sourceTables = {
+  life_post: publicPosts,
+  sermon: sermons,
+  sermon_discussion_guide: sermonDiscussionGuides
+} satisfies Record<LocalizedResourceType, unknown>;
 
 function localizedContentFromRow(row: TranslationRow): LocalizedContent {
   return {

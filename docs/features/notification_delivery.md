@@ -111,6 +111,7 @@ Audience 规则：
 
 - 偏好关闭时不创建投递任务。
 - provider 失败进入 retrying，不改变原业务状态。
+- Admin 单任务重试的推送已发出、但结果和审计行写入失败时，请求返回可重试的 500，任务进入 `failed`（`notification_delivery_unrecorded`），只保留未送达的设备；scheduler 不会自动重发，Admin 再次重试会补记结果，已送达的设备不再收到推送。
 - payload 含私密正文时拒绝发送。
 - 访客只接收 public push，不创建服务端 inbox item。
 - 会员登出后，会员期间收到的本地推送不出现在访客通知中心。

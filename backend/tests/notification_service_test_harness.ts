@@ -1,4 +1,5 @@
 import { ContentLocalizationService } from "../src/modules/content-localization/content-localization.service.js";
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryContentLocalizationRepository } from "../src/modules/content-localization/in-memory-content-localization.repository.js";
 import type { MemberService } from "../src/modules/members/member.service.js";
 import type { InMemoryNotificationDeliveryRepository } from "../src/modules/notifications/in-memory-notification-delivery.repository.js";
@@ -35,7 +36,7 @@ export function notificationHarness(input: {
     deliveries: input.deliveryRepository,
     localizations:
       input.localizations ??
-      new ContentLocalizationService(new InMemoryContentLocalizationRepository())
+      new ContentLocalizationService(new InMemoryContentLocalizationRepository(new InMemoryAuditRepository()))
   });
   return {
     service,

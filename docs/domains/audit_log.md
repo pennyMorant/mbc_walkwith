@@ -90,6 +90,17 @@
   `media.cleanup.retry`，以及生活动态图片上传 `life_post.upload_image`）。对象存储操作在事务
   外：上传或迁移的事务回滚时删除新对象，旧对象在提交后删除。自动清理重试不写审计。
 - 已按此规则：后台设置（`setting.update`，首次修改时 `before` 是默认值）。
+- 已按此规则：后台手动保存的译文（`content_localization.update`，只记录字段名，不记录
+  译文；写入事务会锁定源内容并再次核对 revision，源内容已变更时返回
+  `409 content_localization_source_changed`）。
+- 已按此规则：AI provider、policy 和 budget 配置（`ai.provider.update`、
+  `ai.policy.update`、`ai.budget.update`，不记录密钥）。运行中的配置在提交后才切换。
+  AI provider 调用记录（测试、草稿、学习、翻译）是外部调用日志，不是改动，仍由调用方逐次写入。
+- 已按此规则：单个通知投递的取消和重试（`notification.delivery.cancel`、
+  `notification.delivery.retry_one`）。推送在事务外先发送，投递结果和审计行一起提交；
+  provider 报错的尝试只记录在投递任务上，不写审计行。例外：批量重试到期投递
+  （`notification.delivery.retry_due`）的每个投递各自提交，路由在整批结束后写一行汇总，
+  因为已发出的推送不能回滚。
 - 发布类改动（讲道发布、代祷批准、Life 发布）请求的通知在同一事务内排队
   （notification outbox），审计失败回滚改动时排队的通知一起回滚。
 - 尚未按此规则（计划中的后续批次）：其他模块仍由路由在改动提交后写审计。

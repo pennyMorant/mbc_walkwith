@@ -26,7 +26,7 @@ export function uploadLifePostImage(
   );
 }
 
-function lifePostImageUploadAudit(
+export function lifePostImageUploadAudit(
   actorUserId: string | null,
   image: MediaAsset
 ): AuditLogInput {

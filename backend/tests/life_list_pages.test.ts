@@ -138,7 +138,7 @@ async function expectMemberPagesOnce(repository: LifePostRepository, token: stri
   const service = new LifePostService(
     repository,
     { findPublicByIds: async () => new Map() } as unknown as MediaService,
-    new ContentLocalizationService(new InMemoryContentLocalizationRepository())
+    new ContentLocalizationService(new InMemoryContentLocalizationRepository(new InMemoryAuditRepository()))
   );
   const list = async (sort: LifePostSort | undefined, limit: number, offset: number) =>
     (

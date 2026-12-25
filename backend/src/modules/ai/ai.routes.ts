@@ -30,6 +30,11 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Provider, policy and budget changes are audited by AiManagementService in
+ * their transactions. Calls to an AI provider (tests, drafts, study help)
+ * change nothing here; the routes log each one.
+ */
 export async function registerAiRoutes(
   app: FastifyInstance,
   service: AiService,
@@ -53,21 +58,9 @@ export async function registerAiRoutes(
         ...(request.body as object),
         id: (request.params as { providerId: string }).providerId
       });
-      const provider = await managementService.saveProvider(body);
-      await auditService.record({
-        actorUserId: request.adminUser!.id,
-        action: "ai.provider.update",
-        resourceType: "ai_provider",
-        resourceId: provider.id,
-        afterJson: {
-          provider: provider.id,
-          type: provider.type,
-          enabled: provider.enabled,
-          model: provider.defaultModel,
-          apiKeyConfigured: provider.apiKeyConfigured
-        }
-      });
-      return ok(provider);
+      return ok(
+        await managementService.saveProvider(body, request.adminUser!.id)
+      );
     }
   );
 
@@ -79,9 +72,9 @@ export async function registerAiRoutes(
         ...(request.body as object),
         capability: (request.params as { capability: string }).capability
       });
-      const saved = await managementService.savePolicy(policy);
-      await auditService.record({ actorUserId: request.adminUser!.id, action: "ai.policy.update", resourceType: "ai_policy", resourceId: saved.capability, afterJson: { capability: saved.capability, providerId: saved.providerId, model: saved.model, fallbackProviderId: saved.fallbackProviderId, fallbackModel: saved.fallbackModel, maxOutputTokens: saved.maxOutputTokens, timeoutMs: saved.timeoutMs } });
-      return ok(saved);
+      return ok(
+        await managementService.savePolicy(policy, request.adminUser!.id)
+      );
     }
   );
 
@@ -89,12 +82,10 @@ export async function registerAiRoutes(
     "/v1/admin/ai/budget",
     { preHandler: permissionPreHandler("ai:manage") },
     async (request) => {
-      const budget = await managementService.saveBudget(parseRequest(
-        aiBudgetPolicySchema,
-        request.body
-      ));
-      await auditService.record({ actorUserId: request.adminUser!.id, action: "ai.budget.update", resourceType: "ai_budget", resourceId: "runtime", afterJson: budget });
-      return ok(budget);
+      const budget = parseRequest(aiBudgetPolicySchema, request.body);
+      return ok(
+        await managementService.saveBudget(budget, request.adminUser!.id)
+      );
     }
   );
 

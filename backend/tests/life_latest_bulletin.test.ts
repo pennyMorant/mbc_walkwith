@@ -78,7 +78,7 @@ describe("latest life bulletin selection", () => {
     const service = new LifePostService(
       repository,
       { findPublicByIds: async () => new Map() } as unknown as MediaService,
-      new ContentLocalizationService(new InMemoryContentLocalizationRepository())
+      new ContentLocalizationService(new InMemoryContentLocalizationRepository(new InMemoryAuditRepository()))
     );
 
     const selected = await service.latestBulletinPublic(
