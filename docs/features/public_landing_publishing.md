@@ -64,7 +64,9 @@ Settings 页面顶部的“还缺的教会信息”列出官网和 App 仍缺的
 
 Public Landing 提供 Feature-owned media usage provider，从通过 schema 校验的 canonical
 Settings 中解析 Hero、聚会、人员和照片墙媒体引用；Media 模块不读取原始 setting payload。
-同一个结构化引用解析器也供 Settings 写入校验使用。更新 Landing 配置时，所有非空媒体 ID
+同一个结构化引用解析器也供 Settings 写入校验使用。Landing 设置的 key、schema、媒体引用和
+默认内容归 Settings 模块（`backend/src/modules/settings/public_landing/`），public 模块只读取
+它们；依赖方向只能是 public → settings。更新 Landing 配置时，所有非空媒体 ID
 必须先通过 Media reference validator；失败时整次设置更新拒绝，旧配置继续生效。
 
 所有重复展示项统一使用 `sort` 作为展示优先级，包括 action、宗旨支柱、聚会事实、固定日程、人员、App highlight 和近期活动。`sort` 为非负整数，默认 `0`，数值越大越靠前；相同值保留后台配置中的原始顺序。近期活动的 `sort` 直接来自 Life `public_posts.sort`，官网不复制活动排序状态。

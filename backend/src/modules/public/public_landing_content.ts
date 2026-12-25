@@ -35,12 +35,12 @@ import {
 import {
   publicLandingDefaultContent,
   publicLandingDefaultContentByLocale
-} from "./public_landing_defaults.js";
+} from "../settings/public_landing/public_landing_defaults.js";
 import {
   publicLandingDefaultLocale,
   publicLandingSettingCategory,
   publicLandingSettingKey
-} from "./public_landing_setting_keys.js";
+} from "../settings/public_landing/public_landing_setting_keys.js";
 
 const churchSettingCategory = "church";
 export async function getPublicLandingContent(

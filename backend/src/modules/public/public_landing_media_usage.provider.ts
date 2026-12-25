@@ -5,9 +5,9 @@ import type { SettingsRepository } from "../settings/settings.repository.js";
 import {
   publicLandingSettingCategory,
   publicLandingSettingKeyParts
-} from "./public_landing_setting_keys.js";
-import { publicLandingSettingSchemaById } from "./public_landing_setting_schemas.js";
-import { publicLandingMediaReferences } from "./public_landing_media_references.js";
+} from "../settings/public_landing/public_landing_setting_keys.js";
+import { publicLandingSettingSchemaById } from "../settings/public_landing/public_landing_setting_schemas.js";
+import { publicLandingMediaReferences } from "../settings/public_landing/public_landing_media_references.js";
 
 export class PublicLandingMediaUsageProvider implements MediaUsageProvider {
   constructor(private readonly repository: SettingsRepository) {}

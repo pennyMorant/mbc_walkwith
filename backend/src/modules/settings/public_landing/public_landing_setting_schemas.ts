@@ -14,7 +14,7 @@ import {
 } from "@mbc/api-contracts";
 import type { z } from "zod";
 
-import { settingValueInvalid } from "../settings/settings-errors.js";
+import { settingValueInvalid } from "../settings-errors.js";
 import {
   publicLandingSettingKeyParts,
   type PublicLandingSettingId

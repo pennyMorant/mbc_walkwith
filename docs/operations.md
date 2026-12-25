@@ -94,7 +94,7 @@ integers in the given range; the API refuses to start on any other value.
 | `DB_STATEMENT_TIMEOUT_MS` | 30000 | 1000-600000 | One statement, with its wait for row and advisory locks. Postgres cancels it; if Postgres does not answer either, the API gives up 5 seconds later and discards the connection. |
 | `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 30000 | 1000-600000 | A transaction with no running statement. Postgres ends its connection. |
 
-A request that hits a limit fails with a retryable 500 and changes nothing.
+A request that hits a limit fails with a retryable 500.
 Migrations (`db:migrate`) and the import and smoke scripts connect without
 these timeouts. When Postgres restarts or drops a connection, the API logs
 `database connection lost` with the error code and message, fails only the

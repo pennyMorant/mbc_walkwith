@@ -4,9 +4,9 @@ import type {
   AppSettingUpdateRequest
 } from "@mbc/api-contracts";
 
-import { parsePublicLandingSettingValue } from "../public/public_landing_setting_schemas.js";
-import { publicLandingMediaReferences } from "../public/public_landing_media_references.js";
-import { publicLandingSettingKeyParts } from "../public/public_landing_setting_keys.js";
+import { parsePublicLandingSettingValue } from "./public_landing/public_landing_setting_schemas.js";
+import { publicLandingMediaReferences } from "./public_landing/public_landing_media_references.js";
+import { publicLandingSettingKeyParts } from "./public_landing/public_landing_setting_keys.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
 import { parseChurchContactSettingValue } from "./church_contact_settings.js";
 import { isFeatureSwitchSettingKey } from "./feature_switches.js";

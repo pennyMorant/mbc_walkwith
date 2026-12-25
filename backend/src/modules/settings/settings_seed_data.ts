@@ -1,6 +1,6 @@
 import type { AppSetting } from "@mbc/api-contracts";
 
-import { publicLandingDefaultSettings } from "../public/public_landing_defaults.js";
+import { publicLandingDefaultSettings } from "./public_landing/public_landing_defaults.js";
 
 export const seedSettings: AppSetting[] = [
   {

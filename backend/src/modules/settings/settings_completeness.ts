@@ -8,7 +8,7 @@ import {
   type SupportedLocale
 } from "@mbc/api-contracts";
 
-import { publicLandingSettingKey } from "../public/public_landing_setting_keys.js";
+import { publicLandingSettingKey } from "./public_landing/public_landing_setting_keys.js";
 import { churchContactSettingKeys } from "./church_contact_settings.js";
 
 type SettingLookup = (key: string) => Promise<AppSetting | null>;
