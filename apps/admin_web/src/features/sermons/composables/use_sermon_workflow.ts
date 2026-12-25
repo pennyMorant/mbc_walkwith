@@ -21,7 +21,9 @@ export function useSermonWorkflow(input: UseSermonWorkflowInput) {
     sermonWorkflowRefreshing.value = true;
     try {
       const sermon = await getAdminSermon(sermonId);
-      if (selectedSermon.value?.id === sermonId) {
+      // A save answered meanwhile can be newer than this read.
+      const selected = selectedSermon.value;
+      if (selected?.id === sermonId && selected.revision <= sermon.revision) {
         refillEditor(sermon);
       }
     } finally {

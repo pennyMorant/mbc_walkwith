@@ -120,7 +120,7 @@ describe("discipleship query states", () => {
       "progressCommandErrorAssignmentId.value = intent.assignmentId"
     );
     expect(assignments).toContain(
-      "selectedAssignmentId === progressErrorAssignmentId"
+      "progressAssignment?.id === progressErrorAssignmentId"
     );
     expect(controller).not.toContain("mutationFn: () =>");
   });

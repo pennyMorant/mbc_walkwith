@@ -33,7 +33,8 @@ type UseLifeEventRegistrationsInput = {
   t: Translate;
   showToast: (message: string, color?: string) => void;
   nullableTrimmed: (value: string) => string | null;
-  syncSelectedPostFromList: () => void;
+  /** Shows the open post's registration figures from the reloaded list. */
+  showRegistrationFigures: () => void;
 };
 
 export function useLifeEventRegistrations(
@@ -211,7 +212,7 @@ export function useLifeEventRegistrations(
       queryClient.invalidateQueries({ queryKey: ["life-post-registrations"] }),
       queryClient.invalidateQueries({ queryKey: ["life-posts"] })
     ]);
-    if (selectedPostId.value === postId) input.syncSelectedPostFromList();
+    if (selectedPostId.value === postId) input.showRegistrationFigures();
   }
 
   return {

@@ -33,11 +33,14 @@ export function useDiscipleshipProgressDrafts(input: {
     () => [
       input.assignment()?.id,
       input.assignment()?.updatedAt,
-      input.tasks().map((task) => task.id).join("|")
+      input.tasks().map((task) => task.id).join("|"),
+      input.drawer.value
     ],
-    ([assignmentId], previous) => {
+    ([assignmentId, , , open], previous) => {
+      if (!open && previous) return;
       // Saving one task brings the assignment back; the others stay as typed.
-      if (previous && assignmentId === previous[0]) {
+      // A drawer opened again starts from what is saved.
+      if (previous?.[3] && assignmentId === previous[0]) {
         editor.refill("drafts", syncDrafts);
       } else {
         syncDrafts();

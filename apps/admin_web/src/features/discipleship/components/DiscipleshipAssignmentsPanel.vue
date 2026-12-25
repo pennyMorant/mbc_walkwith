@@ -6,7 +6,7 @@ import type {
   DiscipleshipTask,
   DiscipleshipTaskStatus
 } from "@mbc/api-contracts";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import {
@@ -46,6 +46,8 @@ const props = defineProps<{
   /** Only an active journey takes new assignments. */
   journeyActive: boolean;
   pending: boolean;
+  /** The assignment the progress drawer shows; the list may have dropped it. */
+  progressAssignment: DiscipleshipAssignment | null;
   progressErrorMessage: string;
   progressErrorAssignmentId: string;
   progressSaving: boolean;
@@ -58,6 +60,7 @@ const props = defineProps<{
 
 defineEmits<{
   assign: [];
+  openProgress: [assignment: DiscipleshipAssignment];
   retry: [];
   updateProgress: [
     input: {
@@ -70,24 +73,7 @@ defineEmits<{
 }>();
 
 const { t } = useI18n();
-const progressDrawer = ref(false);
-const selectedAssignmentId = ref<string | null>(null);
-/** Tells the page whose progress is on screen, "" for none. */
-const openProgressId = defineModel<string>("openProgressId", { required: true });
-watch([progressDrawer, selectedAssignmentId], ([open, id]) => {
-  openProgressId.value = open && id ? id : "";
-});
-
-const selectedAssignment = computed(
-  () =>
-    props.assignments.find(
-      (assignment) => assignment.id === selectedAssignmentId.value
-    ) ?? null
-);
-
-watch(selectedAssignment, (assignment) => {
-  if (!assignment) progressDrawer.value = false;
-});
+const progressDrawer = defineModel<boolean>("progressDrawer", { required: true });
 
 // Assignments name their member, and a newcomer source, only by id.
 const memberNames = usePersonNames(
@@ -125,12 +111,6 @@ const assigneeAccountId = computed({
     props.assignmentForm.assigneeAdminUserId = value || null;
   }
 });
-
-function openProgress(assignment: DiscipleshipAssignment) {
-  selectedAssignmentId.value = assignment.id;
-  progressDrawer.value = true;
-}
-
 </script>
 
 <template>
@@ -193,7 +173,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
       :task-titles="taskTitles"
       :member-names="memberNames"
       :newcomer-names="newcomerNames"
-      @manage-progress="openProgress"
+      @manage-progress="$emit('openProgress', $event)"
     />
 
     <div class="journey-assign-form mt-6">
@@ -276,10 +256,10 @@ function openProgress(assignment: DiscipleshipAssignment) {
 
     <DiscipleshipProgressDrawer
       v-model="progressDrawer"
-      :assignment="selectedAssignment"
+      :assignment="progressAssignment"
       :can-manage="canManage"
       :error-message="
-        selectedAssignmentId === progressErrorAssignmentId
+        progressAssignment?.id === progressErrorAssignmentId
           ? progressErrorMessage
           : ''
       "

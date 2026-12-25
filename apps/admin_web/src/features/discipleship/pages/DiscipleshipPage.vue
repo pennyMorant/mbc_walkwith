@@ -50,7 +50,9 @@ const {
   newJourney,
   progressCommandError,
   progressCommandErrorAssignmentId,
-  openProgressAssignmentId,
+  openProgress,
+  progressAssignment,
+  progressDrawer,
   progressSaving,
   refreshAssignments,
   refreshJourneys,
@@ -179,7 +181,8 @@ const {
             :has-selected-journey="hasSelectedJourney"
             :journey-active="journeyActive"
             :pending="assignmentsPending"
-            v-model:open-progress-id="openProgressAssignmentId"
+            v-model:progress-drawer="progressDrawer"
+            :progress-assignment="progressAssignment"
             :progress-error-message="progressCommandError"
             :progress-error-assignment-id="progressCommandErrorAssignmentId"
             :progress-saving="progressSaving"
@@ -190,6 +193,7 @@ const {
             :tasks="tasks"
             :filter-state="assignmentFilterState"
             @assign="assignJourney"
+            @open-progress="openProgress"
             @retry="refreshAssignments"
             @update-progress="updateProgress"
           />

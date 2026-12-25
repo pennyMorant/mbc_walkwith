@@ -105,7 +105,7 @@ export function useLifePostsPageController() {
     t,
     showToast,
     nullableTrimmed,
-    syncSelectedPostFromList
+    showRegistrationFigures
   });
 
   const {
@@ -313,14 +313,19 @@ export function useLifePostsPageController() {
     snackbar.show = true;
   }
 
-  function syncSelectedPostFromList() {
-    const currentPostId = selectedPost.value?.id;
-    if (!currentPostId) {
-      return;
-    }
-    const refreshedPost = posts.value.find((post) => post.id === currentPostId);
-    if (refreshedPost) {
-      selectedPost.value = refreshedPost;
+  /**
+   * The reloaded registration figures of the open post. The rest of it stays
+   * as the form was filled: with the reloaded revision, saving that form
+   * would overwrite an edit another admin made meanwhile.
+   */
+  function showRegistrationFigures() {
+    const open = selectedPost.value;
+    const reloaded = posts.value.find((post) => post.id === open?.id);
+    if (open && reloaded) {
+      selectedPost.value = {
+        ...open,
+        registrationSummary: reloaded.registrationSummary
+      };
     }
   }
 

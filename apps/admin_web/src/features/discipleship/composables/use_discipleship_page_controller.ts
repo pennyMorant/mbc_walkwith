@@ -54,6 +54,7 @@ import {
   discipleshipLabelItems
 } from "../discipleship_presenters";
 import { useDiscipleshipFormChecks } from "./use_discipleship_form_checks";
+import { useDiscipleshipProgressTarget } from "./use_discipleship_progress_target";
 import { useDiscipleshipQueries } from "./use_discipleship_queries";
 
 export function useDiscipleshipPageController() {
@@ -70,13 +71,15 @@ export function useDiscipleshipPageController() {
   const assignmentCommandError = ref("");
   const progressCommandError = ref("");
   const progressCommandErrorAssignmentId = ref("");
-  /** The assignment whose progress drawer is open, or "". */
-  const openProgressAssignmentId = ref("");
   const journeyForm = reactive(createDiscipleshipJourneyForm());
   const stageForm = reactive(createDiscipleshipStageForm());
   const taskForm = reactive(createDiscipleshipTaskForm());
   const assignmentForm = reactive(createDiscipleshipAssignmentForm());
   const queries = useDiscipleshipQueries(selectedJourney);
+  const progressTarget = useDiscipleshipProgressTarget({
+    journeyId: () => selectedJourney.value?.id,
+    assignments: () => queries.assignments.value
+  });
   const checks = useDiscipleshipFormChecks(
     { journey: journeyForm, stage: stageForm, task: taskForm, assignment: assignmentForm },
     t
@@ -218,8 +221,9 @@ export function useDiscipleshipPageController() {
         intent.taskId,
         intent.payload
       ),
-    onSuccess: async (_progress, intent) => {
+    onSuccess: async (progress, intent) => {
       toast.success(t("action.saved"));
+      progressTarget.showSavedProgress(progress);
       await invalidateJourneyQuery(
         "discipleship-assignments",
         intent.journeyId
@@ -229,7 +233,7 @@ export function useDiscipleshipPageController() {
       reportFailure(
         error,
         commandTargetsSelection(intent.journeyId) &&
-          openProgressAssignmentId.value === intent.assignmentId,
+          progressTarget.isProgressOpen(intent.assignmentId),
         (message) => {
           progressCommandError.value = message;
           progressCommandErrorAssignmentId.value = intent.assignmentId;
@@ -386,9 +390,7 @@ export function useDiscipleshipPageController() {
       !canManage.value ||
       progressSaving.value ||
       !journey ||
-      !queries.assignments.value.some(
-        (item) => item.id === input.assignmentId
-      ) ||
+      !progressTarget.isProgressOpen(input.assignmentId) ||
       !queries.tasks.value.some((task) => task.id === input.taskId)
     ) {
       return;
@@ -470,7 +472,9 @@ export function useDiscipleshipPageController() {
     lastCreatedStageId,
     listErrorMessage,
     listRefreshErrorMessage,
-    openProgressAssignmentId,
+    openProgress: progressTarget.openProgress,
+    progressAssignment: progressTarget.progressAssignment,
+    progressDrawer: progressTarget.progressDrawer,
     newJourney: () => editor.requestLeave(newJourney),
     progressCommandError,
     progressCommandErrorAssignmentId,

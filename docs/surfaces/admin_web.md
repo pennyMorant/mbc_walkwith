@@ -207,6 +207,17 @@ Surface rule:
   - A failure shows beside the form while that record is on screen. After its
     drawer was closed, another record was opened or the page was left, the
     shared toast tells it (`core/ui/use_command_failure.ts`).
+- An open form and the revision it is saved with belong together. A list reload
+  or a command beside the form (an event registration) may refresh figures
+  shown next to it, but never the revision alone: another admin's edit is then
+  refused as a conflict instead of being overwritten. A newer revision comes
+  only with a `refill` of the form, and a read that is older than the open
+  record is ignored.
+- An open drawer keeps its record when the filtered list no longer holds it. A
+  saved discipleship task can move the assignment out of the chosen status; its
+  drawer stays open with the other tasks' edits.
+- A reading plan's day form offers the next free day. A day number the admin
+  typed stays, and counts as an unsaved change, until that day is saved.
 - A typed translation is an unsaved change of the page that shows the
   translation card: the page holds the drafts, asks before they are lost, and
   gives every record a card of its own. A translation request keeps the record

@@ -90,9 +90,10 @@ export function useReadingPlansPage() {
   );
   const queries = useReadingPlanQueries(selectedPlan);
   const {
-    clearTextAfterSave,
+    clearAfterSave: clearDayAfterSave,
     dayCheck,
     dayForm,
+    dayNumberTyped,
     resetForNewPlan: resetDayFormForNewPlan,
     resetForPlan: resetDayFormForPlan,
     syncForPlan: syncDayFormForPlan
@@ -100,8 +101,11 @@ export function useReadingPlansPage() {
   const editor = useDrawerDirtyGuard({
     forms: {
       plan: () => planForm,
-      // The page itself fills in the next free day number.
-      day: () => ({ ...dayForm, dayNumber: null }),
+      // The page itself fills in the next free day number; a typed one counts.
+      day: () => ({
+        ...dayForm,
+        dayNumber: dayNumberTyped.value ? dayForm.dayNumber : null
+      }),
       assignment: () => assignmentForm
     }
   });
@@ -214,7 +218,7 @@ export function useReadingPlansPage() {
     onSuccess: async (_day, intent) => {
       toast.success(t("action.saved"));
       if (selectedPlan.value?.id === intent.planId) {
-        clearTextAfterSave();
+        clearDayAfterSave();
         editor.markClean("day");
       }
       await queryClient.invalidateQueries({

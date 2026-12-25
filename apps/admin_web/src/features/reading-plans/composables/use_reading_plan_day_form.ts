@@ -1,5 +1,5 @@
 import type { ReadingPlan, ReadingPlanDay } from "@mbc/api-contracts";
-import { reactive, watch, type Ref } from "vue";
+import { computed, reactive, ref, watch, type Ref } from "vue";
 
 import { useFormCheck } from "@/core/ui/use_form_check";
 import type { ReadingPlanDayForm } from "../reading_plan_form_payloads";
@@ -14,6 +14,12 @@ export function useReadingPlanDayForm(
   t: (key: string) => string
 ) {
   const dayForm = reactive<ReadingPlanDayForm>(initialDayForm());
+  // The number the page filled in. It moves on to the next free day by
+  // itself; a number the admin typed names the day being written and stays.
+  const filledDayNumber = ref(dayForm.dayNumber);
+  const dayNumberTyped = computed(
+    () => dayForm.dayNumber !== filledDayNumber.value
+  );
   const dayCheck = useFormCheck(() => ({
     dayNumber:
       dayForm.dayNumber <= (selectedPlan.value?.durationDays ?? 0)
@@ -35,13 +41,13 @@ export function useReadingPlanDayForm(
   watch(loadedDays, (days) => syncNextDay(selectedPlan.value, days));
 
   function resetForPlan(plan: ReadingPlan) {
-    Object.assign(dayForm, initialDayForm());
-    dayCheck.reset();
+    resetForNewPlan();
     syncNextDay(plan, loadedDays.value);
   }
 
   function resetForNewPlan() {
     Object.assign(dayForm, initialDayForm());
+    filledDayNumber.value = dayForm.dayNumber;
     dayCheck.reset();
   }
 
@@ -50,7 +56,10 @@ export function useReadingPlanDayForm(
     syncNextDay(plan, loadedDays.value);
   }
 
-  function clearTextAfterSave() {
+  /** After a day is saved the form goes on to the next free day. */
+  function clearAfterSave() {
+    filledDayNumber.value = dayForm.dayNumber;
+    syncNextDay(selectedPlan.value, loadedDays.value);
     dayForm.title = "";
     dayForm.description = "";
     dayForm.referenceLabel = "";
@@ -61,16 +70,23 @@ export function useReadingPlanDayForm(
     plan: ReadingPlan | null,
     days: ReadingPlanDay[] | undefined
   ) {
-    if (!plan || !days || days.some((day) => day.planId !== plan.id)) {
+    if (
+      dayNumberTyped.value ||
+      !plan ||
+      !days ||
+      days.some((day) => day.planId !== plan.id)
+    ) {
       return;
     }
-    dayForm.dayNumber = nextReadingPlanDayNumber(days, plan.durationDays);
+    filledDayNumber.value = nextReadingPlanDayNumber(days, plan.durationDays);
+    dayForm.dayNumber = filledDayNumber.value;
   }
 
   return {
-    clearTextAfterSave,
+    clearAfterSave,
     dayCheck,
     dayForm,
+    dayNumberTyped,
     resetForNewPlan,
     resetForPlan,
     syncForPlan
