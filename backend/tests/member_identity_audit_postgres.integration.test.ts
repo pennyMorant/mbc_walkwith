@@ -78,6 +78,7 @@ describeIfDatabase("member identity audits in Postgres", () => {
         new SettingsService(new InMemorySettingsRepository(new InMemoryAuditRepository()), {
           assertPublicImageReference: async () => undefined
         }),
+        { warn: () => undefined },
         undefined,
         verifier
       );

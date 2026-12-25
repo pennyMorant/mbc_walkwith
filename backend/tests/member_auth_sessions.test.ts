@@ -3,6 +3,7 @@ import { memberCreateRequestSchema } from "@mbc/api-contracts";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MemberAuthService } from "../src/modules/members/auth/member-auth.service.js";
 import { createManagedDb } from "../src/shared/db/client.js";
 import {
   memberLoginCodes,
@@ -14,9 +15,11 @@ import {
   inMemoryMemberAuth,
   inPostgresMemberAuth,
   memberAuthModes,
+  seedLoginCode,
   testDatabaseUrl,
   type MemberAuthSetup
 } from "./member_auth_test_harness.js";
+import { buildTestApp } from "./route_test_harness.js";
 
 const oldPassword = "OldPass123!";
 const newPassword = "NewPass123!";
@@ -89,6 +92,15 @@ describe.each(memberAuthModes)("member sessions and password resets %s", (_, cre
       code,
       password: newPassword
     });
+
+  /** Waits until the challenge has no code to confirm it with. */
+  async function undelivered(challengeId: string) {
+    while (
+      (await setup.auth.findLoginCodeById(challengeId))?.codeHash !== ""
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+    }
+  }
 
   async function useUpAttempts(challengeId: string) {
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -243,17 +255,153 @@ describe.each(memberAuthModes)("member sessions and password resets %s", (_, cre
     await confirm(challengeId, setup.mails.at(-1)!.code);
   });
 
-  it("counts no reset code whose email could not be sent", async () => {
+  it("answers a member during a mail outage like an email nobody has", async () => {
     await register();
-    const push = vi.spyOn(setup.mails, "push").mockImplementation(() => {
-      throw new Error("synthetic mail outage");
+    const unknown = `auth-unknown-${randomUUID()}@example.com`;
+    const start = Date.now();
+    const send = vi
+      .spyOn(setup.mailer, "sendVerificationCode")
+      .mockImplementation(async () => {
+        throw new Error("synthetic mail outage");
+      });
+    const answers = async (address: string) => {
+      vi.setSystemTime(start);
+      const seen: unknown[] = [];
+      const ids: string[] = [];
+      for (let request = 0; request < 12; request += 1) {
+        const result = await setup.service.requestPasswordReset({
+          email: address
+        });
+        if (result.status === "limited") {
+          seen.push(result);
+        } else {
+          const { challengeId, devCode: _, maskedEmail: __, ...rest } =
+            result.response;
+          if (!ids.includes(challengeId)) {
+            ids.push(challengeId);
+          }
+          seen.push({ challenge: ids.indexOf(challengeId), ...rest });
+          await undelivered(challengeId);
+        }
+        pass(request % 2 === 0 ? 30_000 : 31_000);
+      }
+      return seen;
+    };
+    const known = await answers(email);
+    expect(send).toHaveBeenCalledTimes(12);
+    expect(await answers(unknown)).toEqual(known);
+    expect(send).toHaveBeenCalledTimes(12);
+  });
+
+  it("sends again for the challenge whose email failed, and logs no address or code", async () => {
+    await register();
+    const codes: string[] = [];
+    vi.spyOn(setup.mailer, "sendVerificationCode").mockImplementationOnce(
+      async ({ code }) => {
+        codes.push(code);
+        throw new Error("synthetic mail outage");
+      }
+    );
+    const first = await requestReset();
+    await undelivered(first.challengeId);
+    expect(setup.warnings).toEqual([
+      [{ err: expect.any(Error) }, "password reset email not sent"]
+    ]);
+    const logged = JSON.stringify(
+      setup.warnings.map(([context, message]) => [
+        message,
+        String((context as { err: Error }).err.stack)
+      ])
+    );
+    expect(logged).not.toContain(email);
+    expect(logged).not.toContain(codes[0]);
+
+    pass(1000);
+    const second = await requestReset();
+    expect(second.challengeId).toBe(first.challengeId);
+    await expect(confirm(first.challengeId, codes[0]!)).rejects.toMatchObject({
+      code: "member_login_code_invalid"
     });
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      await expect(requestReset()).rejects.toThrow("synthetic mail outage");
-    }
-    push.mockRestore();
+    await confirm(second.challengeId, setup.mails.at(-1)!.code);
+    await login(newPassword);
+  });
+
+  it("answers a reset request before its email is sent", async () => {
+    await register();
+    let sent = () => {};
+    vi.spyOn(setup.mailer, "sendVerificationCode").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          sent = resolve;
+        })
+    );
+    await requestReset();
+    let stopped = false;
+    const stop = setup.service.stop().then(() => {
+      stopped = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(stopped).toBe(false);
+    sent();
+    await stop;
+    expect(setup.warnings).toEqual([]);
+
+    // Too late for the mailer that has stopped, and logged.
+    pass(2 * minute);
     const { challengeId } = await requestReset();
-    await confirm(challengeId, setup.mails.at(-1)!.code);
+    await undelivered(challengeId);
+    expect(setup.warnings).toHaveLength(1);
+  });
+
+  it("makes at most five registration codes an hour, not counting unsent ones", async () => {
+    const register = (address = email) =>
+      setup.service.register(
+        { email: address, password: oldPassword },
+        device
+      );
+    const outage = vi
+      .spyOn(setup.mailer, "sendVerificationCode")
+      .mockRejectedValue(new Error("synthetic mail outage"));
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await expect(register()).rejects.toThrow("synthetic mail outage");
+    }
+    outage.mockRestore();
+    const results = await Promise.all(
+      Array.from({ length: 7 }, () => register())
+    );
+    expect(results.map((result) => result.status).sort()).toEqual([
+      "limited",
+      "limited",
+      ...Array.from({ length: 5 }, () => "pending_email_verification")
+    ]);
+    expect(setup.mails).toHaveLength(5);
+    await expect(register()).resolves.toMatchObject({
+      status: "limited",
+      decision: { allowed: false, limit: 5, retryAfterSeconds: 3600 }
+    });
+    // The password reset of the email and other emails have their own codes.
+    await requestReset();
+    await expect(
+      register(`auth-other-${randomUUID()}@example.com`)
+    ).resolves.toMatchObject({ status: "pending_email_verification" });
+    pass(60 * minute);
+    await expect(register()).resolves.toMatchObject({
+      status: "pending_email_verification"
+    });
+  });
+
+  it("counts codes asked for at the same time", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        seedLoginCode(setup.auth, {
+          ...loginCode(randomUUID(), Date.now() + 10 * minute),
+          email
+        })
+      )
+    );
+    expect(
+      results.filter((result) => result.status === "created")
+    ).toHaveLength(5);
   });
 
   it("clears the password and sessions of whoever registered an email they never proved", async () => {
@@ -322,13 +470,30 @@ describe.each(memberAuthModes)("member sessions and password resets %s", (_, cre
   });
 });
 
+it("cleans up every hour, and closing waits for the emails being sent", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const deleteExpired = vi.spyOn(MemberAuthService.prototype, "deleteExpired");
+  const stop = vi.spyOn(MemberAuthService.prototype, "stop");
+  try {
+    const harness = await buildTestApp();
+    vi.advanceTimersByTime(60 * minute);
+    expect(deleteExpired).toHaveBeenCalledTimes(1);
+    expect(stop).not.toHaveBeenCalled();
+    await harness.close();
+    expect(stop).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
 it("deletes expired sessions and codes in memory, and keeps the others", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
   try {
     const { auth, service } = inMemoryMemberAuth();
     const now = Date.now();
-    await auth.createLoginCode(loginCode("expired", now + 10 * minute));
-    await auth.createLoginCode(loginCode("counted", now + 90 * minute));
+    await seedLoginCode(auth, loginCode("expired", now + 10 * minute));
+    await seedLoginCode(auth, loginCode("counted", now + 90 * minute));
     vi.setSystemTime(now + 80 * minute);
     await service.deleteExpired();
     await expect(auth.findLoginCodeById("expired")).resolves.toBeNull();
@@ -363,11 +528,11 @@ it.runIf(testDatabaseUrl)(
       await session(randomUUID(), now - minute);
       await session(kept, now + minute);
       const counted = randomUUID();
-      await auth.createLoginCode({
+      await seedLoginCode(auth, {
         ...loginCode(randomUUID(), now - 61 * minute),
         email
       });
-      await auth.createLoginCode({
+      await seedLoginCode(auth, {
         ...loginCode(counted, now - 59 * minute),
         email
       });

@@ -30,14 +30,33 @@ export type CreateMemberLoginCodeInput = {
   expiresAt: Date;
 };
 
-/** How often a password reset may ask for another code. */
-export type PasswordResetCodeRules = {
-  // A usable code created after this is still the answer.
-  resendBefore: Date;
-  maxFailedAttempts: number;
+/** How many codes of one purpose an email may have. */
+export type MemberLoginCodeCap = {
   // Codes created after this count towards maxCodes.
   countedSince: Date;
   maxCodes: number;
+};
+
+export type CreateMemberLoginCodeResult =
+  | { status: "created"; code: MemberLoginCodeRecord }
+  // Too many codes: the next one may be made at retryAt.
+  | { status: "limited"; retryAt: Date };
+
+export type RequestPasswordResetCodeInput = {
+  id: string;
+  email: string;
+  // The hash of the code to send, for the challenge it is sent with; null
+  // when the email gets none.
+  codeHashFor: ((challengeId: string) => string) | null;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
+/** How often a password reset may ask for another code. */
+export type PasswordResetCodeRules = MemberLoginCodeCap & {
+  // A usable code created after this is still the answer.
+  resendBefore: Date;
+  maxFailedAttempts: number;
 };
 
 export type MemberPasswordCredential = {
@@ -99,9 +118,12 @@ export type MemberPasswordResetCompletionResult =
   | { status: "challenge_invalid" };
 
 export type PasswordResetChallengeResult =
-  | { status: "created"; code: MemberLoginCodeRecord }
-  | { status: "existing"; code: MemberLoginCodeRecord }
-  // Too many codes: the next one may be made at retryAt.
+  | {
+      status: "accepted";
+      code: MemberLoginCodeRecord;
+      // Whether the challenge now has this request's code, to be sent.
+      codeIsNew: boolean;
+    }
   | { status: "limited"; retryAt: Date };
 
 export type ResolveExternalIdentityInput = {
@@ -160,20 +182,27 @@ export interface MemberAuthRepository {
   completePasswordReset(
     input: CompleteMemberPasswordResetInput
   ): Promise<MemberPasswordResetCompletionResult>;
+  /** Creates a code unless the email has its share. One step per email. */
   createLoginCode(
-    input: CreateMemberLoginCodeInput
-  ): Promise<MemberLoginCodeRecord>;
+    input: CreateMemberLoginCodeInput,
+    cap: MemberLoginCodeCap
+  ): Promise<CreateMemberLoginCodeResult>;
   findLoginCodeById(id: string): Promise<MemberLoginCodeRecord | null>;
   /**
-   * The email's current password reset code while it can be used and was
+   * The email's current password reset challenge while it can be used and was
    * made recently, otherwise the new one, which replaces every earlier one.
-   * A new code that was sent also replaces an undelivered one. One lock per
-   * email makes this one step.
+   * A current challenge whose code was never delivered gets this request's
+   * code. One lock per email makes this one step.
    */
   requestPasswordResetCode(
-    input: CreateMemberLoginCodeInput,
+    input: RequestPasswordResetCodeInput,
     rules: PasswordResetCodeRules
   ): Promise<PasswordResetChallengeResult>;
+  /**
+   * Records that the challenge's code could not be sent, unless it has
+   * another one by now: the next request sends a new code for it.
+   */
+  markLoginCodeUndelivered(id: string, codeHash: string): Promise<void>;
   /** Removes a code whose email could not be sent. */
   deleteLoginCode(id: string): Promise<void>;
   /**

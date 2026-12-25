@@ -19,12 +19,14 @@ import { nextMemberUpdatedAt } from "../member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "../postgres_member_errors.js";
 import type {
   CreateMemberLoginCodeInput,
+  CreateMemberLoginCodeResult,
   CreateMemberWithPasswordInput,
   CompleteMemberPasswordResetInput,
   CompleteMemberRegistrationInput,
   MemberAuthRepository,
   MemberCredentialCreationResult,
   MemberIdentityCreation,
+  MemberLoginCodeCap,
   MemberLoginCodeRecord,
   MemberPasswordCredential,
   PasswordResetChallengeResult,
@@ -33,6 +35,7 @@ import type {
   OpenMemberSessionInput,
   OpenMemberSessionResult,
   PasswordResetCodeRules,
+  RequestPasswordResetCodeInput,
   ResolveExternalIdentityInput,
   ResolveExternalIdentityResult
 } from "./member-auth.repository.js";
@@ -363,9 +366,10 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
   }
 
   createLoginCode(
-    input: CreateMemberLoginCodeInput
-  ): Promise<MemberLoginCodeRecord> {
-    return this.loginCodes.createLoginCode(input);
+    input: CreateMemberLoginCodeInput,
+    cap: MemberLoginCodeCap
+  ): Promise<CreateMemberLoginCodeResult> {
+    return this.loginCodes.createLoginCode(input, cap);
   }
 
   findLoginCodeById(id: string): Promise<MemberLoginCodeRecord | null> {
@@ -373,10 +377,14 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
   }
 
   requestPasswordResetCode(
-    input: CreateMemberLoginCodeInput,
+    input: RequestPasswordResetCodeInput,
     rules: PasswordResetCodeRules
   ): Promise<PasswordResetChallengeResult> {
     return this.loginCodes.requestPasswordResetCode(input, rules);
+  }
+
+  markLoginCodeUndelivered(id: string, codeHash: string): Promise<void> {
+    return this.loginCodes.markLoginCodeUndelivered(id, codeHash);
   }
 
   deleteLoginCode(id: string): Promise<void> {

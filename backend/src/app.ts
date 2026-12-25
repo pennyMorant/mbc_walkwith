@@ -327,6 +327,7 @@ export async function buildApp(
     config,
     memberAuthRepository,
     settingsService,
+    app.log,
     createMemberEmailVerificationProvider(config),
     createFirebaseIdentityVerifier(config)
   );
@@ -367,6 +368,7 @@ export async function buildApp(
     scheduler.start();
     app.addHook("onClose", () => scheduler.stop());
   };
+  app.addHook("onClose", () => memberAuthService.stop());
   runUntilClose(new MemberAuthCleanupScheduler(memberAuthService, app.log));
   if (config.notificationRetrySchedulerEnabled) {
     runUntilClose(

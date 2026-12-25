@@ -159,6 +159,7 @@ function createService(
     new SettingsService(settingsRepository, {
       assertPublicImageReference: async () => undefined
     }),
+    { warn: () => undefined },
     undefined,
     verifier
   );

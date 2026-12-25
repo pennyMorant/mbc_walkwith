@@ -11,6 +11,7 @@ import { MemberEmailConflictRepositoryError } from "../src/modules/members/membe
 import { PostgresMemberRepository } from "../src/modules/members/postgres-member.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { memberLoginCodes, users } from "../src/shared/db/schema/members.js";
+import { seedLoginCode } from "./member_auth_test_harness.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -56,7 +57,7 @@ describeIfDatabase("member profile Postgres integrity", () => {
     const repository = new PostgresMemberAuthRepository(db, members);
     const challengeId = randomUUID();
     const email = `verification-limit-${randomUUID()}@example.com`;
-    await repository.createLoginCode({
+    await seedLoginCode(repository, {
       id: challengeId,
       email,
       purpose: "registration_email_verification",
@@ -145,7 +146,7 @@ describeIfDatabase("member profile Postgres integrity", () => {
       displayName: "Renamed before the reset"
     });
     const challengeId = randomUUID();
-    await repository.createLoginCode({
+    await seedLoginCode(repository, {
       id: challengeId,
       email,
       purpose: "password_reset",

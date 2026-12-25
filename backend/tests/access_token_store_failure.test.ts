@@ -50,7 +50,8 @@ function memberService(repository: Partial<MemberAuthRepository>) {
     repository as MemberAuthRepository,
     new SettingsService(new InMemorySettingsRepository(new InMemoryAuditRepository()), {
       assertPublicImageReference: async () => undefined
-    })
+    }),
+    { warn: () => undefined }
   );
 }
 

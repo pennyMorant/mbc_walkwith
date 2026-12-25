@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from "fastify";
 
 import { loggableError } from "../db/database_error_log.js";
+import { settledWithin } from "./settled_within.js";
 
 export type SchedulerLogger = Pick<FastifyBaseLogger, "info" | "warn">;
 
@@ -49,14 +50,7 @@ export class IntervalScheduler {
     }
     this.stopping.abort();
     if (this.current) {
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([
-        this.current,
-        new Promise<void>((resolve) => {
-          timeout = setTimeout(resolve, stopTimeoutMs);
-        })
-      ]);
-      clearTimeout(timeout);
+      await settledWithin(this.current, stopTimeoutMs);
     }
   }
 

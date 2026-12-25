@@ -15,12 +15,14 @@ import type {
 } from "../member.repository.js";
 import type {
   CreateMemberLoginCodeInput,
+  CreateMemberLoginCodeResult,
   CreateMemberWithPasswordInput,
   CompleteMemberPasswordResetInput,
   CompleteMemberRegistrationInput,
   MemberAuthRepository,
   MemberCredentialCreationResult,
   MemberIdentityCreation,
+  MemberLoginCodeCap,
   MemberLoginCodeRecord,
   MemberPasswordCredential,
   PasswordResetChallengeResult,
@@ -29,11 +31,18 @@ import type {
   OpenMemberSessionInput,
   OpenMemberSessionResult,
   PasswordResetCodeRules,
+  RequestPasswordResetCodeInput,
   ResolveExternalIdentityInput,
   ResolveExternalIdentityResult
 } from "./member-auth.repository.js";
-import { memberAuthCodeMatches } from "./member_auth_code.js";
-import { passwordResetCodeDecision } from "./password_reset_code_rules.js";
+import {
+  memberAuthCodeMatches,
+  undeliveredCodeHash
+} from "./member_auth_code.js";
+import {
+  nextLoginCodeAt,
+  passwordResetCodeDecision
+} from "./member_login_code_rules.js";
 
 type MemberSessionRecord = Omit<
   OpenMemberSessionInput,
@@ -267,23 +276,19 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
     });
   }
 
-  async createLoginCode(
-    input: CreateMemberLoginCodeInput
-  ): Promise<MemberLoginCodeRecord> {
-    const record = {
-      id: input.id,
-      email: input.email,
-      purpose: input.purpose,
-      displayName: input.displayName ?? null,
-      passwordHash: input.passwordHash ?? null,
-      codeHash: input.codeHash,
-      failedAttempts: 0,
-      expiresAt: input.expiresAt,
-      consumedAt: null,
-      createdAt: input.createdAt
-    };
-    this.loginCodes.push(record);
-    return record;
+  createLoginCode(
+    input: CreateMemberLoginCodeInput,
+    cap: MemberLoginCodeCap
+  ): Promise<CreateMemberLoginCodeResult> {
+    return this.withRegistrationLock(async () => {
+      const retryAt = nextLoginCodeAt(
+        this.countedCodes(input.email, input.purpose, cap),
+        cap
+      );
+      return retryAt
+        ? { status: "limited", retryAt }
+        : { status: "created", code: this.addLoginCode(input) };
+    });
   }
 
   async findLoginCodeById(id: string): Promise<MemberLoginCodeRecord | null> {
@@ -291,27 +296,46 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
   }
 
   requestPasswordResetCode(
-    input: CreateMemberLoginCodeInput,
+    { codeHashFor, ...input }: RequestPasswordResetCodeInput,
     rules: PasswordResetCodeRules
   ): Promise<PasswordResetChallengeResult> {
     return this.withRegistrationLock(async () => {
-      const codes = this.loginCodes.filter(
-        (code) =>
-          code.email === input.email && code.purpose === "password_reset"
-      );
       const decision = passwordResetCodeDecision(
-        codes.filter((code) => code.createdAt > rules.countedSince),
-        input,
+        this.countedCodes(input.email, "password_reset", rules),
+        input.createdAt,
         rules
       );
-      if (decision.status !== "create") {
+      if (decision.status === "limited") {
         return decision;
       }
-      for (const code of codes) {
-        code.consumedAt ??= input.createdAt;
+      if (decision.status === "existing") {
+        const { code } = decision;
+        const codeIsNew =
+          codeHashFor !== null && code.codeHash === undeliveredCodeHash;
+        if (codeIsNew) {
+          code.codeHash = codeHashFor(code.id);
+        }
+        return { status: "accepted", code, codeIsNew };
       }
-      return { status: "created", code: await this.createLoginCode(input) };
+      for (const code of this.loginCodes) {
+        if (code.email === input.email && code.purpose === "password_reset") {
+          code.consumedAt ??= input.createdAt;
+        }
+      }
+      const code = this.addLoginCode({
+        ...input,
+        purpose: "password_reset",
+        codeHash: codeHashFor?.(input.id) ?? undeliveredCodeHash
+      });
+      return { status: "accepted", code, codeIsNew: codeHashFor !== null };
     });
+  }
+
+  async markLoginCodeUndelivered(id: string, codeHash: string): Promise<void> {
+    const code = this.loginCodes.find((record) => record.id === id);
+    if (code?.codeHash === codeHash) {
+      code.codeHash = undeliveredCodeHash;
+    }
   }
 
   async deleteLoginCode(id: string): Promise<void> {
@@ -390,6 +414,39 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
         this.sessions.set(tokenId, { ...session, revokedAt });
       }
     }
+  }
+
+  /** The email's codes of the purpose that count for the cap, oldest first. */
+  private countedCodes(
+    email: string,
+    purpose: string,
+    cap: MemberLoginCodeCap
+  ) {
+    return this.loginCodes.filter(
+      (code) =>
+        code.email === email &&
+        code.purpose === purpose &&
+        code.createdAt > cap.countedSince
+    );
+  }
+
+  private addLoginCode(
+    input: CreateMemberLoginCodeInput
+  ): MemberLoginCodeRecord {
+    const record = {
+      id: input.id,
+      email: input.email,
+      purpose: input.purpose,
+      displayName: input.displayName ?? null,
+      passwordHash: input.passwordHash ?? null,
+      codeHash: input.codeHash,
+      failedAttempts: 0,
+      expiresAt: input.expiresAt,
+      consumedAt: null,
+      createdAt: input.createdAt
+    };
+    this.loginCodes.push(record);
+    return record;
   }
 
   private linkIdentity(

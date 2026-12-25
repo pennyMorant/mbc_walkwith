@@ -63,7 +63,14 @@ export async function registerMemberAuthRoutes(
     const ipCheck = await checkIp(request, reply, "register");
     const body = parseRequest(memberAuthRegisterRequestSchema, request.body);
     await limitAccount(reply, "register", ipCheck, body.email);
-    return ok(await authService.register(body, tokenContext(request)));
+    const result = await authService.register(body, tokenContext(request));
+    if (result.status === "limited") {
+      return refuseMemberAuthRateLimit(reply, "register", {
+        dimension: "account",
+        decision: result.decision
+      });
+    }
+    return ok(result);
   });
 
   app.post("/v1/member/auth/login", async (request, reply) => {

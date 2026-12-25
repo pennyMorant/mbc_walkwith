@@ -7,7 +7,6 @@ import { randomInt, randomUUID } from "node:crypto";
 
 import type { AppConfig } from "../../../config/env.js";
 import { hashPassword } from "../../../shared/security/password-hasher.js";
-import type { RateLimitDecision } from "../../../shared/http/rate-limiter.js";
 import {
   memberEmailVerificationUnavailable,
   memberLoginCodeInvalid
@@ -18,34 +17,47 @@ import {
   hashMemberAuthCode,
   maskMemberEmail,
   maxMemberAuthCodeAttempts,
-  maxPasswordResetCodes,
   memberAuthCodeExpiresInSeconds,
-  memberAuthCodeResendAfterSeconds,
-  passwordResetCodeWindowSeconds,
-  undeliveredCodeHash
+  memberAuthCodeResendAfterSeconds
 } from "./member_auth_code.js";
+import {
+  loginCodesLimitedUntil,
+  memberLoginCodeCap,
+  type MemberLoginCodesLimited
+} from "./member_login_code_rules.js";
 import { normalizeMemberEmail } from "./member_registration_input.js";
+import {
+  PasswordResetMailer,
+  type MemberAuthLogger
+} from "./password_reset_mailer.js";
 
 export type PasswordResetRequestResult =
   | { status: "accepted"; response: MemberAuthRequestCodeResponse }
-  | { status: "limited"; decision: RateLimitDecision };
+  | MemberLoginCodesLimited;
 
 export class MemberPasswordResetService {
+  private readonly mailer: PasswordResetMailer | null;
+
   constructor(
     private readonly config: AppConfig,
     private readonly repository: MemberAuthRepository,
-    private readonly emailVerificationProvider?: MemberEmailVerificationProvider
-  ) {}
+    logger: MemberAuthLogger,
+    emailVerificationProvider?: MemberEmailVerificationProvider
+  ) {
+    this.mailer = emailVerificationProvider
+      ? new PasswordResetMailer(repository, emailVerificationProvider, logger)
+      : null;
+  }
 
   /**
    * Sends a reset code to an active member with a password. Any other email
    * gets the same answers, repeated requests and wrong codes included: its
-   * code is stored but was sent to nobody and matches nothing.
+   * challenge has no code, like one whose email could not be sent.
    */
   async requestPasswordReset(
     input: MemberPasswordResetRequest
   ): Promise<PasswordResetRequestResult> {
-    if (!this.emailVerificationProvider) {
+    if (!this.mailer) {
       throw memberEmailVerificationUnavailable();
     }
     const email = normalizeMemberEmail(input.email);
@@ -56,56 +68,65 @@ export class MemberPasswordResetService {
     const now = new Date();
     const secondsFromNow = (seconds: number) =>
       new Date(now.getTime() + seconds * 1000);
-    const challengeId = randomUUID();
     const code = randomInt(100000, 1000000).toString();
-    const challenge = await this.repository.requestPasswordResetCode(
+    const result = await this.repository.requestPasswordResetCode(
       {
-        id: challengeId,
+        id: randomUUID(),
         email,
-        purpose: "password_reset",
-        codeHash: deliverable
-          ? hashMemberAuthCode(
-              this.config.appUserAuthSecret,
-              challengeId,
-              email,
-              code
-            )
-          : undeliveredCodeHash,
+        codeHashFor: deliverable
+          ? (challengeId) =>
+              hashMemberAuthCode(
+                this.config.appUserAuthSecret,
+                challengeId,
+                email,
+                code
+              )
+          : null,
         createdAt: now,
         expiresAt: secondsFromNow(memberAuthCodeExpiresInSeconds)
       },
       {
+        ...memberLoginCodeCap(now),
         resendBefore: secondsFromNow(-memberAuthCodeResendAfterSeconds),
-        maxFailedAttempts: maxMemberAuthCodeAttempts,
-        countedSince: secondsFromNow(-passwordResetCodeWindowSeconds),
-        maxCodes: maxPasswordResetCodes
+        maxFailedAttempts: maxMemberAuthCodeAttempts
       }
     );
-    if (challenge.status === "limited") {
-      return { status: "limited", decision: limitedUntil(challenge.retryAt, now) };
+    if (result.status === "limited") {
+      return loginCodesLimitedUntil(result.retryAt, now);
     }
-    const sent = challenge.status === "created" && deliverable;
-    if (sent) {
-      try {
-        await this.emailVerificationProvider.sendVerificationCode({
-          email,
-          code,
-          expiresInSeconds: memberAuthCodeExpiresInSeconds,
-          purpose: "password_reset"
-        });
-      } catch (error) {
-        await this.repository.deleteLoginCode(challenge.code.id);
-        throw error;
-      }
+    const challenge = result.code;
+    const expiresInSeconds = Math.max(
+      1,
+      Math.ceil((challenge.expiresAt.getTime() - now.getTime()) / 1000)
+    );
+    if (result.codeIsNew) {
+      this.mailer.send({
+        challengeId: challenge.id,
+        codeHash: challenge.codeHash,
+        email,
+        code,
+        expiresInSeconds
+      });
     }
     return {
       status: "accepted",
-      response: passwordResetResponse(
-        challenge.code,
-        this.config.nodeEnv,
-        sent ? code : undefined
-      )
+      response: {
+        accepted: true,
+        challengeId: challenge.id,
+        delivery: "email",
+        maskedEmail: maskMemberEmail(email),
+        expiresInSeconds,
+        resendAfterSeconds: memberAuthCodeResendAfterSeconds,
+        ...(this.config.nodeEnv === "production" || !result.codeIsNew
+          ? {}
+          : { devCode: code })
+      }
     };
+  }
+
+  /** Waits for the reset emails being sent. */
+  async stop() {
+    await this.mailer?.stop();
   }
 
   async confirmPasswordReset(
@@ -132,36 +153,4 @@ export class MemberPasswordResetService {
     }
     return { accepted: true };
   }
-}
-
-function passwordResetResponse(
-  challenge: { id: string; email: string; expiresAt: Date },
-  nodeEnv: string,
-  devCode?: string
-): MemberAuthRequestCodeResponse {
-  return {
-    accepted: true,
-    challengeId: challenge.id,
-    delivery: "email",
-    maskedEmail: maskMemberEmail(challenge.email),
-    expiresInSeconds: Math.max(
-      1,
-      Math.ceil((challenge.expiresAt.getTime() - Date.now()) / 1000)
-    ),
-    resendAfterSeconds: memberAuthCodeResendAfterSeconds,
-    ...(nodeEnv === "production" || !devCode ? {} : { devCode })
-  };
-}
-
-function limitedUntil(retryAt: Date, now: Date): RateLimitDecision {
-  return {
-    allowed: false,
-    limit: maxPasswordResetCodes,
-    remaining: 0,
-    resetAt: retryAt.toISOString(),
-    retryAfterSeconds: Math.max(
-      1,
-      Math.ceil((retryAt.getTime() - now.getTime()) / 1000)
-    )
-  };
 }

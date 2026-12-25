@@ -170,6 +170,28 @@ describe("member authentication rate limits", () => {
     }
   });
 
+  it("answers 429 with Retry-After once an email had its registration codes of the hour", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const email = "registration-codes@example.com";
+    const register = () => post(app, "register", { email, password });
+    try {
+      for (let code = 0; code < 5; code += 1) {
+        expect((await register()).statusCode).toBe(200);
+      }
+      const limited = await register();
+      expect(limited.statusCode).toBe(429);
+      expect(Number(limited.headers["retry-after"])).toBeGreaterThan(3500);
+      expect(limited.json().error).toMatchObject({
+        code: "member_auth_rate_limit_exceeded",
+        evidence: { action: "register", dimension: "account", limit: 5 }
+      });
+      expect(JSON.stringify(limited.json())).not.toContain(email);
+    } finally {
+      await harness.close();
+    }
+  });
+
   it("answers 429 with Retry-After once an email had its reset codes of the hour", async () => {
     const harness = await buildTestApp();
     const { app } = harness;

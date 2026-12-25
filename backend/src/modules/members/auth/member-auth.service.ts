@@ -44,8 +44,14 @@ import {
   maxMemberAuthCodeAttempts,
   memberAuthCodeExpiresInSeconds,
   memberAuthCodeResendAfterSeconds,
-  passwordResetCodeWindowSeconds
+  memberLoginCodeWindowSeconds
 } from "./member_auth_code.js";
+import {
+  loginCodesLimitedUntil,
+  memberLoginCodeCap,
+  type MemberLoginCodesLimited
+} from "./member_login_code_rules.js";
+import type { MemberAuthLogger } from "./password_reset_mailer.js";
 import {
   MemberAuthSessionService,
   type VerifiedMemberAccessToken
@@ -74,6 +80,7 @@ export class MemberAuthService {
     private readonly config: AppConfig,
     private readonly repository: MemberAuthRepository,
     private readonly settingsService: SettingsService,
+    logger: MemberAuthLogger,
     private readonly emailVerificationProvider?: MemberEmailVerificationProvider,
     private readonly firebaseIdentityVerifier?: FirebaseIdentityVerifier
   ) {
@@ -81,6 +88,7 @@ export class MemberAuthService {
     this.passwordReset = new MemberPasswordResetService(
       config,
       repository,
+      logger,
       emailVerificationProvider
     );
   }
@@ -104,7 +112,7 @@ export class MemberAuthService {
   async register(
     input: MemberAuthRegisterRequest,
     context: TokenContext
-  ): Promise<MemberAuthRegisterResponse> {
+  ): Promise<MemberAuthRegisterResponse | MemberLoginCodesLimited> {
     const settings = await this.getRegistrationSettings();
     const email = normalizeMemberEmail(input.email);
     if (settings.mode !== "open") {
@@ -127,6 +135,9 @@ export class MemberAuthService {
         displayName: input.displayName?.trim() || null,
         passwordHash
       });
+      if (verification.status === "limited") {
+        return verification;
+      }
       try {
         await this.emailVerificationProvider.sendVerificationCode({
           email,
@@ -360,14 +371,19 @@ export class MemberAuthService {
     return this.sessions.logout(tokenId);
   }
 
+  /** Waits for the emails being sent, when the app closes. */
+  stop(): Promise<void> {
+    return this.passwordReset.stop();
+  }
+
   /**
    * Deletes what no longer signs anyone in: expired sessions, and login codes
-   * past the hour in which a password reset counts them.
+   * past the hour in which they count for their email's next one.
    */
   deleteExpired(now = new Date()): Promise<void> {
     return this.repository.deleteExpired(
       now,
-      new Date(now.getTime() - passwordResetCodeWindowSeconds * 1000)
+      new Date(now.getTime() - memberLoginCodeWindowSeconds * 1000)
     );
   }
 
@@ -375,30 +391,44 @@ export class MemberAuthService {
     email: string;
     displayName: string | null;
     passwordHash: string;
-  }): Promise<{ code: string; response: MemberAuthRequestCodeResponse }> {
+  }): Promise<
+    | {
+        status: "created";
+        code: string;
+        response: MemberAuthRequestCodeResponse;
+      }
+    | MemberLoginCodesLimited
+  > {
     const email = normalizeMemberEmail(input.email);
     const challengeId = randomUUID();
     const code = randomInt(100000, 1000000).toString();
     const createdAt = new Date();
-    await this.repository.createLoginCode({
-      id: challengeId,
-      email,
-      purpose: "registration_email_verification",
-      displayName: input.displayName,
-      passwordHash: input.passwordHash,
-      codeHash: hashMemberAuthCode(
-        this.config.appUserAuthSecret,
-        challengeId,
+    const creation = await this.repository.createLoginCode(
+      {
+        id: challengeId,
         email,
-        code
-      ),
-      createdAt,
-      expiresAt: new Date(
-        createdAt.getTime() + memberAuthCodeExpiresInSeconds * 1000
-      )
-    });
+        purpose: "registration_email_verification",
+        displayName: input.displayName,
+        passwordHash: input.passwordHash,
+        codeHash: hashMemberAuthCode(
+          this.config.appUserAuthSecret,
+          challengeId,
+          email,
+          code
+        ),
+        createdAt,
+        expiresAt: new Date(
+          createdAt.getTime() + memberAuthCodeExpiresInSeconds * 1000
+        )
+      },
+      memberLoginCodeCap(createdAt)
+    );
+    if (creation.status === "limited") {
+      return loginCodesLimitedUntil(creation.retryAt, createdAt);
+    }
 
     return {
+      status: "created",
       code,
       response: {
         accepted: true,

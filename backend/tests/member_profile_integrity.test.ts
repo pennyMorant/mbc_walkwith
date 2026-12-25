@@ -7,6 +7,7 @@ import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-p
 import { MemberService } from "../src/modules/members/member.service.js";
 import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
 import { isPostgresMemberEmailConflict } from "../src/modules/members/postgres_member_errors.js";
+import { seedLoginCode } from "./member_auth_test_harness.js";
 
 describe("member profile integrity", () => {
   it("classifies only the member email uniqueness constraints as conflicts", () => {
@@ -41,7 +42,7 @@ describe("member profile integrity", () => {
     );
     const challengeId = "parallel-verification-challenge";
     const email = "parallel-verification@example.com";
-    await repository.createLoginCode({
+    await seedLoginCode(repository, {
       id: challengeId,
       email,
       purpose: "registration_email_verification",
