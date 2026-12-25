@@ -39,7 +39,9 @@ export const bibleVerseNotes = pgTable(
       { onDelete: "set null" }
     ),
     hiddenReason: text("hidden_reason"),
-    createdAt: timestamp("created_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -49,12 +51,17 @@ export const bibleVerseNotes = pgTable(
   (table) => ({
     verseStatusIdx: index("idx_bible_verse_notes_verse_status").on(
       table.verseId,
-      table.status
+      table.status,
+      table.createdAt,
+      table.id
     ),
     memberIdx: index("idx_bible_verse_notes_member").on(table.memberUserId),
     externalIdx: index("idx_bible_verse_notes_external").on(
       table.externalUserId
     ),
-    createdAtIdx: index("idx_bible_verse_notes_created_at").on(table.createdAt)
+    createdAtIdx: index("idx_bible_verse_notes_created_at").on(
+      table.createdAt,
+      table.id
+    )
   })
 );

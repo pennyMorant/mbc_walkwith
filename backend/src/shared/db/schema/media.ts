@@ -36,7 +36,9 @@ export const mediaAssets = pgTable(
     altText: text("alt_text").notNull().default(""),
     caption: text("caption").notNull().default(""),
     copyrightSource: text("copyright_source"),
-    createdAt: timestamp("created_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -49,7 +51,8 @@ export const mediaAssets = pgTable(
     ),
     kindCreatedAtIdx: index("idx_media_assets_kind_created_at").on(
       table.kind,
-      table.createdAt
+      table.createdAt,
+      table.id
     ),
     visibilityIdx: index("idx_media_assets_visibility").on(table.visibility)
   })
@@ -80,7 +83,9 @@ export const mediaObjectCleanupTasks = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -93,7 +98,8 @@ export const mediaObjectCleanupTasks = pgTable(
       .where(sql`${table.status} <> 'succeeded'`),
     statusUpdatedIdx: index("idx_media_object_cleanup_status_updated").on(
       table.status,
-      table.updatedAt
+      table.updatedAt,
+      table.id
     ),
     mediaAssetIdx: index("idx_media_object_cleanup_media_asset").on(
       table.mediaAssetId
