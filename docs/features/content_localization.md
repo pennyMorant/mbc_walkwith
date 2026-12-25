@@ -35,7 +35,7 @@ Life 可翻译 `title`、`body`、`meta`、`ctaLabel`；讲道可翻译 `title`�
 - `PUT /v1/admin/content-localizations/:resourceType/:resourceId/:locale`
 - `POST /v1/admin/content-localizations/:resourceType/:resourceId/:locale/auto-translate`
 
-自动翻译与其他管理端 AI 调用共用 `ai:use` 权限、管理员 rate limit、Token 限额和审计边界。限额按日/月累计 Token 计算，并在调用前按当前文本长度、chunk 数和策略最大输出保守预留 Token；不保存、不计算也不展示费用。AI 翻译记录 provider、model、输入 Token、输出 Token、总 Token、耗时和生成时间；长文翻译的耗时只汇总本次请求实际调用的 chunk。手工翻译、AI 翻译、模型策略和 Token 限额变更都会留下审计摘要。
+自动翻译与其他管理端 AI 调用共用 `ai:use` 权限、管理员 rate limit、Token 限额和审计边界。限额按日/月累计 Token 计算，并在调用前按当前文本长度、chunk 数和策略最大输出保守预留 Token；不保存、不计算也不展示费用。AI 翻译记录 provider、model、输入 Token、输出 Token、总 Token、耗时和生成时间；长文翻译的耗时只汇总本次请求实际调用的 chunk。每次成功的模型调用以 `ai.content_translation.generate` 写入审计，失败的以 `ai.content_translation.failed` 写入，Token 限额和用量统计读取这些记录。手工翻译、AI 翻译、模型策略和 Token 限额变更都会留下审计摘要。
 
 ## Verification
 

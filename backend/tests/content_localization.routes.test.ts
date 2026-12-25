@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { auditLogListResponseSchema, publicLifePostSchema } from "@mbc/api-contracts";
+import { aiManagementOverviewSchema, auditLogListResponseSchema, publicLifePostSchema } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
@@ -165,6 +165,18 @@ describe("content localization routes", () => {
         })
       ])
     );
+    const overview = expectResponseData(
+      await app.inject({
+        method: "GET",
+        url: "/v1/admin/ai/management",
+        headers: { authorization: `Bearer ${accessToken}` }
+      }),
+      aiManagementOverviewSchema,
+      "AI usage after an automatic translation"
+    );
+    expect(overview.usage).toHaveLength(audit.items.length);
+    expect(overview.todayTokens).toBe(audit.items.length * 9);
+    expect(overview.monthTokens).toBe(audit.items.length * 9);
     await harness.close();
   });
 

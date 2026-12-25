@@ -89,7 +89,10 @@ async function recordProviderCall(input: {
       };
   await input.auditService.record({
     actorUserId: input.actorUserId,
-    action: `ai.content_translation.${call.outcome}`,
+    action:
+      call.outcome === "generated"
+        ? "ai.content_translation.generate"
+        : "ai.content_translation.failed",
     resourceType: input.resourceType,
     resourceId: input.resourceId,
     afterJson: {

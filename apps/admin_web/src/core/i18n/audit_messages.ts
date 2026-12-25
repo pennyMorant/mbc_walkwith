@@ -90,7 +90,6 @@ export const auditMessages: Record<AppLocale, Record<string, string>> = {
     "auditLabel.action.discipleship.task_progress.update": "Updated task progress",
     "auditLabel.action.member.identity.link": "Linked an App sign-in",
     "auditLabel.action.ai.content_translation.generate": "Translated with AI",
-    "auditLabel.action.ai.content_translation.generated": "Translated with AI",
     "auditLabel.action.ai.content_translation.failed": "AI translation failed"
   },
   es: {
@@ -174,7 +173,6 @@ export const auditMessages: Record<AppLocale, Record<string, string>> = {
     "auditLabel.action.discipleship.task_progress.update": "Progreso de tarea actualizado",
     "auditLabel.action.member.identity.link": "Inicio de sesión de la App vinculado",
     "auditLabel.action.ai.content_translation.generate": "Traducido con IA",
-    "auditLabel.action.ai.content_translation.generated": "Traducido con IA",
     "auditLabel.action.ai.content_translation.failed": "Falló la traducción con IA"
   },
   "zh-Hans": {
@@ -258,7 +256,6 @@ export const auditMessages: Record<AppLocale, Record<string, string>> = {
     "auditLabel.action.discipleship.task_progress.update": "更新任务进度",
     "auditLabel.action.member.identity.link": "关联 App 登录",
     "auditLabel.action.ai.content_translation.generate": "AI 翻译",
-    "auditLabel.action.ai.content_translation.generated": "AI 翻译",
     "auditLabel.action.ai.content_translation.failed": "AI 翻译失败"
   },
   "zh-Hant": {
@@ -342,7 +339,6 @@ export const auditMessages: Record<AppLocale, Record<string, string>> = {
     "auditLabel.action.discipleship.task_progress.update": "更新任務進度",
     "auditLabel.action.member.identity.link": "連結 App 登入",
     "auditLabel.action.ai.content_translation.generate": "AI 翻譯",
-    "auditLabel.action.ai.content_translation.generated": "AI 翻譯",
     "auditLabel.action.ai.content_translation.failed": "AI 翻譯失敗"
   }
 };
