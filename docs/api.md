@@ -987,7 +987,9 @@ PATCH /v1/admin/bible/verse-notes/:noteId/hide
 PATCH /v1/admin/bible/verse-notes/:noteId/restore
 ```
 
-Admin hide/restore requires `bible_notes:moderate` and writes audit logs.
+Admin hide/restore requires `bible_notes:moderate` and writes audit logs. The
+list's `query` searches the verse id, the text, the author name it shows, the
+external user id and the hiding reason.
 
 ### 5.10 Reading Plans
 

@@ -65,7 +65,7 @@ export class PostgresBibleVerseNoteRepository
         ? or(
             containsText(bibleVerseNotes.verseId, query.query),
             containsText(bibleVerseNotes.content, query.query),
-            containsText(bibleVerseNotes.externalDisplayName, query.query),
+            containsText(bibleVerseNotes.authorDisplayName, query.query),
             containsText(bibleVerseNotes.externalUserId, query.query),
             containsText(bibleVerseNotes.hiddenReason, query.query)
           )

@@ -48,18 +48,15 @@ export class InMemoryBibleKnowledgeRepository
         return false;
       }
       if (normalizedQuery) {
-        const haystack = [
+        return [
           entity.id,
           entity.type,
           entity.name,
           entity.category,
           entity.summary,
           entity.description,
-          entity.aliases.join(" ")
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(normalizedQuery);
+          ...entity.aliases
+        ].some((field) => field.toLowerCase().includes(normalizedQuery));
       }
       return true;
     });

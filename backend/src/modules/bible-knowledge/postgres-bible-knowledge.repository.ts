@@ -5,7 +5,7 @@ import type {
   BibleKnowledgeUpdateRequest,
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 
 import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
@@ -45,10 +45,16 @@ export class PostgresBibleKnowledgeRepository
       query.query
         ? or(
             containsText(bibleKnowledgeEntities.id, query.query),
+            containsText(bibleKnowledgeEntities.type, query.query),
             containsText(bibleKnowledgeEntities.name, query.query),
             containsText(bibleKnowledgeEntities.category, query.query),
             containsText(bibleKnowledgeEntities.summary, query.query),
-            containsText(bibleKnowledgeEntities.description, query.query)
+            containsText(bibleKnowledgeEntities.description, query.query),
+            sql`exists (
+              select 1
+              from jsonb_array_elements_text(${bibleKnowledgeEntities.aliases}) as alias
+              where ${containsText(sql`alias`, query.query)}
+            )`
           )
         : undefined,
       afterTextListCursor(

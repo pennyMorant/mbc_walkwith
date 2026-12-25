@@ -68,10 +68,7 @@ export class InMemoryBibleVerseNoteRepository
           note.authorDisplayName,
           note.externalUserId ?? "",
           note.hiddenReason ?? ""
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(search);
+        ].some((field) => field.toLowerCase().includes(search));
       }
       return true;
     });
