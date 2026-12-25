@@ -23,7 +23,8 @@ final pushTapReadsProvider = Provider<PushTapReads>((ref) {
   return reads;
 });
 
-/// Marks the backend inbox item of a tapped member push read.
+/// Marks the backend inbox item of a tapped member push, or one tapped in
+/// the inbox, read.
 ///
 /// A member's push names that member's backend inbox item
 /// (`backendInboxItemOfPush`). A tap on it, from the system tray or as shown
@@ -38,7 +39,7 @@ final pushTapReadsProvider = Provider<PushTapReads>((ref) {
 /// failure) is kept on the device under the member's account
 /// ([PushTapReadQueue], which outlives the App process) and sent again
 /// before that member's next inbox sync ([sendQueued]), only with their
-/// session; a mark the backend refuses is dropped, and so is one older than
+/// session, until one gets no answer again; a mark the backend refuses is dropped, and so is one older than
 /// [PushTapReadQueue.maxAge].
 ///
 /// The inbox shows each item the backend marked read as read at once
@@ -106,9 +107,11 @@ class PushTapReads {
         try {
           await _send(session, itemId);
         } catch (error, stack) {
-          // Kept when it may still pass, dropped when refused; the other
-          // marks are still sent. Only a failure in the App is reported.
+          // Only a failure in the App is reported. A refused mark is dropped
+          // and the next one sent; without an answer the rest would fail
+          // too, each after its own timeout, so they wait for the next sync.
           _reporter.reportUnlessExpected(error, stack, context: _reportContext);
+          if (isTransientFailure(error)) break;
         }
       }
     } catch (error, stack) {

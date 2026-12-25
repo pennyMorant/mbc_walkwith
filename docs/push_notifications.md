@@ -303,7 +303,7 @@ account's push marks nothing. The tap opens its screen whatever happens. A
 failure is reported once; a mark that got no answer (no response, a timeout, a
 server failure) is kept on the device under that member's account, also across
 App restarts (`PushTapReadQueue`), and sent again with that member's session
-before their next inbox sync. A mark the backend refuses is dropped, and so is
+before their next inbox sync, up to the first that again gets no answer. A mark the backend refuses is dropped, and so is
 one still unsent 30 days after the tap. The inbox shows the item read as soon
 as the backend confirms, without a sync, also over an inbox read that started
 before the mark (`PushTapReads`).

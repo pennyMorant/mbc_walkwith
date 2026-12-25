@@ -139,6 +139,33 @@ void main() {
     expect(app.reporter.recentReports, isEmpty);
   });
 
+  test('queued marks stop at the first that gets no answer, and go on past '
+      'one the backend refuses', () async {
+    final app = await _start(session: () => _member1);
+    await _waitFor(() => _inbox(app).unreadCount == 2);
+    app.remote.markFailures.addAll([_offline, _offline]);
+    app.opener
+      ..openPush((route: '/life', backendItem: item1))
+      ..openPush((route: '/life', backendItem: item2));
+    await _settle();
+    app.remote.log.clear();
+    final inbox = app.container.read(notificationInboxProvider.notifier);
+
+    app.remote.markFailures.add(_offline);
+    await inbox.refresh();
+    expect(app.remote.log, ['mark member-token item-1', 'list']);
+
+    app.remote.log.clear();
+    app.remote.markFailures.add(_itemGone);
+    await inbox.refresh();
+    expect(app.remote.log, [
+      'mark member-token item-1',
+      'mark member-token item-2',
+      'list',
+    ]);
+    expect(_read(app), ['item-2']);
+  });
+
   test('an inbox read before the mark reached the backend still shows the '
       'item read', () async {
     final app = await _start(session: () => _member1);
