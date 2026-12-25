@@ -116,7 +116,7 @@ class LifePostDto {
       visibility: visibilityLevelWire.read(json, 'visibility'),
       status: lifePostStatusWire.read(json, 'status'),
       imageUrl: readNullableLifePostString(json, 'imageUrl'),
-      sort: readLifePostInt(json, 'sort', minimum: 0, maximum: 100),
+      sort: readLifePostInt(json, 'sort', minimum: 0),
       ctaLabel: readNullableLifePostString(json, 'ctaLabel'),
       ctaUrl: readNullableLifePostString(json, 'ctaUrl'),
       registrationEnabled: registrationEnabled,

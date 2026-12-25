@@ -107,6 +107,8 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
             externalDisplayName: _externalNameController.text,
           );
       _editingNoteId = saved.id;
+      // The reloaded list must not replace what is typed after the send.
+      _noteSeeded = true;
     } on RequestTextTooLong catch (tooLong) {
       if (mounted) {
         setState(() {

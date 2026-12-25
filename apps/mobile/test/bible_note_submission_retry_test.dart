@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +88,39 @@ void main() {
     expect(repository.updates, {'note-1': 'Second text'});
     expect(find.text(l10n.verseNotesAlreadyPublishedError), findsNothing);
   });
+
+  testWidgets('text typed after a first publish survives the reloaded list', (
+    tester,
+  ) async {
+    final repository = _RecordingNotesRepository();
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          _guestIdentity,
+          bibleNotesRepositoryProvider.overrideWithValue(repository),
+        ],
+        home: const Scaffold(
+          body: VerseChurchNotesPane(verse: _verse, bookId: 'rom', chapter: 8),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).last, 'First');
+    repository.notes.add(_note('First'));
+    final reload = repository.listGate = Completer<void>();
+    await tester.tap(find.text(AppLocalizationsEn().verseNotesPublishAction));
+    await tester.pump();
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, 'First and more');
+    reload.complete();
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller?.text,
+      'First and more',
+    );
+  });
 }
 
 final _guestIdentity = bibleNotesIdentityProvider.overrideWith(
@@ -120,11 +155,17 @@ class _RecordingNotesRepository implements BibleNotesRepository {
   final updates = <String, String>{};
   final notes = <BibleVerseNote>[];
 
+  /// Holds the list back until it completes.
+  Completer<void>? listGate;
+
   @override
   Future<List<BibleVerseNote>> listByVerse(
     String verseId, {
     required BibleNotesIdentity identity,
-  }) async => List.of(notes);
+  }) async {
+    await listGate?.future;
+    return List.of(notes);
+  }
 
   @override
   Future<BibleVerseNote> create({

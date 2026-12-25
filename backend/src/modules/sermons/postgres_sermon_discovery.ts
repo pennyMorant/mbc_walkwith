@@ -100,7 +100,7 @@ export async function rankedSermonRecommendationIds(
       )
     )
     .groupBy(sermons.id, sermons.sermonDate)
-    .orderBy(desc(score), desc(sermons.sermonDate))
+    .orderBy(desc(score), desc(sermons.sermonDate), desc(sermons.id))
     .limit(query.limit);
   return rows.map((row) => row.id);
 }
