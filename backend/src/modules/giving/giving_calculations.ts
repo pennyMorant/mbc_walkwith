@@ -11,11 +11,11 @@ import type {
   GivingTransactionStatusUpdateInput
 } from "./giving.repository.js";
 
+/** Without `queryYear` the transactions are of every year, and so is the summary. */
 export function summarizeTransactions(
   transactions: GivingTransaction[],
   queryYear: number | undefined
 ): GivingSummary {
-  const year = queryYear ?? new Date().getUTCFullYear();
   const currency = transactions[0]?.currency ?? "USD";
   const byCategory = new Map<string, { amountCents: number; count: number }>();
   const donors = new Set<string>();
@@ -33,7 +33,7 @@ export function summarizeTransactions(
   }
 
   return {
-    year,
+    year: queryYear ?? null,
     totalAmountCents: transactions.reduce(
       (total, transaction) => total + transaction.amountCents,
       0

@@ -140,7 +140,8 @@ export const givingFundSchema = z.object({
 });
 
 export const givingSummarySchema = z.object({
-  year: z.number().int(),
+  /** The year asked for; null when the summary covers every year. */
+  year: z.number().int().nullable(),
   totalAmountCents: z.number().int(),
   totalFeeCents: z.number().int().default(0),
   totalNetAmountCents: z.number().int().default(0),

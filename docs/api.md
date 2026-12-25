@@ -1978,7 +1978,8 @@ Response (`memberGivingTransactionListResponseSchema`):
 ```
 
 The list is a page (3.8), newest gift first. `summary` covers every gift the
-filters match, not the page, so each page carries the same totals.
+filters match, not the page, so each page carries the same totals. Without
+`year` both cover every year and `summary.year` is `null`.
 
 This is the member view: donor identity, fees, net, payouts, disputes,
 reconciliation, and provider ids are only in the admin finance view
@@ -2666,7 +2667,8 @@ fees, net deposits, refunded amount, disputed amount, transaction count,
 unreconciled count, finance-review count, dispute count, and payout count.
 
 Transactions, provider events and statements are pages (3.8), newest first. The
-transactions `summary` covers every gift the filters match, not the page.
+transactions `summary` covers every gift the filters match, not the page;
+without `year` that is every year, and `summary.year` is `null`.
 
 `/v1/admin/giving/export` is a CSV of every gift the filters match, newest
 first. It takes the transaction list's filters and no `limit` or `cursor`.

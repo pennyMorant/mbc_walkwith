@@ -94,6 +94,8 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   (`memberGivingTransactionListResponseSchema`): each gift has only `id`,
   `amountCents`, `currency`, `category`, `status`, and `givenAt`, and the
   summary only `year`, `totalAmountCents`, `transactionCount`, and `currency`.
+  `year` is the year asked for, and `null` when none was: the totals then cover
+  every year. A client that shows one year's totals asks for that year.
   Both schemas are strict. Donor identity, fees, net, payouts, disputes,
   reconciliation, and provider ids stay in the admin finance view
   (`givingTransactionSchema`).

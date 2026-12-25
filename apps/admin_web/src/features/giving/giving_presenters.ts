@@ -111,7 +111,7 @@ export function givingYearItems(currentYear: number) {
 export function givingSummaryCaption(
   t: (key: string) => string,
   applied: { year: number; status: string; fundId: string; category: string; query: string },
-  summaryYear: number | undefined
+  summaryYear: number | null | undefined
 ) {
   const narrowed = Boolean(
     applied.status || applied.fundId || applied.category || applied.query

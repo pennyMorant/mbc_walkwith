@@ -196,32 +196,30 @@ export class PostgresGivingRepository implements GivingRepository {
   }
 
   async summarize(query: GivingTransactionListQuery): Promise<GivingSummary> {
-    const year = query.year ?? new Date().getUTCFullYear();
     if (query.status && query.status !== "succeeded") {
-      return summarizeTransactions([], year);
+      return summarizeTransactions([], query.year);
     }
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(transactionWhere({ ...query, status: "succeeded", year }));
+      .where(transactionWhere({ ...query, status: "succeeded" }));
     const transactions = rows.map(transactionFromRow);
-    return summarizeTransactions(transactions, year);
+    return summarizeTransactions(transactions, query.year);
   }
 
   async summarizeForUser(
     userId: string,
     query: MemberGivingTransactionListQuery
   ): Promise<GivingSummary> {
-    const year = query.year ?? new Date().getUTCFullYear();
     if (query.status && query.status !== "succeeded") {
-      return summarizeTransactions([], year);
+      return summarizeTransactions([], query.year);
     }
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(transactionWhere({ ...query, status: "succeeded", year, userId }));
+      .where(transactionWhere({ ...query, status: "succeeded", userId }));
     const transactions = rows.map(transactionFromRow);
-    return summarizeTransactions(transactions, year);
+    return summarizeTransactions(transactions, query.year);
   }
 
   listStatements(query: GivingStatementListQuery) {
