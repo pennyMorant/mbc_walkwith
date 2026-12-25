@@ -175,56 +175,74 @@ fetch remote only
 
 ## 6. Backend Tables
 
-Initial backend domains:
+Backend tables, by owning domain:
 
 ```text
 users
 member_profiles
-bible_books
-bible_verses
-lexicon_entries
-verse_lexicon_links
+member_sessions
+member_login_codes
+member_external_identities
+admin_users
+admin_refresh_tokens
+admin_access_token_revocations
+app_settings
+audit_logs
+bible_knowledge_entities
+bible_verse_notes
+content_translation_chunks
 sermons
 sermon_transcripts
+sermon_translations
+sermon_outlines
 sermon_references
 sermon_topics
 sermon_playback_progress
 sermon_audio_cleanup_tasks
 sermon_discussion_guides
+sermon_discussion_guide_translations
 sermon_discussion_responses
-life_posts
+public_posts
+life_post_translations
 life_post_reads
+event_registrations
+event_check_in_codes
+media_assets
+media_object_cleanup_tasks
 prayer_requests
-bible_verse_notes
+care_requests
+care_follow_ups
+newcomer_profiles
+newcomer_follow_ups
+giving_funds
 giving_transactions
 annual_statements
 payment_provider_events
-giving_funds
-giving_fund_allocations
-event_registrations
 ministry_groups
 group_applications
 group_memberships
+group_material_assignments
+group_attendance_records
 courses
 course_lessons
 course_enrollments
+discipleship_journeys
+discipleship_stages
+discipleship_tasks
+discipleship_assignments
+discipleship_task_progress
 serving_teams
 serving_roles
 serving_assignments
-care_requests
-care_follow_ups
-notification_preferences
-notification_jobs
+serving_availability_records
+serving_check_ins
 member_device_tokens
 notification_messages
 member_notification_items
 notification_delivery_tasks
-analytics_snapshots
-data_exports
-audit_logs
 ```
 
-Rate limiting adds:
+Rate limiting:
 
 ```text
 rate_limit_buckets
@@ -239,7 +257,7 @@ window or increments the active one, capping `count` at `limit + 1`. Expired
 rows are deleted by the API at most once per minute per process. The table is
 operational state, not business history: losing it only resets current windows.
 
-Reading-plan persistence adds:
+Reading plans:
 
 ```text
 reading_plans
@@ -406,11 +424,17 @@ sermons(speaker)
 sermons(series)
 sermon_references(verse_id)
 sermon_topics(topic)
-life_posts(sort)
-life_posts(visibility, starts_at)
+public_posts(sort)
+public_posts(starts_at)
+public_posts(status)
+public_posts(visibility)
 life_post_reads(user_id)
 life_post_reads(read_at)
-prayer_requests(user_id, visibility)
+prayer_requests(author_user_id, created_at, id)
+prayer_requests(status, created_at, id)
+prayer_requests(created_at, id)
+prayer_requests(visibility)
+prayer_requests(group_id)
 giving_transactions(user_id, given_at, id)
 giving_transactions(given_at, id)
 annual_statements(user_id, updated_at, id)
@@ -425,26 +449,40 @@ bible_verse_notes(created_at, id)
 reading_plan_assignments(updated_at, id)
 reading_plan_assignments(plan_id, updated_at, id)
 giving_funds(status)
-event_registrations(life_post_id, user_id)
+event_registrations(life_post_id, user_id) where status is confirmed or checked_in
+users(updated_at, id)
+newcomer_profiles(updated_at, id)
 group_memberships(group_id, user_id)
-course_enrollments(course_id, user_id)
-serving_assignments(user_id, starts_at)
-care_requests(user_id)
+group_applications(group_id, updated_at, id)
+group_attendance_records(group_id, meeting_date, id)
+course_enrollments(course_id, updated_at, id)
+course_enrollments(course_id, user_id) where status is submitted, enrolled or waitlisted
+discipleship_assignments(updated_at, id)
+discipleship_assignments(user_id, updated_at, id)
+serving_assignments(starts_at, id)
+serving_assignments(user_id, starts_at, id)
+serving_availability_records(starts_at, id)
+serving_availability_records(user_id, starts_at, id)
+serving_check_ins(updated_at, id)
+serving_check_ins(user_id, updated_at, id)
+care_requests(updated_at, id)
+care_requests(user_id, updated_at, id)
 care_requests(status)
 care_requests(assignee_admin_user_id)
 care_follow_ups(care_request_id)
-notification_jobs(status, scheduled_at)
 member_device_tokens(user_id)
 member_device_tokens(push_token)
 member_device_tokens(installation_id) where user_id is null
 notification_messages(dedupe_key)
 notification_messages(audience)
-member_notification_items(user_id, read_at, archived_at)
-notification_delivery_tasks(message_id)
+member_notification_items(user_id, created_at)
+member_notification_items(user_id, read_at)
+member_notification_items(user_id, archived_at)
+notification_delivery_tasks(dedupe_key)
 notification_delivery_tasks(status, next_attempt_at)
 notification_delivery_tasks(audience)
-analytics_snapshots(metric_scope, generated_at)
-audit_logs(actor_user_id, created_at)
+audit_logs(actor_user_id)
+audit_logs(created_at)
 rate_limit_buckets(reset_at)
 ```
 
@@ -483,11 +521,11 @@ match `ORDER BY ... DESC`.
 
 ## 9. Stage Two Schema Rules
 
-- Analytics snapshots are derived and must be rebuildable. Sermon discovery
-  currently queries canonical sermon tables directly; no sermon search index or
-  index lifecycle is part of the schema.
+- Analytics are computed from the canonical tables; no snapshot table is part
+  of the schema. Sermon discovery queries canonical sermon tables directly; no
+  sermon search index or index lifecycle is part of the schema.
 - QR check-in payloads are not durable attendance state; durable state lives in `event_registrations`.
-- Group membership, course enrollment, serving assignments, care requests, notification jobs, giving fund allocations, and data exports require audit events.
+- Group membership, course enrollment, serving assignments, care requests, notification delivery changes, giving fund settings, and data exports require audit events.
 - Sensitive tables such as `care_requests`, `care_follow_ups`, financial tables, member roles, and data exports must not be mirrored into ordinary mobile cache.
 - Normal member administration is status-based (`inactive` / `blocked`), not a
   physical delete. Member identity and profile writes are transactional so
@@ -496,5 +534,5 @@ match `ORDER BY ... DESC`.
 - Fund allocation is stored with the giving transaction created at checkout time, then updated by Stripe webhook status changes.
 - `giving_transactions` enforces non-null `(provider, provider_transaction_id)`, `(provider, provider_checkout_session_id)`, and `(provider, provider_charge_id)` uniqueness so one Stripe identity cannot mutate or reconcile multiple gifts.
 - `provider_charge_id` is backend-only payout reconciliation identity. It links Stripe payout balance-transaction charge sources to canonical gifts without exposing a second client-side transaction truth.
-- Notification jobs and delivery tasks must store dedupe keys, cancellation keys, retry state, provider evidence, payload privacy class, audience, preference key, and explicit recipient IDs when applicable. Delivery tasks also keep backend-only pending device IDs plus a lease ID/expiry so concurrent senders cannot duplicate delivery and partial retries do not resend successful devices.
+- Notification delivery tasks must store dedupe keys, retry state, provider evidence, audience, preference key, and explicit recipient IDs when applicable. Delivery tasks also keep backend-only pending device IDs plus a lease ID/expiry so concurrent senders cannot duplicate delivery and partial retries do not resend successful devices.
 - Guest push device rows may have no `user_id`; they are eligible only for public notification delivery and must never create member inbox rows.
