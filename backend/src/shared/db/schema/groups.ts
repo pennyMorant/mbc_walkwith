@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import { clientRequestColumns } from "./client_request_columns.js";
 import { visibilityLevels } from "./enums.js";
 
 export const ministryGroups = pgTable(
@@ -30,6 +31,7 @@ export const ministryGroups = pgTable(
       .notNull()
       .default("draft"),
     capacity: integer("capacity"),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -39,6 +41,9 @@ export const ministryGroups = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_ministry_groups_client_request").on(
+      table.clientRequestId
+    ),
     statusIdx: index("idx_ministry_groups_status").on(table.status),
     visibilityIdx: index("idx_ministry_groups_visibility").on(table.visibility)
   })
@@ -126,6 +131,7 @@ export const groupMaterialAssignments = pgTable(
       .notNull()
       .default("assigned"),
     dueAt: timestamp("due_at", { withTimezone: true }),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -135,6 +141,10 @@ export const groupMaterialAssignments = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_group_material_assignments_client_request").on(
+      table.groupId,
+      table.clientRequestId
+    ),
     groupIdx: index("idx_group_material_assignments_group").on(table.groupId),
     materialIdx: index("idx_group_material_assignments_material").on(
       table.materialType,

@@ -7,6 +7,8 @@ import {
   uuid
 } from "drizzle-orm/pg-core";
 
+import { clientRequestColumns } from "./client_request_columns.js";
+
 export const servingTeams = pgTable(
   "serving_teams",
   {
@@ -16,6 +18,7 @@ export const servingTeams = pgTable(
     status: text("status", { enum: ["active", "paused", "archived"] })
       .notNull()
       .default("active"),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -24,6 +27,9 @@ export const servingTeams = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_serving_teams_client_request").on(
+      table.clientRequestId
+    ),
     statusIdx: index("idx_serving_teams_status").on(table.status)
   })
 );
@@ -40,6 +46,7 @@ export const servingRoles = pgTable(
     status: text("status", { enum: ["active", "paused", "archived"] })
       .notNull()
       .default("active"),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -48,6 +55,9 @@ export const servingRoles = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_serving_roles_client_request").on(
+      table.clientRequestId
+    ),
     teamIdx: index("idx_serving_roles_team").on(table.teamId),
     statusIdx: index("idx_serving_roles_status").on(table.status)
   })
@@ -88,6 +98,7 @@ export const servingAssignments = pgTable(
       .default("scheduled"),
     note: text("note").notNull().default(""),
     responseNote: text("response_note").notNull().default(""),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -96,6 +107,9 @@ export const servingAssignments = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_serving_assignments_client_request").on(
+      table.clientRequestId
+    ),
     startsIdx: index("idx_serving_assignments_starts").on(
       table.startsAt,
       table.id
@@ -125,6 +139,7 @@ export const servingAvailabilityRecords = pgTable(
       enum: ["available", "unavailable", "preferred"]
     }).notNull(),
     note: text("note").notNull().default(""),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -133,6 +148,10 @@ export const servingAvailabilityRecords = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_serving_availability_records_client_request").on(
+      table.userId,
+      table.clientRequestId
+    ),
     startsIdx: index("idx_serving_availability_starts").on(
       table.startsAt,
       table.id

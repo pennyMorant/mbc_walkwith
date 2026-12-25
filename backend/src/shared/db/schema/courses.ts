@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import { clientRequestColumns } from "./client_request_columns.js";
 import { visibilityLevels } from "./enums.js";
 
 export const courses = pgTable(
@@ -29,6 +30,7 @@ export const courses = pgTable(
       .notNull()
       .default("draft"),
     capacity: integer("capacity"),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -38,6 +40,9 @@ export const courses = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_courses_client_request").on(
+      table.clientRequestId
+    ),
     statusIdx: index("idx_courses_status").on(table.status),
     visibilityIdx: index("idx_courses_visibility").on(table.visibility)
   })
@@ -57,6 +62,7 @@ export const courseLessons = pgTable(
       .notNull()
       .default("scheduled"),
     position: integer("position").notNull().default(0),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -65,6 +71,10 @@ export const courseLessons = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_course_lessons_client_request").on(
+      table.courseId,
+      table.clientRequestId
+    ),
     coursePositionIdx: index("idx_course_lessons_course_position").on(
       table.courseId,
       table.position

@@ -638,6 +638,13 @@
       "when": 1798162309847,
       "tag": "0092_content_client_request",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798162525225,
+      "tag": "0093_people_client_requests",
+      "breakpoints": true
     }
   ]
 }

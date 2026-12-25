@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { adminUsers } from "./admin.js";
+import { clientRequestColumns } from "./client_request_columns.js";
 
 export const discipleshipJourneys = pgTable(
   "discipleship_journeys",
@@ -22,6 +23,7 @@ export const discipleshipJourneys = pgTable(
     })
       .notNull()
       .default("draft"),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -31,6 +33,9 @@ export const discipleshipJourneys = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_discipleship_journeys_client_request").on(
+      table.clientRequestId
+    ),
     statusIdx: index("idx_discipleship_journeys_status").on(table.status)
   })
 );
@@ -45,6 +50,7 @@ export const discipleshipStages = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     position: integer("position").notNull().default(0),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -53,6 +59,10 @@ export const discipleshipStages = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_discipleship_stages_client_request").on(
+      table.journeyId,
+      table.clientRequestId
+    ),
     journeyPositionIdx: index("idx_discipleship_stages_journey_position").on(
       table.journeyId,
       table.position
@@ -88,6 +98,7 @@ export const discipleshipTasks = pgTable(
     referenceId: text("reference_id").notNull().default(""),
     required: boolean("required").notNull().default(true),
     position: integer("position").notNull().default(0),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -96,6 +107,10 @@ export const discipleshipTasks = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_discipleship_tasks_client_request").on(
+      table.journeyId,
+      table.clientRequestId
+    ),
     journeyPositionIdx: index("idx_discipleship_tasks_journey_position").on(
       table.journeyId,
       table.position
@@ -135,6 +150,7 @@ export const discipleshipAssignments = pgTable(
       .default("not_started"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -144,6 +160,9 @@ export const discipleshipAssignments = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_discipleship_assignments_client_request").on(
+      table.clientRequestId
+    ),
     updatedIdx: index("idx_discipleship_assignments_updated").on(
       table.updatedAt,
       table.id

@@ -8,6 +8,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { adminUsers } from "./admin.js";
+import { clientRequestColumns } from "./client_request_columns.js";
 
 export const newcomerProfiles = pgTable(
   "newcomer_profiles",
@@ -105,11 +106,16 @@ export const newcomerFollowUps = pgTable(
       .default("completed"),
     plannedAt: timestamp("planned_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    ...clientRequestColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_newcomer_follow_ups_client_request").on(
+      table.newcomerId,
+      table.clientRequestId
+    ),
     newcomerIdx: index("idx_newcomer_follow_ups_newcomer").on(
       table.newcomerId
     ),
