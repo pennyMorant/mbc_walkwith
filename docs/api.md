@@ -711,6 +711,18 @@ creates the member and password credential. Concurrent submissions can complete
 only once. A registration-mode rejection does not consume the challenge, and a
 verification email delivery failure deletes its undelivered challenge.
 
+A lost password is replaced with a code sent to the member's email:
+
+```text
+POST /v1/member/auth/password-reset/request
+POST /v1/member/auth/password-reset/confirm
+```
+
+`request` takes the `email` and answers with a `challengeId`, the same for a
+known and an unknown email. `confirm` takes the `challengeId`, the `code` and
+the new password, and ends every session of the member. An email gets five
+codes an hour, then `429` with `Retry-After`. See `docs/sdk/auth_flows.md`.
+
 ### 4.5 Current Member
 
 ```text

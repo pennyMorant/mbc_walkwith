@@ -208,11 +208,10 @@ Must be true:
 
 Still missing for full production confidence:
 
-- SMTP or provider-backed email delivery
-- rate limiting by IP/email
-- challenge attempt counters
+- a real delivery through the configured email provider, for a registration
+  code and a password reset code
 - resend cooldown enforcement in backend for registration codes (password
-  reset codes have it)
+  reset codes have it; both have an hourly cap)
 
 ### 4.3 Notifications
 
@@ -290,6 +289,8 @@ Before each release candidate:
 
 - run `bun run check`
 - run `bun run db:smoke` in Postgres mode
+- check that the database uses a UTF-8 locale (`select 'É' ilike 'é'` answers
+  true): with the `C` locale a Spanish search misses accented capitals
 - run one sermon through import -> audio -> local package -> publish
 - verify one push notification on a real device
 - verify admin login, member login, and logout
