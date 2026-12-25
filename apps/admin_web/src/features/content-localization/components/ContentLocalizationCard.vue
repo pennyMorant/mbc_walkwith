@@ -1,22 +1,14 @@
 <script setup lang="ts">
 import type { ContentLocale, LocalizedResourceType } from "@mbc/api-contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 import { VCard } from "vuetify/components";
 
-import {
-  autoTranslateContentLocalization,
-  listContentLocalizations,
-  saveContentLocalization
-} from "@/core/api/content_localizations";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import {
-  contentTranslationTone,
-  type ContentTranslationState
-} from "../content_localization_presenters";
+import { useContentTranslations } from "../composables/use_content_translations";
+import { contentTranslationTone } from "../content_localization_presenters";
 
 const props = withDefaults(
   defineProps<{
@@ -44,29 +36,33 @@ const localeOptions: Array<{ title: string; value: ContentLocale }> = [
 ];
 
 const { t } = useI18n();
-const queryClient = useQueryClient();
 const locale = ref<ContentLocale>("en");
 const fields = reactive<Record<string, string>>({});
-const generatingLocales = ref<ContentLocale[]>([]);
-const failedLocales = ref<ContentLocale[]>([]);
-const actionError = ref("");
-const queryKey = computed(() => [
-  "content-localizations",
-  props.resourceType,
-  props.resourceId
-]);
-const translations = useQuery({
-  queryKey,
-  queryFn: () =>
-    listContentLocalizations(props.resourceType, props.resourceId),
-  enabled: computed(() => Boolean(props.resourceId))
+const {
+  actionError,
+  generate: generateTranslation,
+  generateMissing,
+  isGenerating,
+  isGeneratingAll,
+  isSaving,
+  save: saveTranslation,
+  translationState,
+  translationsByLocale
+} = useContentTranslations({
+  resource: () => ({
+    type: props.resourceType,
+    id: props.resourceId,
+    revision: props.revision
+  }),
+  t,
+  confirmOverwrite: () => window.confirm(t("localization.confirmOverwrite")),
+  onGenerated: (generatedLocale, translation) => {
+    if (generatedLocale === locale.value) {
+      Object.assign(fields, translation.fields);
+    }
+  }
 });
-const current = computed(() =>
-  translations.data.value?.items.find(
-    (item) =>
-      item.locale === locale.value && item.sourceVersion === props.revision
-  )
-);
+const current = computed(() => translationsByLocale.value.get(locale.value));
 const selectedSourceLocale = computed({
   get: () => props.sourceLocale,
   set: (value: ContentLocale) => emit("update:sourceLocale", value)
@@ -81,16 +77,6 @@ const currentStatus = computed(() => {
     ? t("localization.aiGenerated")
     : t("localization.handwritten");
 });
-const isGeneratingAll = computed(() => generatingLocales.value.length > 0);
-const translationsByLocale = computed(
-  () =>
-    new Map(
-      (translations.data.value?.items ?? [])
-        .filter((translation) => translation.sourceVersion === props.revision)
-        .map((translation) => [translation.locale, translation])
-    )
-);
-
 watch(
   [current, () => props.fields, selectedSourceLocale],
   () => {
@@ -101,96 +87,23 @@ watch(
   { immediate: true, deep: true }
 );
 
-const saveMutation = useMutation({
-  mutationFn: () =>
-    saveContentLocalization(props.resourceType, props.resourceId, locale.value, {
-      sourceVersion: props.revision,
-      source: "admin",
-      provider: null,
-      model: null,
-      fields: { ...fields }
-    }),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKey.value })
-});
-
-const autoMutation = useMutation({
-  mutationFn: (targetLocale: ContentLocale) =>
-    autoTranslateContentLocalization(
-      props.resourceType,
-      props.resourceId,
-      targetLocale,
-      props.revision
-    ),
-  onSuccess: async (value, targetLocale) => {
-    if (targetLocale === locale.value) Object.assign(fields, value.fields);
-    await queryClient.invalidateQueries({ queryKey: queryKey.value });
-  }
-});
-
 function save() {
   if (!props.canEdit || isSourceLocale.value) return;
-  actionError.value = "";
-  saveMutation.mutate();
+  saveTranslation(locale.value, { ...fields });
 }
 
-function generate(localeToGenerate = locale.value) {
-  if (
-    !props.canEdit ||
-    !props.canUseAi ||
-    localeToGenerate === selectedSourceLocale.value ||
-    autoMutation.isPending.value
-  ) {
-    return;
-  }
-  actionError.value = "";
-  const existing = translationsByLocale.value.get(localeToGenerate);
-  if (
-    existing &&
-    !window.confirm(t("localization.confirmOverwrite"))
-  ) {
-    return;
-  }
-  autoMutation.mutate(localeToGenerate, {
-    onError: () => {
-      actionError.value = t("localization.generationFailed");
-    }
-  });
+function generate() {
+  if (!props.canEdit || !props.canUseAi || isSourceLocale.value) return;
+  generateTranslation(locale.value);
 }
 
-async function generateAll() {
-  if (!props.canEdit || !props.canUseAi || isGeneratingAll.value) return;
-  const targets = localeOptions
-    .map((item) => item.value)
-    .filter(
-      (value) =>
-        value !== selectedSourceLocale.value &&
-        !translationsByLocale.value.has(value)
-    );
-  if (targets.length === 0) return;
-  actionError.value = "";
-  failedLocales.value = [];
-
-  generatingLocales.value = targets;
-  try {
-    for (const target of targets) {
-      try {
-        await autoMutation.mutateAsync(target);
-      } catch {
-        failedLocales.value = [...failedLocales.value, target];
-      }
-    }
-  } finally {
-    generatingLocales.value = [];
-    if (failedLocales.value.length > 0) {
-      actionError.value = t("localization.someGenerationFailed");
-    }
-  }
-}
-
-function translationState(targetLocale: ContentLocale): ContentTranslationState {
-  if (generatingLocales.value.includes(targetLocale)) return "generating";
-  if (failedLocales.value.includes(targetLocale)) return "failed";
-  return translationsByLocale.value.has(targetLocale) ? "ready" : "missing";
+function generateAll() {
+  if (!props.canEdit || !props.canUseAi) return;
+  return generateMissing(
+    localeOptions
+      .map((item) => item.value)
+      .filter((value) => value !== selectedSourceLocale.value)
+  );
 }
 
 function translationChipLabel(targetLocale: ContentLocale) {
@@ -269,7 +182,7 @@ function translationChipLabel(targetLocale: ContentLocale) {
       <v-btn
         color="primary"
         :disabled="!canEdit || isSourceLocale"
-        :loading="saveMutation.isPending.value"
+        :loading="isSaving"
         @click="save"
       >
         {{ t("common.save") }}
@@ -277,8 +190,8 @@ function translationChipLabel(targetLocale: ContentLocale) {
       <v-btn
         variant="outlined"
         :disabled="!canEdit || !canUseAi || isSourceLocale || isGeneratingAll"
-        :loading="autoMutation.isPending.value && !isGeneratingAll"
-        @click="generate()"
+        :loading="isGenerating && !isGeneratingAll"
+        @click="generate"
       >
         {{ t("localization.autoTranslate") }}
       </v-btn>
