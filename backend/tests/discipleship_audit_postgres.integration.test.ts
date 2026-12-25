@@ -65,7 +65,8 @@ async function withFixture(run: (fixture: Fixture) => Promise<void>) {
   const service = new DiscipleshipService(
     new PostgresDiscipleshipRepository(db),
     { exists: async () => true },
-    { exists: async () => true }
+    { exists: async () => true },
+    { userExists: async () => true }
   );
   const actorId = randomUUID();
   const title = `Synthetic journey ${randomUUID()}`;

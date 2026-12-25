@@ -19,6 +19,7 @@ import {
 } from "../../shared/idempotency/client_request.js";
 import { mapListPage } from "../../shared/pagination/list_cursor.js";
 import {
+  discipleshipAssigneeInvalid,
   discipleshipAssignmentClosed,
   discipleshipAssignmentNotFound,
   discipleshipCreateRequestConflict,
@@ -29,6 +30,7 @@ import {
   discipleshipTaskNotFound
 } from "./discipleship-errors.js";
 import type {
+  DiscipleshipAssigneeDirectory,
   DiscipleshipAssignmentSource,
   DiscipleshipReferenceDirectory,
   DiscipleshipSourceDirectory
@@ -57,7 +59,8 @@ export class DiscipleshipService {
   constructor(
     private readonly repository: DiscipleshipRepository,
     private readonly references: DiscipleshipReferenceDirectory,
-    private readonly sources: DiscipleshipSourceDirectory
+    private readonly sources: DiscipleshipSourceDirectory,
+    private readonly admins: DiscipleshipAssigneeDirectory
   ) {}
 
   listJourneys(query: DiscipleshipJourneyListQuery) {
@@ -174,7 +177,10 @@ export class DiscipleshipService {
     actorAdminUserId: string | null
   ) {
     const record = assignmentCreateRecord(input);
-    const requireSource = await heldRefusal(() => this.assertSource(record));
+    const requirePeople = await heldRefusal(async () => {
+      await this.assertSource(record);
+      await this.assertAssignee(record.assigneeAdminUserId);
+    });
     const result = await this.repository.createAssignment(
       record,
       (journey) => {
@@ -182,7 +188,7 @@ export class DiscipleshipService {
           throw discipleshipJourneyNotFound(record.journeyId);
         }
         assertJourneyCanBeAssigned(journey);
-        requireSource();
+        requirePeople();
       },
       (assignment) => assignmentCreateAudit(actorAdminUserId, assignment)
     );
@@ -234,6 +240,15 @@ export class DiscipleshipService {
         source.sourceId,
         source.userId
       );
+    }
+  }
+
+  private async assertAssignee(assigneeAdminUserId: string | null) {
+    if (
+      assigneeAdminUserId &&
+      !(await this.admins.userExists(assigneeAdminUserId))
+    ) {
+      throw discipleshipAssigneeInvalid(assigneeAdminUserId);
     }
   }
 

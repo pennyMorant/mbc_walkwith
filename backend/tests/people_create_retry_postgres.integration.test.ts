@@ -154,14 +154,18 @@ async function withPeople(run: (test: Test) => Promise<void>) {
     discipleship: new DiscipleshipService(
       new PostgresDiscipleshipRepository(db),
       references,
-      references
+      references,
+      { userExists: async () => exist }
     ),
     groups: new GroupService(
       new PostgresGroupRepository(db),
       members,
       references
     ),
-    newcomers: new NewcomerService(new PostgresNewcomerRepository(db)),
+    newcomers: new NewcomerService(
+      new PostgresNewcomerRepository(db),
+      { userExists: async () => exist }
+    ),
     serving: new ServingService(new PostgresServingRepository(db), members)
   };
   // The ids of every submission, the parents' too, find what to delete.

@@ -35,7 +35,10 @@ describeIfDatabase("newcomer submission ids in Postgres", () => {
 
   async function fixture(name: string) {
     const db = createDbFromConnectionString(testDatabaseUrl!);
-    const service = new NewcomerService(new PostgresNewcomerRepository(db));
+    const service = new NewcomerService(
+    new PostgresNewcomerRepository(db),
+    { userExists: async () => true }
+  );
     const rows = () =>
       db
         .select()

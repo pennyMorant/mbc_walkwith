@@ -90,7 +90,10 @@ export async function contentFixture() {
     getPublishedById: published.getById
   } as unknown as SermonService;
   const guideRepository = new PostgresSermonDiscussionGuideRepository(db);
-  const newcomers = new NewcomerService(new PostgresNewcomerRepository(db));
+  const newcomers = new NewcomerService(
+    new PostgresNewcomerRepository(db),
+    { userExists: async () => true }
+  );
   const plans = new ReadingPlanService(new PostgresReadingPlanRepository(db), {
     memberExists: async () => true
   });

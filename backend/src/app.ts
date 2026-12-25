@@ -274,7 +274,10 @@ export async function buildApp(
     memberRepository
   );
   const careService = new CareService(careRepository, adminAuthService);
-  const newcomerService = new NewcomerService(newcomerRepository);
+  const newcomerService = new NewcomerService(
+    newcomerRepository,
+    adminAuthService
+  );
   const groupMaterialDirectory = new RepositoryGroupMaterialDirectory(
     readingPlanRepository,
     sermonDiscussionGuideRepository,
@@ -303,7 +306,8 @@ export async function buildApp(
   const discipleshipService = new DiscipleshipService(
     discipleshipRepository,
     discipleshipReferenceDirectory,
-    discipleshipSourceDirectory
+    discipleshipSourceDirectory,
+    adminAuthService
   );
   const sermonDiscussionAudienceDirectory =
     new RepositorySermonDiscussionAudienceDirectory(

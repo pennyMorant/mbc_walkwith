@@ -123,3 +123,17 @@ export function discipleshipCreateRequestConflict(
     evidence
   );
 }
+
+export function discipleshipAssigneeInvalid(assigneeAdminUserId: string) {
+  return appError({
+    code: "discipleship_assignee_invalid",
+    category: "validation_error",
+    sourceLayer: "domain",
+    statusCode: 400,
+    message: "Discipleship assignee must be an existing administrator.",
+    recoverable: true,
+    retryable: false,
+    evidence: { assigneeAdminUserId },
+    nextAction: "select_valid_assignee"
+  });
+}

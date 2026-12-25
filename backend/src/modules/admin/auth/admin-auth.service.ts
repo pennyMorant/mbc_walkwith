@@ -144,6 +144,10 @@ export class AdminAuthService {
       .map(toAdminUser);
   }
 
+  async userExists(adminUserId: string): Promise<boolean> {
+    return (await this.repository.findUserById(adminUserId)) !== null;
+  }
+
   async findActiveUserWithPermission(
     adminUserId: string,
     permission: AdminPermission

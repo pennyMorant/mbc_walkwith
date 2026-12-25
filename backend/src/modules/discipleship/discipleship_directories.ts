@@ -19,6 +19,11 @@ export interface DiscipleshipSourceDirectory {
   exists(input: DiscipleshipAssignmentSource): Promise<boolean>;
 }
 
+/** The admin accounts an assignment may be given to. */
+export interface DiscipleshipAssigneeDirectory {
+  userExists(adminUserId: string): Promise<boolean>;
+}
+
 interface IdLookup {
   getById(id: string): Promise<unknown | null>;
 }

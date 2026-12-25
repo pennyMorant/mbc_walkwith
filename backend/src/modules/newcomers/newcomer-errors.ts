@@ -87,3 +87,17 @@ export function newcomerFollowUpRequestConflict(
     { newcomerId, followUpId }
   );
 }
+
+export function newcomerAssigneeInvalid(assigneeAdminUserId: string) {
+  return appError({
+    code: "newcomer_assignee_invalid",
+    category: "validation_error",
+    sourceLayer: "domain",
+    statusCode: 400,
+    message: "Newcomer assignee must be an existing administrator.",
+    recoverable: true,
+    retryable: false,
+    evidence: { assigneeAdminUserId },
+    nextAction: "select_valid_assignee"
+  });
+}

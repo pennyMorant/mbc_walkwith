@@ -8,6 +8,7 @@ import type {
 
 import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import {
+  newcomerAssigneeInvalid,
   newcomerFollowUpInvalid,
   newcomerFollowUpRequestConflict,
   newcomerNotFound,
@@ -28,8 +29,15 @@ import {
   newcomerSubmissionAsSent
 } from "./newcomer_client_request.js";
 
+type AssigneeDirectory = {
+  userExists(adminUserId: string): Promise<boolean>;
+};
+
 export class NewcomerService {
-  constructor(private readonly repository: NewcomerRepository) {}
+  constructor(
+    private readonly repository: NewcomerRepository,
+    private readonly admins: AssigneeDirectory
+  ) {}
 
   list(query: NewcomerListQuery) {
     return this.repository.list(query);
@@ -67,6 +75,10 @@ export class NewcomerService {
     input: NewcomerUpdateRequest,
     actorAdminUserId: string | null
   ) {
+    const assigneeId = input.assigneeAdminUserId;
+    if (assigneeId && !(await this.admins.userExists(assigneeId))) {
+      throw newcomerAssigneeInvalid(assigneeId);
+    }
     const newcomer = await this.repository.update(id, input, (change) =>
       newcomerUpdateAudit(actorAdminUserId, change)
     );
