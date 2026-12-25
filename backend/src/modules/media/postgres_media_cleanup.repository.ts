@@ -12,6 +12,8 @@ import {
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
 import { claimPostgresCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   MediaCleanupClaimTarget,
   MediaCleanupRepository,
@@ -70,23 +72,33 @@ export class PostgresMediaCleanupRepository implements MediaCleanupRepository {
 
   async completeAttempt(
     claimed: MediaCleanupTaskRecord,
-    result: CleanupAttemptResult
+    result: CleanupAttemptResult,
+    audit?: AuditLogBuilder<MediaCleanupTaskRecord>
   ): Promise<MediaCleanupTaskRecord | null> {
-    const now = new Date();
-    const [row] = await this.db
-      .update(mediaObjectCleanupTasks)
-      .set({
-        status: result.succeeded ? "succeeded" : "failed",
-        attempts: sql`${mediaObjectCleanupTasks.attempts} + 1`,
-        lastError: result.error,
-        completedAt: result.succeeded ? now : null,
-        nextAttemptAt: result.nextAttemptAt,
-        claimedUntil: null,
-        updatedAt: now
-      })
-      .where(holdsClaim(claimed))
-      .returning();
-    return row ? toRecord(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const now = new Date();
+      const [row] = await transaction
+        .update(mediaObjectCleanupTasks)
+        .set({
+          status: result.succeeded ? "succeeded" : "failed",
+          attempts: sql`${mediaObjectCleanupTasks.attempts} + 1`,
+          lastError: result.error,
+          completedAt: result.succeeded ? now : null,
+          nextAttemptAt: result.nextAttemptAt,
+          claimedUntil: null,
+          updatedAt: now
+        })
+        .where(holdsClaim(claimed))
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const completed = toRecord(row);
+      if (audit) {
+        await new PostgresAuditRepository(transaction).record(audit(completed));
+      }
+      return completed;
+    });
   }
 
   async expireClaim(claimed: MediaCleanupTaskRecord, now: Date): Promise<void> {

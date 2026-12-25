@@ -10,6 +10,8 @@ import type {
   CleanupTaskSchedule
 } from "../../shared/object_cleanup/object_cleanup_task.js";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export type MediaCleanupTaskRecord = Omit<MediaCleanupTask, "retryable"> &
   CleanupTaskSchedule & { storageKey: string };
 
@@ -37,10 +39,13 @@ export interface MediaCleanupRepository {
     target: MediaCleanupClaimTarget,
     now: Date
   ): Promise<MediaCleanupTaskRecord | null>;
-  // Null when the claim ended and another attempt took the task.
+  // Null when the claim ended and another attempt took the task. An admin's
+  // retry passes audit: its row is recorded in the transaction that records
+  // the attempt. Automatic attempts are not audited.
   completeAttempt(
     claimed: MediaCleanupTaskRecord,
-    result: CleanupAttemptResult
+    result: CleanupAttemptResult,
+    audit?: AuditLogBuilder<MediaCleanupTaskRecord>
   ): Promise<MediaCleanupTaskRecord | null>;
   // Ends the claim of an attempt that could not be recorded, so a retry can
   // claim the task at once. It stays claimed in the past, never unclaimed:

@@ -10,11 +10,16 @@ import {
   isCleanupRetryable,
   nextCleanupAttemptAt
 } from "../../shared/object_cleanup/object_cleanup_task.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
 import type { MediaStorageService } from "./media-storage.service.js";
 import {
   mediaCleanupInProgress,
   mediaCleanupNotReady
 } from "./media.errors.js";
+import { mediaCleanupRetryAudit } from "./media_audit.js";
 import type {
   MediaCleanupRepository,
   MediaCleanupTaskRecord,
@@ -25,16 +30,13 @@ export class MediaCleanupService {
   constructor(
     private readonly repository: MediaCleanupRepository,
     private readonly storage: MediaStorageService,
+    private readonly audit: AuditLogWriter,
     private readonly now: () => Date = () => new Date()
   ) {}
 
   async list(query: MediaCleanupListQuery) {
     const tasks = await this.repository.list(query);
     return tasks.map((task) => toPublicTask(task, this.now()));
-  }
-
-  getById(id: string) {
-    return this.repository.getById(id);
   }
 
   async schedule(input: ScheduleMediaCleanupInput) {
@@ -71,39 +73,75 @@ export class MediaCleanupService {
     return task && (await this.attempt(task));
   }
 
-  async retry(id: string): Promise<MediaCleanupTask | null> {
+  /**
+   * An admin's retry, audited. The attempt's record and its audit row
+   * commit together; the object deletion before them is idempotent, so a
+   * retry after a failed audit deletes again and records the attempt once.
+   * A finished task is not attempted again, but the retry is still audited.
+   */
+  async retry(
+    id: string,
+    actorUserId: string | null
+  ): Promise<MediaCleanupTask | null> {
     const task = await this.repository.getById(id);
     if (!task) return null;
-    if (task.status === "succeeded") return toPublicTask(task, this.now());
+    if (task.status === "succeeded") {
+      return this.auditFinished(task, actorUserId);
+    }
     const claimed = await this.repository.claim({ id }, this.now());
     if (!claimed) {
-      return this.refuseRetry(id);
+      return this.refuseRetry(id, actorUserId);
     }
-    const attempted = await this.attempt(claimed);
+    const attempted = await this.attempt(claimed, (after) =>
+      mediaCleanupRetryAudit(
+        actorUserId,
+        withoutInternals(claimed),
+        toPublicTask(after, this.now())
+      )
+    );
     return attempted && toPublicTask(attempted, this.now());
+  }
+
+  private async auditFinished(
+    task: MediaCleanupTaskRecord,
+    actorUserId: string | null
+  ) {
+    const publicTask = toPublicTask(task, this.now());
+    await this.audit.record(
+      mediaCleanupRetryAudit(actorUserId, withoutInternals(task), publicTask)
+    );
+    return publicTask;
   }
 
   // Not claimable: too new, being attempted, or finished or removed since
   // it was read.
-  private async refuseRetry(id: string): Promise<MediaCleanupTask | null> {
+  private async refuseRetry(id: string, actorUserId: string | null) {
     const task = await this.repository.getById(id);
-    if (!task || task.status === "succeeded") {
-      return task && toPublicTask(task, this.now());
+    if (!task) return null;
+    if (task.status === "succeeded") {
+      return this.auditFinished(task, actorUserId);
     }
     throw mediaCleanupNotReady(id, cleanupRetryAvailableAt(task, this.now()));
   }
 
   // Deletes the claimed task's object, then records how that went.
-  private async attempt(task: MediaCleanupTaskRecord) {
+  private async attempt(
+    task: MediaCleanupTaskRecord,
+    audit?: AuditLogBuilder<MediaCleanupTaskRecord>
+  ) {
     const outcome = await this.storage.delete(task.storageKey).then(
       () => ({ succeeded: true, error: null }),
       (error: unknown) => ({ succeeded: false, error: safeCleanupError(error) })
     );
     try {
-      return await this.repository.completeAttempt(task, {
-        ...outcome,
-        nextAttemptAt: nextCleanupAttemptAt(task.attempts + 1, this.now())
-      });
+      return await this.repository.completeAttempt(
+        task,
+        {
+          ...outcome,
+          nextAttemptAt: nextCleanupAttemptAt(task.attempts + 1, this.now())
+        },
+        audit
+      );
     } catch (error) {
       await this.repository.expireClaim(task, this.now()).catch(() => undefined);
       throw error;
@@ -120,11 +158,18 @@ function toPublicTask(
   task: MediaCleanupTaskRecord,
   now: Date
 ): MediaCleanupTask {
+  return {
+    ...withoutInternals(task),
+    retryable: isCleanupRetryable(task, now)
+  };
+}
+
+function withoutInternals(task: MediaCleanupTaskRecord) {
   const {
     storageKey: _storageKey,
     nextAttemptAt: _nextAttemptAt,
     claimedUntil: _claimedUntil,
     ...publicTask
   } = task;
-  return { ...publicTask, retryable: isCleanupRetryable(task, now) };
+  return publicTask;
 }

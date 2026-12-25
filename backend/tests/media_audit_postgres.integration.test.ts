@@ -1,0 +1,280 @@
+import { randomUUID } from "node:crypto";
+import { asc, eq } from "drizzle-orm";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
+import { MediaStorageService } from "../src/modules/media/media-storage.service.js";
+import { MediaService } from "../src/modules/media/media.service.js";
+import { MediaCleanupService } from "../src/modules/media/media_cleanup.service.js";
+import { PostgresMediaRepository } from "../src/modules/media/postgres-media.repository.js";
+import { PostgresMediaCleanupRepository } from "../src/modules/media/postgres_media_cleanup.repository.js";
+import { createManagedDb } from "../src/shared/db/client.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import {
+  mediaAssets,
+  mediaObjectCleanupTasks
+} from "../src/shared/db/schema/media.js";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
+
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+// Two buckets: a photo is in the public one only while it is approved.
+class FakeStorage {
+  objects = new Set<string>();
+  failDeletes = false;
+  beforeCopy: (() => Promise<unknown>) | null = null;
+  service = new MediaStorageService({
+    put: async ({ id, publicAccess }) => {
+      const storageKey = objectKey(id, publicAccess);
+      this.objects.add(storageKey);
+      return { storageKey, publicUrl: publicUrl(id, publicAccess) };
+    },
+    read: async () => null,
+    planRelocation: (sourceStorageKey, { id, publicAccess }) => ({
+      sourceStorageKey,
+      storageKey: objectKey(id, publicAccess),
+      publicUrl: publicUrl(id, publicAccess),
+      requiresCopy: sourceStorageKey !== objectKey(id, publicAccess)
+    }),
+    copyRelocation: async ({ sourceStorageKey, storageKey }) => {
+      const beforeCopy = this.beforeCopy;
+      this.beforeCopy = null;
+      await beforeCopy?.();
+      if (!this.objects.has(sourceStorageKey)) {
+        throw new Error("source object is gone");
+      }
+      this.objects.add(storageKey);
+    },
+    delete: async (storageKey) => {
+      if (this.failDeletes) throw new Error("storage unavailable");
+      this.objects.delete(storageKey);
+    }
+  });
+}
+
+function objectKey(id: string, publicAccess: boolean) {
+  return `fake:${publicAccess ? "public" : "private"}:${id}`;
+}
+
+function publicUrl(id: string, publicAccess: boolean) {
+  return publicAccess ? `https://media.example.com/${id}.png` : null;
+}
+
+describeIfDatabase("media audits in Postgres", () => {
+  const cleanups: (() => Promise<unknown>)[] = [];
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      await cleanup();
+    }
+  });
+
+  function setup() {
+    const { db, close } = createManagedDb(testDatabaseUrl!);
+    const actor = randomUUID();
+    const altText = `synthetic ${actor}`;
+    const storage = new FakeStorage();
+    const cleanup = new MediaCleanupService(
+      new PostgresMediaCleanupRepository(db),
+      storage.service,
+      new PostgresAuditRepository(db)
+    );
+    const service = new MediaService(
+      new PostgresMediaRepository(db),
+      storage.service,
+      cleanup
+    );
+    const ids = new Set<string>();
+    const put = storage.service.put.bind(storage.service);
+    vi.spyOn(storage.service, "put").mockImplementation((input) => {
+      ids.add(input.id);
+      return put(input);
+    });
+    cleanups.push(async () => {
+      for (const id of ids) {
+        await db.delete(mediaAssets).where(eq(mediaAssets.id, id));
+        await db
+          .delete(mediaObjectCleanupTasks)
+          .where(eq(mediaObjectCleanupTasks.mediaAssetId, id));
+      }
+      await db.delete(auditLogs).where(eq(auditLogs.actorUserId, actor));
+      await close();
+    });
+    return {
+      service,
+      cleanup,
+      storage,
+      actor,
+      upload: () =>
+        service.uploadImage(
+          {
+            buffer: png,
+            fileName: "synthetic.png",
+            mimeType: "image/png",
+            kind: "image",
+            visibility: "public",
+            consentStatus: "approved",
+            altText,
+            caption: "",
+            copyrightSource: null
+          },
+          actor
+        ),
+      rows: () =>
+        db.select().from(mediaAssets).where(eq(mediaAssets.altText, altText)),
+      tasks: async (mediaId: string) =>
+        (
+          await db
+            .select()
+            .from(mediaObjectCleanupTasks)
+            .where(eq(mediaObjectCleanupTasks.mediaAssetId, mediaId))
+        ).map((task) => `${task.reason}:${task.status}:${task.attempts}`),
+      taskId: async (mediaId: string) =>
+        (
+          await db
+            .select()
+            .from(mediaObjectCleanupTasks)
+            .where(eq(mediaObjectCleanupTasks.mediaAssetId, mediaId))
+        )[0]!.id,
+      audits: async () =>
+        db
+          .select()
+          .from(auditLogs)
+          .where(eq(auditLogs.actorUserId, actor))
+          .orderBy(asc(auditLogs.createdAt))
+    };
+  }
+
+  function failAudit() {
+    vi.spyOn(
+      PostgresAuditRepository.prototype,
+      "recordAll"
+    ).mockRejectedValueOnce(new Error("audit store unavailable"));
+  }
+
+  it("rolls an upload back with its failed audit and deletes its object", async () => {
+    const { upload, rows, storage, audits } = setup();
+    failAudit();
+    await expect(upload()).rejects.toThrow("audit store unavailable");
+    expect(await rows()).toEqual([]);
+    expect(storage.objects.size).toBe(0);
+    expect(await audits()).toEqual([]);
+
+    const asset = await upload();
+    expect(await rows()).toHaveLength(1);
+    expect(await audits()).toMatchObject([
+      { action: "media.upload", resourceId: asset.id, beforeJson: null }
+    ]);
+  });
+
+  it("keeps a photo public when withdrawing its consent rolls back", async () => {
+    const { service, upload, storage, actor, tasks, audits } = setup();
+    const asset = await upload();
+    const restrict = () =>
+      service.update(asset.id, { consentStatus: "restricted" }, actor);
+
+    failAudit();
+    await expect(restrict()).rejects.toThrow("audit store unavailable");
+    expect(await service.getById(asset.id)).toEqual(asset);
+    expect([...storage.objects]).toEqual([objectKey(asset.id, true)]);
+
+    const restricted = await restrict();
+    expect(restricted).toMatchObject({ consentStatus: "restricted", url: null });
+    expect([...storage.objects]).toEqual([objectKey(asset.id, false)]);
+    expect((await tasks(asset.id)).sort()).toEqual([
+      "relocated_source:succeeded:1"
+    ]);
+    const rows = await audits();
+    expect(rows.map((row) => row.action)).toEqual([
+      "media.upload",
+      "media.update"
+    ]);
+    expect(rows[1]).toMatchObject({ beforeJson: asset, afterJson: restricted });
+  });
+
+  it("rolls a cleanup retry's record back with its failed audit", async () => {
+    const { service, cleanup, upload, storage, actor, tasks, taskId, audits } =
+      setup();
+    const asset = await upload();
+    storage.failDeletes = true;
+    await service.update(asset.id, { consentStatus: "restricted" }, actor);
+    expect(await tasks(asset.id)).toEqual(["relocated_source:failed:1"]);
+    storage.failDeletes = false;
+    const id = await taskId(asset.id);
+
+    failAudit();
+    await expect(cleanup.retry(id, actor)).rejects.toThrow(
+      "audit store unavailable"
+    );
+    expect(await tasks(asset.id)).toEqual(["relocated_source:failed:1"]);
+
+    const retried = await cleanup.retry(id, actor);
+    expect(retried).toMatchObject({ status: "succeeded", attempts: 2 });
+    expect(storage.objects.has(objectKey(asset.id, true))).toBe(false);
+    const row = (await audits()).at(-1)!;
+    expect(row).toMatchObject({
+      action: "media.cleanup.retry",
+      beforeJson: { status: "failed", attempts: 1 },
+      afterJson: retried
+    });
+    expect(JSON.stringify(row)).not.toContain("fake:");
+  });
+
+  it("keeps a photo's consent and place in step when changes overlap", async () => {
+    const { service, upload, storage, actor } = setup();
+    const { id } = await upload();
+    await service.update(id, { consentStatus: "pending" }, actor);
+
+    storage.beforeCopy = () =>
+      service.update(id, { consentStatus: "restricted" }, actor);
+    // The restriction commits first. The approval moves the object after it,
+    // so the stored consent and place agree.
+    const approved = await service.update(
+      id,
+      { consentStatus: "approved" },
+      actor
+    );
+    expect(approved.url).toBe(publicUrl(id, true));
+    expect([...storage.objects]).toEqual([objectKey(id, true)]);
+
+    // Two withdrawals at once: the later finds the object already moved, and
+    // cleaning up after it keeps the object the photo uses now.
+    storage.beforeCopy = () =>
+      service.update(id, { consentStatus: "restricted" }, actor);
+    await expect(
+      service.update(id, { consentStatus: "pending" }, actor)
+    ).rejects.toThrow("source object is gone");
+    expect([...storage.objects]).toEqual([objectKey(id, false)]);
+    expect(await service.getById(id)).toMatchObject({
+      consentStatus: "restricted",
+      url: null
+    });
+  });
+
+  it("refuses to restrict only the row of a photo that became public", async () => {
+    const { service, upload, storage, actor } = setup();
+    const { id } = await upload();
+    await service.update(id, { consentStatus: "pending" }, actor);
+
+    // The restriction read the photo while it was pending, and applies it
+    // after an approval made it public.
+    const read = service.getById.bind(service);
+    vi.spyOn(service, "getById").mockImplementationOnce(async (assetId) => {
+      const before = await read(assetId);
+      await service.update(id, { consentStatus: "approved" }, actor);
+      return before;
+    });
+    await expect(
+      service.update(id, { consentStatus: "restricted" }, actor)
+    ).rejects.toMatchObject({ code: "media_asset_state_changed" });
+    expect(await service.getById(id)).toMatchObject({
+      consentStatus: "approved"
+    });
+
+    await service.update(id, { consentStatus: "restricted" }, actor);
+    expect([...storage.objects]).toEqual([objectKey(id, false)]);
+  });
+});

@@ -6,11 +6,14 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
-import type { MediaRepository } from "./media.repository.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { mediaUpdateAudit, mediaUploadAudit } from "./media_audit.js";
+import type { MediaAssetChange, MediaRepository } from "./media.repository.js";
 import type { MediaStorageService } from "./media-storage.service.js";
 import type { MediaCleanupService } from "./media_cleanup.service.js";
 import {
   mediaAssetNotFound,
+  mediaAssetStateChanged,
   mediaImageInvalid,
   mediaImageTooLarge,
   mediaImageUnsupportedType,
@@ -39,7 +42,22 @@ export class MediaService implements MediaReferenceValidator {
     private readonly cleanupService: MediaCleanupService
   ) {}
 
-  async uploadImage(input: UploadMediaImageInput): Promise<MediaAsset> {
+  /** An admin's upload to the media library. */
+  uploadImage(input: UploadMediaImageInput, actorUserId: string | null) {
+    return this.storeImage(input, (asset) =>
+      mediaUploadAudit(actorUserId, asset)
+    );
+  }
+
+  /**
+   * Stores the file, then creates its asset with the audit row in one
+   * transaction. The object exists first, under a cleanup task the
+   * transaction removes; when it rolls back, the object is deleted.
+   */
+  async storeImage(
+    input: UploadMediaImageInput,
+    audit: AuditLogBuilder<MediaAsset>
+  ): Promise<MediaAsset> {
     const mimeType = input.mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
     validateImage(input.buffer, mimeType);
     const id = randomUUID();
@@ -85,7 +103,8 @@ export class MediaService implements MediaReferenceValidator {
           caption: input.caption,
           copyrightSource: input.copyrightSource
         },
-        cleanupTask.id
+        cleanupTask.id,
+        audit
       );
     } catch (error) {
       await this.cleanupService.processBestEffort(
@@ -142,7 +161,19 @@ export class MediaService implements MediaReferenceValidator {
     }
   }
 
-  async update(id: string, input: MediaAssetUpdateRequest) {
+  /**
+   * An admin's change. One that opens or closes public access also moves the
+   * object: copied before the transaction, deleted from its old place after
+   * it. The repository applies the change only while the asset still has the
+   * consent and object this plan was made for.
+   */
+  async update(
+    id: string,
+    input: MediaAssetUpdateRequest,
+    actorUserId: string | null
+  ) {
+    const audit = (change: MediaAssetChange) =>
+      mediaUpdateAudit(actorUserId, change);
     const before = await this.getById(id);
     const consentStatus = input.consentStatus ?? before.consentStatus;
     const wasPublic = isPubliclyAccessible(
@@ -153,18 +184,20 @@ export class MediaService implements MediaReferenceValidator {
       before.visibility,
       consentStatus
     );
-    if (wasPublic === willBePublic) {
-      const asset = await this.repository.update(id, input);
-      if (!asset) {
-        throw mediaAssetNotFound(id);
-      }
-      return asset;
-    }
-
     const storageKey = await this.repository.getStorageKey(id);
     if (!storageKey) {
       throw mediaAssetNotFound(id);
     }
+    const expected =
+      input.consentStatus === undefined
+        ? null
+        : { storageKey, consentStatus: before.consentStatus };
+    if (wasPublic === willBePublic) {
+      const asset = await this.repository.update(id, input, expected, audit);
+      if (!asset) throw await this.changedOrMissing(id);
+      return asset;
+    }
+
     const relocationInput = {
       id: before.id,
       kind: before.kind,
@@ -176,12 +209,17 @@ export class MediaService implements MediaReferenceValidator {
       relocationInput
     );
     if (!relocation.requiresCopy) {
-      const asset = await this.repository.update(id, {
-        ...input,
-        storageKey: relocation.storageKey,
-        url: relocation.publicUrl
-      });
-      if (!asset) throw mediaAssetNotFound(id);
+      const asset = await this.repository.update(
+        id,
+        {
+          ...input,
+          storageKey: relocation.storageKey,
+          url: relocation.publicUrl
+        },
+        expected,
+        audit
+      );
+      if (!asset) throw await this.changedOrMissing(id);
       return asset;
     }
 
@@ -213,7 +251,8 @@ export class MediaService implements MediaReferenceValidator {
           targetCleanupTaskId: targetCleanup.id,
           targetStorageKey: relocation.storageKey,
           sourceStorageKey: relocation.sourceStorageKey
-        }
+        },
+        audit
       );
     } catch (error) {
       await this.cleanupService.processBestEffort(
@@ -227,13 +266,19 @@ export class MediaService implements MediaReferenceValidator {
         relocation.storageKey,
         "unbound_upload"
       );
-      throw mediaAssetNotFound(id);
+      throw await this.changedOrMissing(id);
     }
     await this.cleanupService.processBestEffort(
       relocation.sourceStorageKey,
       "relocated_source"
     );
     return asset;
+  }
+
+  private async changedOrMissing(id: string) {
+    return (await this.repository.getById(id))
+      ? mediaAssetStateChanged(id)
+      : mediaAssetNotFound(id);
   }
 
   async readPublic(id: string) {

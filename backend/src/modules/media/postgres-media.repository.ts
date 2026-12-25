@@ -5,15 +5,19 @@ import type {
 } from "@mbc/api-contracts";
 import { and, desc, eq, inArray } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import {
   mediaAssets,
   mediaObjectCleanupTasks
 } from "../../shared/db/schema/media.js";
 import { untouchedCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { schedulePostgresMediaCleanup } from "./postgres_media_cleanup.repository.js";
 import type {
   CreateMediaAssetInput,
+  ExpectedMediaPlacement,
+  MediaAssetChange,
   MediaRepository,
   RelocateMediaAssetLifecycle,
   UpdateMediaAssetRecordInput
@@ -24,7 +28,8 @@ export class PostgresMediaRepository implements MediaRepository {
 
   async create(
     input: CreateMediaAssetInput,
-    cleanupTaskId: string
+    cleanupTaskId: string,
+    audit: AuditLogBuilder<MediaAsset>
   ): Promise<MediaAsset> {
     return this.db.transaction(async (transaction) => {
       const [row] = await transaction
@@ -45,7 +50,9 @@ export class PostgresMediaRepository implements MediaRepository {
       if (!discarded) {
         throw new Error("Media cleanup candidate was not found during binding.");
       }
-      return mediaAssetFromRow(row!);
+      const asset = mediaAssetFromRow(row!);
+      await new PostgresAuditRepository(transaction).record(audit(asset));
+      return asset;
     });
   }
 
@@ -99,48 +106,36 @@ export class PostgresMediaRepository implements MediaRepository {
 
   async update(
     id: string,
-    input: UpdateMediaAssetRecordInput
+    input: UpdateMediaAssetRecordInput,
+    expected: ExpectedMediaPlacement | null,
+    audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null> {
-    const { storageKey, url, ...metadata } = input;
-    const [row] = await this.db
-      .update(mediaAssets)
-      .set({
-        ...metadata,
-        ...(storageKey === undefined ? {} : { storageKey }),
-        ...(url === undefined ? {} : { publicUrl: url ?? "" }),
-        updatedAt: new Date()
-      })
-      .where(eq(mediaAssets.id, id))
-      .returning();
-    return row ? mediaAssetFromRow(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const before = await lockAsset(transaction, id);
+      if (
+        !before ||
+        (expected &&
+          (before.storageKey !== expected.storageKey ||
+            before.consentStatus !== expected.consentStatus))
+      ) {
+        return null;
+      }
+      return applyUpdate(transaction, before, input, audit);
+    });
   }
 
   async relocate(
     id: string,
     input: UpdateMediaAssetRecordInput,
-    lifecycle: RelocateMediaAssetLifecycle
+    lifecycle: RelocateMediaAssetLifecycle,
+    audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null> {
     return this.db.transaction(async (transaction) => {
-      const { storageKey, url, ...metadata } = input;
-      if (!storageKey || storageKey !== lifecycle.targetStorageKey) {
+      if (input.storageKey !== lifecycle.targetStorageKey) {
         throw new Error("Media relocation target does not match lifecycle state.");
       }
-      const [row] = await transaction
-        .update(mediaAssets)
-        .set({
-          ...metadata,
-          storageKey,
-          publicUrl: url ?? "",
-          updatedAt: new Date()
-        })
-        .where(
-          and(
-            eq(mediaAssets.id, id),
-            eq(mediaAssets.storageKey, lifecycle.sourceStorageKey)
-          )
-        )
-        .returning();
-      if (!row) return null;
+      const before = await lockAsset(transaction, id);
+      if (before?.storageKey !== lifecycle.sourceStorageKey) return null;
       const [discarded] = await transaction
         .delete(mediaObjectCleanupTasks)
         .where(
@@ -167,9 +162,41 @@ export class PostgresMediaRepository implements MediaRepository {
       if (!scheduled) {
         throw new Error("Media relocation source is already being deleted.");
       }
-      return mediaAssetFromRow(row);
+      return applyUpdate(transaction, before, input, audit);
     });
   }
+}
+
+async function lockAsset(transaction: AppTransaction, id: string) {
+  const [row] = await transaction
+    .select()
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, id))
+    .for("update");
+  return row;
+}
+
+async function applyUpdate(
+  transaction: AppTransaction,
+  before: MediaAssetRow,
+  { storageKey, url, ...metadata }: UpdateMediaAssetRecordInput,
+  audit: AuditLogBuilder<MediaAssetChange>
+): Promise<MediaAsset> {
+  const [row] = await transaction
+    .update(mediaAssets)
+    .set({
+      ...metadata,
+      ...(storageKey === undefined ? {} : { storageKey }),
+      ...(url === undefined ? {} : { publicUrl: url ?? "" }),
+      updatedAt: new Date()
+    })
+    .where(eq(mediaAssets.id, before.id))
+    .returning();
+  const after = mediaAssetFromRow(row!);
+  await new PostgresAuditRepository(transaction).record(
+    audit({ before: mediaAssetFromRow(before), after })
+  );
+  return after;
 }
 
 function toInsertValues(input: CreateMediaAssetInput) {

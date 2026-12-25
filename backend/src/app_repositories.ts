@@ -100,7 +100,7 @@ export function createAppRepositories(
         mediaRepository: new PostgresMediaRepository(db),
         mediaCleanupRepository: new PostgresMediaCleanupRepository(db)
       }
-    : inMemoryMediaRepositories();
+    : inMemoryMediaRepositories(auditRepository);
   const contentLocalizationRepository = db
     ? new PostgresContentLocalizationRepository(db)
     : new InMemoryContentLocalizationRepository();

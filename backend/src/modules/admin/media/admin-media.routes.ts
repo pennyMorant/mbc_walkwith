@@ -10,7 +10,6 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import {
   mediaCleanupNotFound,
   mediaUploadBodyInvalid
@@ -31,7 +30,6 @@ export async function registerAdminMediaRoutes(
   service: MediaService,
   cleanupService: MediaCleanupService,
   usageService: MediaUsageService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -70,18 +68,11 @@ export async function registerAdminMediaRoutes(
         cleanupParamsSchema,
         request.params
       );
-      const before = await cleanupService.getById(cleanupTaskId);
-      if (!before) throw mediaCleanupNotFound(cleanupTaskId);
-      const task = await cleanupService.retry(cleanupTaskId);
+      const task = await cleanupService.retry(
+        cleanupTaskId,
+        request.adminUser?.id ?? null
+      );
       if (!task) throw mediaCleanupNotFound(cleanupTaskId);
-      await auditService.record({
-        actorUserId: request.adminUser!.id,
-        action: "media.cleanup.retry",
-        resourceType: "media_cleanup_task",
-        resourceId: task.id,
-        beforeJson: publicCleanupTask(before),
-        afterJson: task
-      });
       return ok(task);
     }
   );
@@ -100,24 +91,20 @@ export async function registerAdminMediaRoutes(
         mediaAssetUploadMetadataSchema,
         request.query
       );
-      const asset = await service.uploadImage({
-        ...metadata,
-        kind: "image",
-        buffer: request.body,
-        fileName: decodeFileNameHeader(
-          headerValue(request.headers["x-file-name"])
-        ),
-        mimeType:
-          headerValue(request.headers["content-type"]) ??
-          "application/octet-stream"
-      });
-      await auditService.record({
-        actorUserId: request.adminUser!.id,
-        action: "media.upload",
-        resourceType: "media_asset",
-        resourceId: asset.id,
-        afterJson: asset
-      });
+      const asset = await service.uploadImage(
+        {
+          ...metadata,
+          kind: "image",
+          buffer: request.body,
+          fileName: decodeFileNameHeader(
+            headerValue(request.headers["x-file-name"])
+          ),
+          mimeType:
+            headerValue(request.headers["content-type"]) ??
+            "application/octet-stream"
+        },
+        request.adminUser?.id ?? null
+      );
       return ok(asset);
     }
   );
@@ -128,16 +115,11 @@ export async function registerAdminMediaRoutes(
     async (request) => {
       const { mediaId } = parseRequest(mediaParamsSchema, request.params);
       const input = parseRequest(mediaAssetUpdateRequestSchema, request.body);
-      const before = await service.getById(mediaId);
-      const asset = await service.update(mediaId, input);
-      await auditService.record({
-        actorUserId: request.adminUser!.id,
-        action: "media.update",
-        resourceType: "media_asset",
-        resourceId: asset.id,
-        beforeJson: before,
-        afterJson: asset
-      });
+      const asset = await service.update(
+        mediaId,
+        input,
+        request.adminUser?.id ?? null
+      );
       return ok(asset);
     }
   );
@@ -145,11 +127,6 @@ export async function registerAdminMediaRoutes(
 
 const mediaParamsSchema = z.object({ mediaId: z.string().uuid() });
 const cleanupParamsSchema = z.object({ cleanupTaskId: z.string().uuid() });
-
-function publicCleanupTask<T extends { storageKey: string }>(task: T) {
-  const { storageKey: _storageKey, ...publicTask } = task;
-  return publicTask;
-}
 
 function headerValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;

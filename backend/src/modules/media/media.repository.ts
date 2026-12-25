@@ -4,6 +4,8 @@ import type {
   MediaAssetUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export type CreateMediaAssetInput = Omit<
   MediaAsset,
   "createdAt" | "updatedAt"
@@ -22,22 +24,37 @@ export type RelocateMediaAssetLifecycle = {
   sourceStorageKey: string;
 };
 
+export type MediaAssetChange = { before: MediaAsset; after: MediaAsset };
+
+/** What an update was planned for; it applies only while this still holds. */
+export type ExpectedMediaPlacement = {
+  storageKey: string;
+  consentStatus: MediaAsset["consentStatus"];
+};
+
+/** Every change records its audit row in its own transaction. */
 export interface MediaRepository {
   create(
     input: CreateMediaAssetInput,
-    cleanupTaskId: string
+    cleanupTaskId: string,
+    audit: AuditLogBuilder<MediaAsset>
   ): Promise<MediaAsset>;
   getById(id: string): Promise<MediaAsset | null>;
   getStorageKey(id: string): Promise<string | null>;
   getByIds(ids: string[]): Promise<MediaAsset[]>;
   list(query: MediaAssetListQuery): Promise<MediaAsset[]>;
+  // Null when the asset does not exist or is not as expected.
   update(
     id: string,
-    input: UpdateMediaAssetRecordInput
+    input: UpdateMediaAssetRecordInput,
+    expected: ExpectedMediaPlacement | null,
+    audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null>;
+  // Null when the asset does not exist or no longer has the source object.
   relocate(
     id: string,
     input: UpdateMediaAssetRecordInput,
-    lifecycle: RelocateMediaAssetLifecycle
+    lifecycle: RelocateMediaAssetLifecycle,
+    audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null>;
 }

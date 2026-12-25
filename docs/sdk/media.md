@@ -80,4 +80,6 @@ Feature 通过 `MediaReferenceValidator.assertPublicImageReference(mediaId)` 写
 
 该契约保护新写入，不阻止隐私撤销。管理员把已被引用的图片改为 pending/restricted 时，
 后台必须提示受影响位置，但后端仍执行撤销；业务记录保留媒体 ID，公开投影立即隐藏 URL。
+与另一次修改同时发生、读取后授权状态或对象位置已变化的修改返回
+`media_asset_state_changed`（409），不改动任何数据，刷新后可重试。
 恢复授权后现有引用可重新解析，无需复制或重写业务内容。

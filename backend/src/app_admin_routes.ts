@@ -65,7 +65,6 @@ export async function registerAdminAppRoutes(
     dependencies.mediaService,
     dependencies.mediaCleanupService,
     dependencies.mediaUsageService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminBibleKnowledgeRoutes(

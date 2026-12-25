@@ -2401,8 +2401,11 @@ retry requests fail with `media_cleanup_not_ready` (409) until
 `details.retryAvailableAt`. The backend also retries due tasks by itself; see
 [Object Storage](capabilities/object_storage.md).
 
-`PATCH /v1/admin/media/:mediaId` that moves an image back to a file still being
-deleted returns `media_cleanup_in_progress` (409, `nextAction: retry_later`).
+`PATCH /v1/admin/media/:mediaId` returns `media_asset_state_changed` (409,
+`nextAction: refresh`) when another change moved the image or its consent after
+this request read it; nothing changes and the request can be sent again. A
+change that moves an image back to a file still being deleted returns
+`media_cleanup_in_progress` (409, `nextAction: retry_later`).
 
 `GET /v1/admin/media/:mediaId/usages` returns canonical content references for
 one media asset under `media:read`. Each item contains only a safe source type,

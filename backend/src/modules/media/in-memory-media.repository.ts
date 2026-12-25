@@ -5,7 +5,17 @@ import type {
 } from "@mbc/api-contracts";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   CreateMediaAssetInput,
+  ExpectedMediaPlacement,
+  MediaAssetChange,
   MediaRepository,
   RelocateMediaAssetLifecycle,
   UpdateMediaAssetRecordInput
@@ -15,10 +25,10 @@ import { InMemoryMediaCleanupRepository } from "./in_memory_media_cleanup.reposi
 type StoredMediaAsset = MediaAsset & { storageKey: string };
 
 /** The in-memory media repositories, sharing one cleanup task store. */
-export function inMemoryMediaRepositories() {
-  const mediaCleanupRepository = new InMemoryMediaCleanupRepository();
+export function inMemoryMediaRepositories(audit: AuditLogWriter) {
+  const mediaCleanupRepository = new InMemoryMediaCleanupRepository(audit);
   return {
-    mediaRepository: new InMemoryMediaRepository(mediaCleanupRepository),
+    mediaRepository: new InMemoryMediaRepository(audit, mediaCleanupRepository),
     mediaCleanupRepository
   };
 }
@@ -27,6 +37,7 @@ export class InMemoryMediaRepository implements MediaRepository {
   private readonly assets = new Map<string, StoredMediaAsset>();
 
   constructor(
+    private readonly audit: AuditLogWriter,
     private readonly cleanupRepository: InMemoryMediaCleanupRepository
   ) {
     cleanupRepository.setBoundObjects((storageKey) =>
@@ -36,8 +47,34 @@ export class InMemoryMediaRepository implements MediaRepository {
 
   async create(
     input: CreateMediaAssetInput,
-    cleanupTaskId: string
+    cleanupTaskId: string,
+    audit: AuditLogBuilder<MediaAsset>
   ): Promise<MediaAsset> {
+    return this.inTransaction(input.id, async (writer) => {
+      const asset = this.createNow(input, cleanupTaskId);
+      await writer.record(audit(asset));
+      return asset;
+    });
+  }
+
+  // Like the Postgres transaction: a failed change or audit puts back the
+  // asset and the cleanup tasks it bound or scheduled.
+  private inTransaction<T>(
+    id: string,
+    change: (writer: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    const restoreAsset = rememberEntries(this.assets, (_, key) => key === id);
+    const restoreTasks = this.cleanupRepository.rememberTasks(id);
+    return withDeferredAudit(this.audit, change, () => {
+      restoreAsset();
+      restoreTasks();
+    });
+  }
+
+  private createNow(
+    input: CreateMediaAssetInput,
+    cleanupTaskId: string
+  ): MediaAsset {
     const bound = this.cleanupRepository.bind({
       id: cleanupTaskId,
       mediaAssetId: input.id,
@@ -89,12 +126,30 @@ export class InMemoryMediaRepository implements MediaRepository {
 
   async update(
     id: string,
-    input: UpdateMediaAssetRecordInput
+    input: UpdateMediaAssetRecordInput,
+    expected: ExpectedMediaPlacement | null,
+    audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null> {
-    const asset = this.assets.get(id);
-    if (!asset) {
-      return null;
-    }
+    return this.inTransaction(id, async (writer) => {
+      const before = this.assets.get(id);
+      if (
+        !before ||
+        (expected &&
+          (before.storageKey !== expected.storageKey ||
+            before.consentStatus !== expected.consentStatus))
+      ) {
+        return null;
+      }
+      return this.applyUpdate(before, input, writer, audit);
+    });
+  }
+
+  private async applyUpdate(
+    asset: StoredMediaAsset,
+    input: UpdateMediaAssetRecordInput,
+    writer: AuditLogWriter,
+    audit: AuditLogBuilder<MediaAssetChange>
+  ): Promise<MediaAsset> {
     const updated: StoredMediaAsset = {
       ...asset,
       ...(input.consentStatus === undefined
@@ -113,27 +168,41 @@ export class InMemoryMediaRepository implements MediaRepository {
       ...(input.url === undefined ? {} : { url: input.url }),
       updatedAt: new Date().toISOString()
     };
-    this.assets.set(id, updated);
-    return publicAsset(updated);
+    this.assets.set(asset.id, updated);
+    const after = publicAsset(updated);
+    await writer.record(audit({ before: publicAsset(asset), after }));
+    return after;
   }
 
   async relocate(
     id: string,
     input: UpdateMediaAssetRecordInput,
-    lifecycle: RelocateMediaAssetLifecycle
+    lifecycle: RelocateMediaAssetLifecycle,
+    audit: AuditLogBuilder<MediaAssetChange>
   ): Promise<MediaAsset | null> {
-    const asset = this.assets.get(id);
+    return this.inTransaction(id, async (writer) => {
+      const before = this.assets.get(id);
+      return before && this.switchObject(before, input, lifecycle)
+        ? this.applyUpdate(before, input, writer, audit)
+        : null;
+    });
+  }
+
+  // Binds the target object and schedules the source object's deletion.
+  private switchObject(
+    asset: StoredMediaAsset,
+    input: UpdateMediaAssetRecordInput,
+    lifecycle: RelocateMediaAssetLifecycle
+  ): boolean {
     if (
-      !asset ||
       asset.storageKey !== lifecycle.sourceStorageKey ||
-      !input.storageKey ||
       input.storageKey !== lifecycle.targetStorageKey
     ) {
-      return null;
+      return false;
     }
     const bound = this.cleanupRepository.bind({
       id: lifecycle.targetCleanupTaskId,
-      mediaAssetId: id,
+      mediaAssetId: asset.id,
       storageKey: lifecycle.targetStorageKey
     });
     if (!bound) {
@@ -141,13 +210,13 @@ export class InMemoryMediaRepository implements MediaRepository {
     }
     this.cleanupRepository.scheduleNow(
       {
-        mediaAssetId: id,
+        mediaAssetId: asset.id,
         storageKey: lifecycle.sourceStorageKey,
         reason: "relocated_source"
       },
       new Date()
     );
-    return this.update(id, input);
+    return true;
   }
 }
 

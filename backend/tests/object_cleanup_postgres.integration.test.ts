@@ -1,13 +1,17 @@
 import { randomUUID } from "node:crypto";
+import type { MediaAsset } from "@mbc/api-contracts";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
+import { mediaUploadAudit } from "../src/modules/media/media_audit.js";
 import { MediaStorageService } from "../src/modules/media/media-storage.service.js";
 import { MediaCleanupService } from "../src/modules/media/media_cleanup.service.js";
 import { PostgresMediaRepository } from "../src/modules/media/postgres-media.repository.js";
 import { PostgresMediaCleanupRepository } from "../src/modules/media/postgres_media_cleanup.repository.js";
 import { PostgresSermonAudioCleanupRepository } from "../src/modules/sermons/postgres_sermon_audio_cleanup.repository.js";
 import { createManagedDb } from "../src/shared/db/client.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
 import {
   mediaAssets,
   mediaObjectCleanupTasks
@@ -43,6 +47,7 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
       await db
         .delete(mediaObjectCleanupTasks)
         .where(eq(mediaObjectCleanupTasks.mediaAssetId, mediaId));
+      await db.delete(auditLogs).where(eq(auditLogs.resourceId, mediaId));
     });
     year += 1;
     const clock = { now: new Date(`${year}-01-01T00:00:00.000Z`) };
@@ -68,6 +73,7 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
         new MediaCleanupService(
           new PostgresMediaCleanupRepository(db),
           storage.service,
+          new PostgresAuditRepository(db),
           () => clock.now
         )
     );
@@ -136,7 +142,7 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
       storageKey: key("bound"),
       reason: "unbound_upload"
     });
-    await media.create(asset(mediaId, key("bound")), upload.id);
+    await media.create(asset(mediaId, key("bound")), upload.id, uploadAudit);
     // A second relocation that started before the first one committed.
     const stray = await service.schedule({
       mediaAssetId: mediaId,
@@ -164,13 +170,13 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
     const claimed = await repository.claim({ due: true }, later);
     expect(claimed?.id).toBe(upload.id);
     await expect(
-      media.create(asset(mediaId, key("claimed")), upload.id)
+      media.create(asset(mediaId, key("claimed")), upload.id, uploadAudit)
     ).rejects.toThrow("cleanup candidate was not found");
 
     // Nor after the attempt gave its claim up without a result.
     await repository.expireClaim(claimed!, later);
     await expect(
-      media.create(asset(mediaId, key("claimed")), upload.id)
+      media.create(asset(mediaId, key("claimed")), upload.id, uploadAudit)
     ).rejects.toThrow("cleanup candidate was not found");
     expect(await media.getById(mediaId)).toBeNull();
     expect((await repository.claim({ due: true }, later))?.id).toBe(upload.id);
@@ -241,6 +247,8 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
     expect(finished).toMatchObject({ status: "succeeded", attempts: 1 });
   });
 });
+
+const uploadAudit = (uploaded: MediaAsset) => mediaUploadAudit(null, uploaded);
 
 function asset(id: string, storageKey: string) {
   return {

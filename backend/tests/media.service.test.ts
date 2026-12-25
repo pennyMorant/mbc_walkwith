@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
+import { mediaUploadAudit } from "../src/modules/media/media_audit.js";
 import type { MediaRepository } from "../src/modules/media/media.repository.js";
 import { InMemoryMediaRepository } from "../src/modules/media/in-memory-media.repository.js";
 import { InMemoryMediaCleanupRepository } from "../src/modules/media/in_memory_media_cleanup.repository.js";
@@ -14,6 +16,8 @@ const onePixelPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64"
 );
+
+const auditLog = new InMemoryAuditRepository();
 
 describe("MediaService", () => {
   it("consumes the cleanup candidate when metadata binding succeeds", async () => {
@@ -32,10 +36,10 @@ describe("MediaService", () => {
       },
       async delete() {}
     });
-    const cleanupRepository = new InMemoryMediaCleanupRepository();
-    const cleanupService = new MediaCleanupService(cleanupRepository, storage);
+    const cleanupRepository = new InMemoryMediaCleanupRepository(auditLog);
+    const cleanupService = new MediaCleanupService(cleanupRepository, storage, auditLog);
     const service = new MediaService(
-      new InMemoryMediaRepository(cleanupRepository),
+      new InMemoryMediaRepository(auditLog, cleanupRepository),
       storage,
       cleanupService
     );
@@ -50,7 +54,7 @@ describe("MediaService", () => {
       altText: "",
       caption: "",
       copyrightSource: null
-    });
+    }, null);
 
     expect(await cleanupService.list({ limit: 50 })).toEqual([]);
   });
@@ -104,8 +108,9 @@ describe("MediaService", () => {
       repository,
       new MediaStorageService(storageDriver),
       new MediaCleanupService(
-        new InMemoryMediaCleanupRepository(),
-        new MediaStorageService(storageDriver)
+        new InMemoryMediaCleanupRepository(auditLog),
+        new MediaStorageService(storageDriver),
+        auditLog
       )
     );
 
@@ -120,7 +125,7 @@ describe("MediaService", () => {
         altText: "",
         caption: "",
         copyrightSource: null
-      })
+      }, null)
     ).rejects.toThrow("database unavailable");
     expect(deleted).toEqual(["local:uncommitted.png"]);
   });
@@ -144,8 +149,8 @@ describe("MediaService", () => {
         if (deletionShouldFail) throw new Error("storage unavailable");
       }
     });
-    const cleanupRepository = new InMemoryMediaCleanupRepository();
-    const cleanupService = new MediaCleanupService(cleanupRepository, storage);
+    const cleanupRepository = new InMemoryMediaCleanupRepository(auditLog);
+    const cleanupService = new MediaCleanupService(cleanupRepository, storage, auditLog);
     const repository = failingMediaRepository();
     const service = new MediaService(repository, storage, cleanupService);
 
@@ -160,7 +165,7 @@ describe("MediaService", () => {
         altText: "",
         caption: "",
         copyrightSource: null
-      })
+      }, null)
     ).rejects.toThrow("database unavailable");
 
     const [failed] = await cleanupService.list({ status: "failed", limit: 50 });
@@ -172,7 +177,7 @@ describe("MediaService", () => {
     expect(failed).not.toHaveProperty("storageKey");
 
     deletionShouldFail = false;
-    const retried = await cleanupService.retry(failed!.id);
+    const retried = await cleanupService.retry(failed!.id, null);
     expect(retried).toMatchObject({ status: "succeeded", attempts: 2 });
   });
 
@@ -195,7 +200,7 @@ describe("MediaService", () => {
         deleted.push(storageKey);
       }
     });
-    const repository = new InMemoryMediaCleanupRepository();
+    const repository = new InMemoryMediaCleanupRepository(auditLog);
     const task = (await repository.schedule({
       mediaAssetId: "00000000-0000-4000-8000-000000000001",
       storageKey: "local:active.png",
@@ -204,9 +209,10 @@ describe("MediaService", () => {
     const activeService = new MediaCleanupService(
       repository,
       storage,
+      auditLog,
       () => new Date(new Date(task.createdAt).getTime() + 60_000)
     );
-    await expect(activeService.retry(task.id)).rejects.toMatchObject({
+    await expect(activeService.retry(task.id, null)).rejects.toMatchObject({
       code: "media_cleanup_not_ready"
     });
     expect(deleted).toEqual([]);
@@ -215,10 +221,11 @@ describe("MediaService", () => {
     const staleService = new MediaCleanupService(
       repository,
       storage,
+      auditLog,
       () => new Date(new Date(task.createdAt).getTime() + 16 * 60_000)
     );
     expect((await staleService.list({ limit: 50 }))[0]?.retryable).toBe(true);
-    await expect(staleService.retry(task.id)).resolves.toMatchObject({
+    await expect(staleService.retry(task.id, null)).resolves.toMatchObject({
       status: "succeeded"
     });
     expect(deleted).toEqual(["local:active.png"]);
@@ -256,9 +263,9 @@ describe("MediaService", () => {
         }
       }
     });
-    const cleanupRepository = new InMemoryMediaCleanupRepository();
-    const cleanupService = new MediaCleanupService(cleanupRepository, storage);
-    const mediaRepository = new InMemoryMediaRepository(cleanupRepository);
+    const cleanupRepository = new InMemoryMediaCleanupRepository(auditLog);
+    const cleanupService = new MediaCleanupService(cleanupRepository, storage, auditLog);
+    const mediaRepository = new InMemoryMediaRepository(auditLog, cleanupRepository);
     const service = new MediaService(
       mediaRepository,
       storage,
@@ -274,11 +281,11 @@ describe("MediaService", () => {
       altText: "",
       caption: "",
       copyrightSource: null
-    });
+    }, null);
 
     const approved = await service.update(uploaded.id, {
       consentStatus: "approved"
-    });
+    }, null);
     expect(approved.url).toContain("https://media.example/public/images/");
     expect(copied).toHaveLength(1);
     const [failed] = await cleanupService.list({ status: "failed", limit: 50 });
@@ -293,6 +300,7 @@ describe("MediaService", () => {
     const laterCleanupService = new MediaCleanupService(
       cleanupRepository,
       storage,
+      auditLog,
       () => new Date(Date.now() + 2 * 60_000)
     );
     await expect(laterCleanupService.retryNextDue()).resolves.toMatchObject({
@@ -304,13 +312,13 @@ describe("MediaService", () => {
   });
 
   it("does not consume a cleanup candidate owned by another media asset", async () => {
-    const cleanupRepository = new InMemoryMediaCleanupRepository();
+    const cleanupRepository = new InMemoryMediaCleanupRepository(auditLog);
     const task = (await cleanupRepository.schedule({
       mediaAssetId: "00000000-0000-4000-8000-000000000001",
       storageKey: "local:shared.png",
       reason: "unbound_upload"
     }, new Date()))!;
-    const repository = new InMemoryMediaRepository(cleanupRepository);
+    const repository = new InMemoryMediaRepository(auditLog, cleanupRepository);
 
     await expect(
       repository.create(
@@ -332,7 +340,8 @@ describe("MediaService", () => {
           caption: "",
           copyrightSource: null
         },
-        task.id
+        task.id,
+        (asset) => mediaUploadAudit(null, asset)
       )
     ).rejects.toThrow("cleanup candidate was not found");
     expect(await cleanupRepository.getById(task.id)).not.toBeNull();

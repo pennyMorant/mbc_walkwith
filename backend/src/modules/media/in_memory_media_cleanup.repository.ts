@@ -9,6 +9,14 @@ import {
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   MediaCleanupClaimTarget,
   MediaCleanupRepository,
   MediaCleanupTaskRecord,
@@ -20,6 +28,19 @@ export class InMemoryMediaCleanupRepository
 {
   private readonly tasks = new Map<string, MediaCleanupTaskRecord>();
   private isBound: (storageKey: string) => boolean = () => false;
+
+  constructor(private readonly audit: AuditLogWriter) {}
+
+  /**
+   * Remembers a photo's cleanup tasks and returns the rollback that puts
+   * them back, for a photo change that binds or schedules them.
+   */
+  rememberTasks(mediaAssetId: string): () => void {
+    return rememberEntries(
+      this.tasks,
+      (task) => task.mediaAssetId === mediaAssetId
+    );
+  }
 
   /** The media repository tells which objects are in use. */
   setBoundObjects(isBound: (storageKey: string) => boolean) {
@@ -116,8 +137,26 @@ export class InMemoryMediaCleanupRepository
 
   async completeAttempt(
     claimed: MediaCleanupTaskRecord,
-    result: CleanupAttemptResult
+    result: CleanupAttemptResult,
+    audit?: AuditLogBuilder<MediaCleanupTaskRecord>
   ): Promise<MediaCleanupTaskRecord | null> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const completed = this.completeAttemptNow(claimed, result);
+        if (completed && audit) {
+          await writer.record(audit(completed));
+        }
+        return completed;
+      },
+      rememberEntries(this.tasks, (_, id) => id === claimed.id)
+    );
+  }
+
+  private completeAttemptNow(
+    claimed: MediaCleanupTaskRecord,
+    result: CleanupAttemptResult
+  ): MediaCleanupTaskRecord | null {
     const task = this.tasks.get(claimed.id);
     if (!task || task.claimedUntil !== claimed.claimedUntil) return null;
     const now = new Date().toISOString();

@@ -17,6 +17,7 @@ import {
   lifePostNotificationTranslationNotAllowed,
   lifePostNotFound
 } from "../../life/life-post-errors.js";
+import { uploadLifePostImage } from "../../life/life_post_image_upload.js";
 import type { MediaService } from "../../media/media.service.js";
 import type { LifePostService } from "../../life/life-post.service.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
@@ -37,9 +38,8 @@ type AdminPreHandler = (
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
 /**
- * Life post changes are audited by LifePostService in their transactions,
- * not here. Image uploads and AI notification translations are audited
- * here.
+ * Life post changes and image uploads are audited in their transactions,
+ * not here. AI notification translations are audited here.
  */
 export async function registerAdminLifePostRoutes(
   app: FastifyInstance,
@@ -129,26 +129,19 @@ export async function registerAdminLifePostRoutes(
       if (!Buffer.isBuffer(request.body)) {
         throw lifeImageUploadBodyInvalid();
       }
-      const image = await mediaService.uploadImage({
-        buffer: request.body,
-        fileName: decodeFileNameHeader(headerValue(request.headers["x-file-name"])),
-        mimeType:
-          headerValue(request.headers["content-type"]) ??
-          "application/octet-stream",
-        kind: "image",
-        visibility: "public",
-        consentStatus: "approved",
-        altText: "",
-        caption: "",
-        copyrightSource: null
-      });
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.upload_image",
-        resourceType: "life_post_image",
-        resourceId: image.id,
-        afterJson: image
-      });
+      const image = await uploadLifePostImage(
+        mediaService,
+        {
+          buffer: request.body,
+          fileName: decodeFileNameHeader(
+            headerValue(request.headers["x-file-name"])
+          ),
+          mimeType:
+            headerValue(request.headers["content-type"]) ??
+            "application/octet-stream"
+        },
+        request.adminUser?.id ?? null
+      );
       return ok({ mediaId: image.id, imageUrl: image.url ?? "" });
     }
   );

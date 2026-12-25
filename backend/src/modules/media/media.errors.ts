@@ -50,6 +50,21 @@ export function mediaCleanupNotReady(id: string, retryAvailableAt: string) {
   });
 }
 
+/** Another change moved the image or its consent after this one read it. */
+export function mediaAssetStateChanged(id: string) {
+  return appError({
+    code: "media_asset_state_changed",
+    message: "The image changed while the request was being applied.",
+    statusCode: 409,
+    category: "state_conflict",
+    sourceLayer: "capability",
+    recoverable: true,
+    retryable: true,
+    details: { id },
+    nextAction: "refresh"
+  });
+}
+
 /** The photo returns to a file that is being deleted at this moment. */
 export function mediaCleanupInProgress(id: string) {
   return appError({

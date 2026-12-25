@@ -192,7 +192,8 @@ export async function buildApp(
   const mediaStorageService = MediaStorageService.fromConfig(config);
   const mediaCleanupService = new MediaCleanupService(
     mediaCleanupRepository,
-    mediaStorageService
+    mediaStorageService,
+    auditRepository
   );
   const mediaService = new MediaService(
     mediaRepository,
