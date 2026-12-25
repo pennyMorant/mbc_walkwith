@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 
 import { useAdminAuthStore } from "@/core/auth/auth_store";
+import { codeLabel } from "@/core/i18n/code_labels";
 import { supportedLocales, useI18n } from "@/core/i18n/i18n";
 import { type AdminThemePreference, useAdminTheme } from "@/core/theme/use_admin_theme";
 import { useAdminTableDensity } from "@/core/ui/use_admin_table_density";
@@ -15,7 +16,9 @@ const { isCompact, setDensity } = useAdminTableDensity();
 
 const name = computed(() => authStore.user?.name ?? "");
 const initial = computed(() => name.value.slice(0, 1).toUpperCase());
-const role = computed(() => (authStore.user?.role ? t(authStore.user.role) : ""));
+const role = computed(() =>
+  authStore.user?.role ? codeLabel(t, "adminUserLabel.role", authStore.user.role) : ""
+);
 // Each language is named in itself, so a reader can find theirs.
 const currentLanguage = computed(
   () => supportedLocales.find((option) => option.value === locale.value)?.title ?? ""

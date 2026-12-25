@@ -18,6 +18,7 @@ import { mediaMessages } from "./media_messages";
 import { growthMessages } from "./growth_messages";
 import { jobMessages } from "./job_messages";
 import { memberMessages } from "./member_messages";
+import { sentenceMessages } from "./sentence_messages";
 import { sermonMessages } from "./sermon_messages";
 import { ministryLabelMessages } from "./ministry_label_messages";
 import { notificationMessages } from "./notification_messages";
@@ -3933,6 +3934,10 @@ Object.assign(messages["zh-Hant"], {
   "No payment provider events match the current filters.":
     "目前篩選下沒有支付服務事件。"
 });
+
+for (const locale of Object.keys(sentenceMessages) as AppLocale[]) {
+  Object.assign(messages[locale], sentenceMessages[locale]);
+}
 
 // The payer Stripe Checkout reported, beside the donor of record.
 for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {

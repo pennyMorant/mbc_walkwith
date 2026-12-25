@@ -158,6 +158,10 @@ Surface rule:
   member, the annual statement generator and the audit "Done by" filter.
   Settings is on the same bar; the old filter toolbar and its Apply and Clear
   actions are gone. Editors still save explicitly.
+- Every word a page looks up with `t("...")` exists in all four languages, and
+  Traditional Chinese never shows a Simplified word;
+  `tests/admin_copy_coverage.test.ts` reads the whole of `src` and fails
+  otherwise.
 - A list or drawer names the codes the API returns (statuses, types,
   visibility, sources) through its feature's presenter and message file
   (`sermonLabel.*`, `lifeLabel.*`, `bibleKnowledgeLabel.*`, `bibleNoteLabel.*`,
@@ -165,7 +169,8 @@ Surface rule:
   `groupLabel.*`, `prayerLabel.*`, `careLabel.*`, `newcomerLabel.*`,
   `notificationLabel.*`, `jobLabel.*`, `discipleshipLabel.*`,
   `readingPlanLabel.*`, `servingLabel.*`, `courseLabel.*`, `visibilityLabel.*`,
-  `resourceLabel.*`, `auditLabel.*`); they share the lookup in
+  `resourceLabel.*`, `auditLabel.*`, `aiLabel.*`, `discussionGuideLabel.*`);
+  they share the lookup in
   `core/i18n/code_labels.ts`. A code without a name shows as written, except
   record types and audit actions the backend may add, which read as a
   sentence-case phrase (`codeLabelOrPhrase`). Each feature keeps its own
@@ -179,7 +184,7 @@ Surface rule:
   not a panel resident on the page. `?create=1`
   (`core/navigation/use_admin_create_deep_link.ts`) opens a page's create
   drawer and is then dropped from the address, so another page's "New ..."
-  (the dashboard) lands on the form. Sermons and Life posts read it.
+  (the dashboard) lands on the form. Members, Sermons and Life posts read it.
 - A list says how many rows it shows with `AdminShownCount` ("50 shown", and
   "more below" when the list has another page). The list APIs return a page at
   a time and no totals, so pages never tally loaded rows into status cards or

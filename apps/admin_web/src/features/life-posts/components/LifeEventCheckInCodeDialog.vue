@@ -172,7 +172,7 @@ function escapeHtml(value: string) {
         </div>
       </v-card-text>
       <AdminDialogActions
-        :cancel-label="t('Close')"
+        :cancel-label="t('common.close')"
         :confirm-label="t('Print')"
         :confirm-disabled="!code || !qrDataUrl"
         :error-message="errorMessage"
