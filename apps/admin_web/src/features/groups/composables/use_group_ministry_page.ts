@@ -396,6 +396,7 @@ export function useGroupMinistryPage() {
 
   function editGroup(group: MinistryGroup) {
     selectGroup(group);
+    mutationFeedback.clear("group-save");
     groupCheck.reset();
     fillGroupForm(group);
     editor.markClean();

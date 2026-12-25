@@ -24,7 +24,10 @@ import {
 import { useSermonCommandAnswers } from "./use_sermon_command_answers";
 import { useSermonAiDrafts } from "./use_sermon_ai_drafts";
 import { useSermonAudioState } from "./use_sermon_audio_state";
-import { useSelectedSermonErrorMessage } from "./use_sermon_command_feedback";
+import {
+  clearSermonFailures,
+  useSelectedSermonErrorMessage
+} from "./use_sermon_command_feedback";
 import { useSermonEditorForms } from "./use_sermon_editor_forms";
 import { useSermonLibraryQuery } from "./use_sermon_library_query";
 import { useSermonPipelineState } from "./use_sermon_pipeline_state";
@@ -268,9 +271,14 @@ export function useSermonsPageController() {
     sermonRecordMutations,
     t
   );
+  const sermonAudioMutations = [
+    uploadAudioMutation,
+    loadAudioPreviewMutation,
+    deleteAudioMutation
+  ];
   const sermonAudioErrorMessage = useSelectedSermonErrorMessage(
     selectedSermon,
-    [uploadAudioMutation, loadAudioPreviewMutation, deleteAudioMutation],
+    sermonAudioMutations,
     t
   );
   const {
@@ -292,6 +300,7 @@ export function useSermonsPageController() {
   function openSermon(sermon: Sermon) {
     createDrawer.value = false;
     clearAudioPreviewForOtherSermon(sermon.id);
+    clearSermonFailures([...sermonRecordMutations, ...sermonAudioMutations]);
     fillEditor(sermon);
     activeDetailTab.value = "pipeline";
     detailDrawer.value = true;

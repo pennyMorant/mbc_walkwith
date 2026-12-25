@@ -3,6 +3,7 @@ import { ref } from "vue";
 
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import ServingAssignmentsCard from "../components/ServingAssignmentsCard.vue";
 import ServingAvailabilityPanel from "../components/ServingAvailabilityPanel.vue";
@@ -56,6 +57,7 @@ const {
   createRoleMutation,
   createTeam,
   createTeamMutation,
+  editor,
   members,
   membersQuery,
   refreshAll,
@@ -214,6 +216,7 @@ const {
       </v-window>
     </v-card>
 
+    <AdminUnsavedChangesDialog :guard="editor" />
     <v-snackbar v-model="successVisible" color="success" timeout="2600">
       {{ successMessage }}
     </v-snackbar>

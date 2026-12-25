@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 import {
   createAdminUser,
   listAdminUsers,
@@ -17,6 +17,7 @@ import {
   updateAdminUser
 } from "@/core/api/admin_users";
 import { getAdminSession } from "@/core/api/auth";
+import { adminRefreshFailureDisposition } from "@/core/auth/admin_session_refresh";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { refreshAdminNameOptions } from "@/core/query/use_admin_name_options";
@@ -333,9 +334,18 @@ async function syncCurrentAdminSession(user: AdminUser) {
       drawer.value = false;
       await router.replace({ name: "dashboard" });
     }
-  } catch {
-    authStore.clearSession();
-    await router.replace({ name: "login" });
+  } catch (error) {
+    // Only a refused session signs out. Without an answer the admin stays,
+    // and the next token renewal brings the new permissions.
+    if (
+      isApiRequestError(error) &&
+      adminRefreshFailureDisposition(error.statusCode) === "clear_session"
+    ) {
+      authStore.clearSession();
+      await router.replace({ name: "login" });
+      return;
+    }
+    authStore.setCurrentSession({ user, permissions: authStore.permissions });
   }
 }
 

@@ -65,6 +65,11 @@ export function useCourseMutationFeedback(
     );
   }
 
+  /** Forgets an error shown earlier; a command still running reports as usual. */
+  function clear(scope: CourseMutationScope) {
+    errorMessages[scope] = "";
+  }
+
   function reset() {
     generation += 1;
     for (const scope of Object.keys(errorMessages) as CourseMutationScope[]) {
@@ -81,5 +86,5 @@ export function useCourseMutationFeedback(
     });
   }
 
-  return { begin, capture, isCurrent, messageFor, reset };
+  return { begin, capture, clear, isCurrent, messageFor, reset };
 }

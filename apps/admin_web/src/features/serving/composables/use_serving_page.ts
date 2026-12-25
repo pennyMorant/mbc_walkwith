@@ -204,6 +204,7 @@ export function useServingPage() {
           userId: input.userId
         });
         workspace.assignmentCheck.reset();
+        workspace.editor.markClean("assignment");
       }
       mutationFeedback.succeed(context, t("Assignment created."));
       renewUsedSubmission(workspace.assignmentForm, input.clientRequestId);
@@ -245,6 +246,7 @@ export function useServingPage() {
           userId: input.userId
         });
         workspace.availabilityCheck.reset();
+        workspace.editor.markClean("availability");
       }
       mutationFeedback.succeed(context, t("Availability saved."));
       renewUsedSubmission(workspace.availabilityForm, input.clientRequestId);

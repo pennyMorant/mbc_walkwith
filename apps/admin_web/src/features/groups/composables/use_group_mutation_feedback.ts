@@ -82,6 +82,11 @@ export function useGroupMutationFeedback(
     );
   }
 
+  /** Forgets an error shown earlier; a command still running reports as usual. */
+  function clear(scope: GroupMutationScope) {
+    errorMessages[scope] = "";
+  }
+
   function reset() {
     feedbackId += 1;
     for (const scope of Object.keys(errorMessages) as GroupMutationScope[]) {
@@ -100,7 +105,7 @@ export function useGroupMutationFeedback(
     });
   }
 
-  return { begin, capture, isCurrent, messageFor, reset, succeed };
+  return { begin, capture, clear, isCurrent, messageFor, reset, succeed };
 }
 
 export type GroupMutationFeedback = ReturnType<

@@ -206,7 +206,8 @@ Surface rule:
     never replaces another record or a newer empty form.
   - A failure shows beside the form while that record is on screen. After its
     drawer was closed, another record was opened or the page was left, the
-    shared toast tells it (`core/ui/use_command_failure.ts`).
+    shared toast tells it (`core/ui/use_command_failure.ts`). A record opened
+    again starts without the error of an earlier save.
 - An open form and the revision it is saved with belong together. A list reload
   or a command beside the form (an event registration) may refresh figures
   shown next to it, but never the revision alone: another admin's edit is then
@@ -218,6 +219,10 @@ Surface rule:
   drawer stays open with the other tasks' edits.
 - A reading plan's day form offers the next free day. A day number the admin
   typed stays, and counts as an unsaved change, until that day is saved.
+- The serving forms ask before typed text is lost, like every editor; a team,
+  role or arrival record the page chose itself is no unsaved change.
+- An admin who edits their own account is signed out only when the backend
+  refuses the session, not when it cannot be reached.
 - A typed translation is an unsaved change of the page that shows the
   translation card: the page holds the drafts, asks before they are lost, and
   gives every record a card of its own. A translation request keeps the record
@@ -453,9 +458,9 @@ Surface rule:
 - Group ministry：Groups 页面左侧选择/编辑小组，右侧工作台按申请、成员、材料和
   出席分区；页面经 `groups.ts` 与 `group_activity.ts` helper 提交 intent，并在
   mutation 后刷新 canonical 小组和子资源。左侧目录使用共享查询状态表达，页面
-  保留筛选、重试和选择 owner；筛选草稿只有在明确应用后才成为查询快照，刷新失败
+  保留筛选、重试和选择 owner；筛选走共享筛选栏（选择即应用，搜索停顿后应用），刷新失败
   保留已有列表和选择，子资源与 mutation 错误不会替换目录状态。
-  申请、材料和出席远程筛选也只在显式应用后请求；申请、成员、材料和出席分别拥有
+  申请、材料和出席的远程筛选同样走共享筛选栏；申请、成员、材料和出席分别拥有
   初始错误、刷新警告、区域重试与命令错误。页面 controller 在 action 边界冻结小组
   id、子资源 id 和 payload，迟到结果刷新 canonical cache 但不覆盖当前小组或表单。
   成员、材料和出席在桌面表格与移动端数据行中消费同一 canonical 数组；状态下拉框
@@ -464,29 +469,29 @@ Surface rule:
   工作台、关怀提醒和小组通知仍归 group ministry feature 后续阶段。
 - Course learning：Courses 页面维护课程、课次、报名名单和学习进度；mutation 后必须
   刷新 canonical 课程及子资源。左侧课程目录使用共享 loading、empty、error 和 retry
-  表达，页面保留查询 owner；筛选草稿与已应用快照分离，刷新失败保留已有列表和选择。
-  已有课程从右侧工作区进入编辑；课程、课次、报名命令错误按区域表达。报名筛选显式
-  应用，课程保存和课次创建使用冻结 intent；迟到结果刷新缓存但不能覆盖请求期间新增
+  表达，页面保留查询 owner；筛选走共享筛选栏，刷新失败保留已有列表和选择。
+  已有课程从右侧工作区进入编辑；课程、课次、报名命令错误按区域表达。报名筛选同样
+  选择即应用，课程保存和课次创建使用冻结 intent；迟到结果刷新缓存但不能覆盖请求期间新增
   的表单输入。资料和逐课次出勤后续接入。
 - Serving schedule：Serving 页面通过 canonical member picker 维护团队、岗位和排班，
   并在同一工作区查看、筛选和写入可用时间与到岗状态；页面不提交成员姓名/邮箱
   快照，也不自己决定冲突和签到时间。
-  筛选草稿只在明确应用后请求；首次加载失败由区域数据状态处理，已有数据的刷新失败
+  筛选走共享筛选栏；首次加载失败由区域数据状态处理，已有数据的刷新失败
   保留列表并提供区域重试。命令错误按团队岗位、排班、可用性、到岗区域隔离，状态
   更新在发起时冻结资源 ID 和目标状态。
 - Serving schedule v2：完整换班替补状态机、缺口摘要、导出和提醒 dedupe 继续归
   Serving 页面，不新增独立 feature；这些链路接入前不显示假的本地操作。团队岗位、
   排班、可用时间和到岗使用独立可恢复查询状态，区域失败不渲染成空表；命令错误与
   查询错误分开反馈。
-- Newcomer follow-up：People 工作区管理新朋友队列、负责人、跟进记录、邀请和转会员 intent；列表使用显式应用的筛选快照，列表和详情刷新失败均保留最后一次成功数据并在各自上下文恢复。
+- Newcomer follow-up：People 工作区管理新朋友队列、负责人、跟进记录、邀请和转会员 intent；列表走共享筛选栏，列表和详情刷新失败均保留最后一次成功数据并在各自上下文恢复。
 - Discipleship journey：People/Ministry 工作区维护路径模板、阶段、任务引用、分配和
-  进度审查。路径目录和分配筛选使用显式 draft/applied 快照；目录、阶段任务结构和
+  进度审查。路径目录和分配筛选走共享筛选栏；目录、阶段任务结构和
   分配区域分别表达首次失败、后台刷新与命令错误，刷新失败保留上次成功数据。页面
   controller 冻结路径、阶段、任务、分配和进度命令的目标与 payload，延迟结果不能
   覆盖后来选择的路径或 assignment；展示组件不持有 transport 与权限。
 - Reading plan：Content/Ministry 工作区维护读经计划和每日经文引用，不编辑圣经正文。
   计划目录、日程和个人分配使用独立可重试查询状态；查询失败不显示为空结果，保存
-  与分配命令错误由各自工作区单独反馈。目录和分配筛选必须由管理员明确应用；后台
+  与分配命令错误由各自工作区单独反馈。目录和分配筛选走共享筛选栏；后台
   刷新失败保留上次成功结果。页面 controller 冻结计划、日程和分配命令的目标计划
   与 payload，延迟结果不能覆盖管理员后来选择的计划。
 - Sermon discussion guide：Content/Ministry 工作区维护讨论包、人工审核，并可用现有
@@ -496,17 +501,17 @@ Surface rule:
   仍拥有 transition 规则。讨论包目录与回应列表分别呈现 loading、empty、error、
   retry，查询失败不冒充空结果，也不与保存或隐藏回应的命令错误合并。页面 controller
   冻结保存 payload、guide ID 和 revision，并只把异步结果应用到仍匹配的编辑上下文；
-  目录与回应筛选都通过明确应用动作更新查询快照，展示组件不持有 transport 或权限。
+  目录与回应筛选都走共享筛选栏，展示组件不持有 transport 或权限。
 - Prayer moderation：待审核、批准、隐藏、归档和隐私可见性。
 - Prayer moderation workspace：列表、摘要和审核抽屉只通过
   `prayer_requests.ts` helper 提交 intent；普通保存只修改 visibility、group
   scope 和审核备注，状态由 Approve/Hide/Archive 明确动作改变。Approve 原子提交
-  当前审核表单和通知 intent，删除敏感内容前必须二次确认。列表筛选草稿只有明确
-  应用后才成为查询快照，刷新失败保留已有敏感内容。审核命令互斥并携带发起时的
+  当前审核表单和通知 intent，删除敏感内容前必须二次确认。列表筛选走共享
+  筛选栏，刷新失败保留已有敏感内容。审核命令互斥并携带发起时的
   request id；延迟结果不能重新打开、覆盖或关闭管理员后来选择的记录。
 - Giving flow：查看交易、费用、退款、争议、payout、对账。交易、年度证明、
-  Provider 事件、基金和对账筛选先保留为可编辑草稿，只有管理员明确应用后才成为
-  后端查询快照；交易导出必须使用当前已应用快照，不能读取尚未应用的输入值。
+  Provider 事件、基金和对账筛选走共享筛选栏，选择即应用、输入停顿后应用；
+  交易导出必须使用当前已应用快照，不能读取尚未应用的输入值。
   首次查询失败使用可重试错误状态，已有财务记录刷新失败时保留记录并局部提示；
   下载、导出、生成和保存等命令错误不得替换对应查询结果。
 - Giving funds：维护奉献用途、专项基金、目标和统计。

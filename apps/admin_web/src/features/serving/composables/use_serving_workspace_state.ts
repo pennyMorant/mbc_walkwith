@@ -15,6 +15,7 @@ import {
 } from "@/core/api/serving";
 import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import { servingCheckInRequiresReason } from "../serving_presenters";
 import {
@@ -210,6 +211,23 @@ export function useServingWorkspaceState(t: (key: string) => string) {
         : t("form.required")
   }));
 
+  // The page itself chooses a new team, a new role and the arrival record.
+  const editor = useDrawerDirtyGuard({
+    forms: {
+      team: () => teamForm,
+      role: () => ({ ...roleForm, teamId: null }),
+      assignment: () => ({ ...assignmentForm, teamId: null, roleId: null }),
+      availability: () => availabilityForm,
+      checkIn: () => ({
+        status:
+          checkInForm.status === (selectedCheckIn.value?.status ?? "checked_in")
+            ? null
+            : checkInForm.status,
+        note: checkInForm.note
+      })
+    }
+  });
+
   watch(
     () => assignmentForm.teamId,
     () => {
@@ -257,6 +275,7 @@ export function useServingWorkspaceState(t: (key: string) => string) {
     checkInPages,
     checkIns,
     checkInsQuery,
+    editor,
     members,
     membersQuery,
     roleCheck,

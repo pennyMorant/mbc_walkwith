@@ -278,6 +278,7 @@ export function useCoursePageController() {
       resetWorkspaceInputs();
       mutationFeedback.reset();
     }
+    mutationFeedback.clear("course");
     selectedCourse.value = course;
     courseCheck.reset();
     fillCourseForm(course);

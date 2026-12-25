@@ -10,7 +10,15 @@ import { sermonMutationTargetsSelection } from "../sermon_mutation_models";
 type MutationFeedbackSource = {
   error: { value: unknown };
   variables: { value: unknown };
+  reset: () => void;
 };
+
+/** Forgets failures told earlier; a command still running keeps its state. */
+export function clearSermonFailures(mutations: MutationFeedbackSource[]) {
+  for (const mutation of mutations) {
+    if (mutation.error.value) mutation.reset();
+  }
+}
 
 export function useSelectedSermonErrorMessage(
   selectedSermon: Ref<Sermon | null>,

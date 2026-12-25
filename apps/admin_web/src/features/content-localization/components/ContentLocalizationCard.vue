@@ -177,6 +177,7 @@ function translationChipLabel(targetLocale: ContentLocale) {
         v-model="selectedSourceLocale"
         :items="localeOptions"
         :label="t('localization.sourceLanguage')"
+        :disabled="!canEdit"
         density="compact"
         class="mb-2"
       />
