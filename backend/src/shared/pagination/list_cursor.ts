@@ -1,6 +1,7 @@
 /**
  * Keyset list pages, newest first: rows sort by a time, descending, then by
- * id, descending, so no two rows tie. A page's `nextCursor` names its last
+ * id, descending, so no two rows tie. A schedule reads oldest first instead:
+ * the same key, both ascending (`ListOrder`). A page's `nextCursor` names its last
  * row (`<time>~<id>`, the request schema's `listCursorSchema`), and the next
  * page is the rows after that one. A row is never skipped or repeated when
  * others share its time.
@@ -19,6 +20,9 @@ export type ListKey = {
   at: Date | string;
   id: string;
 };
+
+/** Newest first (time and id descending), or oldest first (both ascending). */
+export type ListOrder = "newest_first" | "oldest_first";
 
 export type ListPage<T> = {
   items: T[];
@@ -49,13 +53,16 @@ export function decodeListCursor(value: string): ListCursor {
 export function pageAfterListCursor<T>(
   rows: T[],
   keyOf: (row: T) => ListKey,
-  query: { limit: number; cursor?: string | null | undefined }
+  query: { limit: number; cursor?: string | null | undefined },
+  order: ListOrder = "newest_first"
 ): ListPage<T> {
   const cursor = query.cursor ? decodeListCursor(query.cursor) : null;
+  const compare = (a: ListCursor, b: ListCursor) =>
+    order === "newest_first" ? compareListKeys(a, b) : compareListKeys(b, a);
   const ordered = rows
     .map((row) => ({ row, key: listKey(keyOf(row)) }))
-    .sort((a, b) => compareListKeys(a.key, b.key))
-    .filter(({ key }) => cursor === null || compareListKeys(key, cursor) > 0);
+    .sort((a, b) => compare(a.key, b.key))
+    .filter(({ key }) => cursor === null || compare(key, cursor) > 0);
   const page = ordered.slice(0, query.limit);
   const last = page.at(-1);
   return {
@@ -81,6 +88,30 @@ export function nextListCursor<T>(
   }
   const key = keyOf(rows[limit - 1]!);
   return encodeListCursor(key.at, key.id);
+}
+
+/**
+ * The page of [rows] a query read with one row more than [limit], in list
+ * order: at most [limit] of them, with the cursor of the next page when the
+ * extra row was there.
+ */
+export function listPageFromRows<T>(
+  rows: T[],
+  limit: number,
+  keyOf: (row: T) => ListKey
+): ListPage<T> {
+  return {
+    items: rows.slice(0, limit),
+    nextCursor: nextListCursor(rows, limit, keyOf)
+  };
+}
+
+/** The same page with each row as [convert] gives it. */
+export function mapListPage<T, U>(
+  page: ListPage<T>,
+  convert: (row: T) => U
+): ListPage<U> {
+  return { items: page.items.map(convert), nextCursor: page.nextCursor };
 }
 
 function listKey(key: ListKey): ListCursor {
