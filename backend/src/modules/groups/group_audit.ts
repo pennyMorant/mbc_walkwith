@@ -1,7 +1,85 @@
-import type { GroupApplication, GroupMembership } from "@mbc/api-contracts";
+import type {
+  GroupApplication,
+  GroupAttendanceRecord,
+  GroupMaterialAssignment,
+  GroupMembership,
+  MinistryGroup
+} from "@mbc/api-contracts";
 
 import type { AuditLogInput } from "../audit/audit.repository.js";
-import type { GroupMembershipTransitionAttempt } from "./group.repository.js";
+import type {
+  GroupMembershipTransitionAttempt,
+  GroupUpdateAttempt
+} from "./group.repository.js";
+
+export function groupCreateAudit(
+  actorAdminUserId: string | null,
+  group: MinistryGroup
+): AuditLogInput {
+  return {
+    actorUserId: actorAdminUserId,
+    action: "group.create",
+    resourceType: "group",
+    resourceId: group.id,
+    afterJson: groupSnapshot(group)
+  };
+}
+
+export function groupUpdateAudit(
+  actorAdminUserId: string | null,
+  { before, after }: GroupUpdateAttempt
+): AuditLogInput {
+  return {
+    actorUserId: actorAdminUserId,
+    action: "group.update",
+    resourceType: "group",
+    resourceId: after.id,
+    beforeJson: groupSnapshot(before),
+    afterJson: groupSnapshot(after)
+  };
+}
+
+export function groupMaterialAudit(
+  action: "group.material.assign" | "group.material.update",
+  actorAdminUserId: string | null,
+  assignment: GroupMaterialAssignment
+): AuditLogInput {
+  return {
+    actorUserId: actorAdminUserId,
+    action,
+    resourceType: "group_material_assignment",
+    resourceId: assignment.id,
+    afterJson: {
+      id: assignment.id,
+      groupId: assignment.groupId,
+      materialType: assignment.materialType,
+      materialId: assignment.materialId,
+      status: assignment.status,
+      dueAt: assignment.dueAt
+    }
+  };
+}
+
+export function groupAttendanceAudit(
+  actorAdminUserId: string | null,
+  record: GroupAttendanceRecord
+): AuditLogInput {
+  return {
+    actorUserId: actorAdminUserId,
+    action: "group.attendance.upsert",
+    resourceType: "group_attendance_record",
+    resourceId: record.id,
+    // Whether there is a note, never its text.
+    afterJson: {
+      id: record.id,
+      groupId: record.groupId,
+      meetingDate: record.meetingDate,
+      memberUserId: record.memberUserId,
+      status: record.status,
+      hasNote: record.note.trim().length > 0
+    }
+  };
+}
 
 export type GroupApplicationAuditAction =
   | "group.application.submit"
@@ -55,6 +133,16 @@ export function groupMembershipAudit(
     resourceId: `${membership.groupId}:${membership.userId}`,
     beforeJson: membershipSnapshot(membership, attempt.previousStatus),
     afterJson: membershipSnapshot(membership, membership.status)
+  };
+}
+
+function groupSnapshot(group: MinistryGroup) {
+  return {
+    id: group.id,
+    status: group.status,
+    visibility: group.visibility,
+    capacity: group.capacity,
+    memberCount: group.memberCount
   };
 }
 

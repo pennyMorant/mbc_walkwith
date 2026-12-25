@@ -37,20 +37,25 @@ import {
 import type {
   GroupApplicationTransitionAttempt,
   GroupApplicationTransitionInput,
-  GroupRepository
+  GroupRepository,
+  GroupUpdateValidator
 } from "./group.repository.js";
 import {
   groupApplicationAudit,
-  groupMembershipAudit
+  groupAttendanceAudit,
+  groupCreateAudit,
+  groupMaterialAudit,
+  groupMembershipAudit,
+  groupUpdateAudit
 } from "./group_audit.js";
 import type { GroupMaterialDirectory } from "./group_material_directory.js";
 
 /**
- * Application intents and membership changes are audited in the change's
- * transaction: the service builds the audit row and the repository writes it
- * there, so a failed audit leaves no change and the retry audits the change
- * it makes, instead of finding it done and auditing a duplicate. A real
- * duplicate (the same intent again) is audited as one.
+ * Every change is audited in the change's transaction: the service builds the
+ * audit row and the repository writes it there, so a failed audit leaves no
+ * change and the retry audits the change it makes, instead of finding it done
+ * and auditing a duplicate. A real duplicate (the same intent again) is
+ * audited as one.
  */
 export class GroupService {
   constructor(
@@ -74,10 +79,6 @@ export class GroupService {
     return this.repository.listMine(userId);
   }
 
-  getById(id: string) {
-    return this.repository.getById(id);
-  }
-
   async getVisibleById(id: string, userId: string | null) {
     const group = userId
       ? await this.repository.getByIdForMember(id, userId)
@@ -88,12 +89,18 @@ export class GroupService {
     return group;
   }
 
-  create(input: MinistryGroupUpsertRequest) {
-    return this.repository.create(input);
+  create(input: MinistryGroupUpsertRequest, actorAdminUserId: string | null) {
+    return this.repository.create(input, (group) =>
+      groupCreateAudit(actorAdminUserId, group)
+    );
   }
 
-  async update(id: string, input: MinistryGroupUpdateRequest) {
-    const group = await this.repository.update(id, input, (context) => {
+  async update(
+    id: string,
+    input: MinistryGroupUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const validate: GroupUpdateValidator = (context) => {
       const nextStatus = input.status ?? context.group.status;
       if (
         !transitionAllowed(
@@ -115,7 +122,10 @@ export class GroupService {
           context.activeMemberCount
         );
       }
-    });
+    };
+    const group = await this.repository.update(id, input, validate, (attempt) =>
+      groupUpdateAudit(actorAdminUserId, attempt)
+    );
     if (!group) {
       throw groupNotFound(id);
     }
@@ -182,7 +192,7 @@ export class GroupService {
     input: GroupApplicationReviewRequest,
     actorAdminUserId: string | null
   ) {
-    const attempt = await this.transitionApplication(
+    return this.transitionApplication(
       { groupId, applicationId, status: input.status },
       ({ application, changed }) =>
         groupApplicationAudit(
@@ -193,14 +203,6 @@ export class GroupService {
           application
         )
     );
-    if (attempt.application.status === "approved") {
-      await this.syncMemberGroupProjection(
-        groupId,
-        attempt.application.userId,
-        "active"
-      );
-    }
-    return attempt;
   }
 
   async withdrawApplication(
@@ -249,6 +251,12 @@ export class GroupService {
             context.activeMemberCount >= context.capacity
           ) {
             throw groupCapacityFull(input.groupId, context.capacity);
+          }
+          if (!context.memberExists) {
+            throw groupMemberProjectionNotFound(
+              input.groupId,
+              context.userId
+            );
           }
         }
       },
@@ -313,33 +321,42 @@ export class GroupService {
             throw groupCapacityFull(groupId, context.capacity);
           }
         }
+        if (!context.memberExists) {
+          throw groupMemberProjectionNotFound(groupId, userId);
+        }
       },
       (attempt) => groupMembershipAudit(actorAdminUserId, attempt)
     );
     if (!attempt) {
       throw groupMembershipNotFound(groupId, userId);
     }
-    await this.syncMemberGroupProjection(
-      groupId,
-      userId,
-      attempt.membership.status
-    );
     return attempt;
   }
 
   async createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest
+    input: GroupMaterialAssignmentCreateRequest,
+    actorAdminUserId: string | null
   ) {
     await this.requireGroup(groupId);
     await this.requireMaterialReference(input.materialType, input.materialId);
-    return this.repository.createMaterialAssignment(groupId, input);
+    return this.repository.createMaterialAssignment(
+      groupId,
+      input,
+      (assignment) =>
+        groupMaterialAudit(
+          "group.material.assign",
+          actorAdminUserId,
+          assignment
+        )
+    );
   }
 
   async updateMaterialAssignment(
     groupId: string,
     assignmentId: string,
-    input: GroupMaterialAssignmentUpdateRequest
+    input: GroupMaterialAssignmentUpdateRequest,
+    actorAdminUserId: string | null
   ) {
     await this.requireGroup(groupId);
     const existing = await this.repository.getMaterialAssignment(
@@ -349,16 +366,21 @@ export class GroupService {
     if (!existing) {
       throw groupMaterialAssignmentNotFound(groupId, assignmentId);
     }
+    let change = input;
     if (input.materialType !== undefined || input.materialId !== undefined) {
-      await this.requireMaterialReference(
-        input.materialType ?? existing.materialType,
-        input.materialId ?? existing.materialId
-      );
+      // Type and id are saved as the pair checked here, never one of them
+      // next to what another admin saved meanwhile.
+      const materialType = input.materialType ?? existing.materialType;
+      const materialId = input.materialId ?? existing.materialId;
+      await this.requireMaterialReference(materialType, materialId);
+      change = { ...input, materialType, materialId };
     }
     const assignment = await this.repository.updateMaterialAssignment(
       groupId,
       assignmentId,
-      input
+      change,
+      (updated) =>
+        groupMaterialAudit("group.material.update", actorAdminUserId, updated)
     );
     if (!assignment) {
       throw groupMaterialAssignmentNotFound(groupId, assignmentId);
@@ -376,7 +398,8 @@ export class GroupService {
 
   async upsertAttendanceRecord(
     groupId: string,
-    input: GroupAttendanceUpsertRequest
+    input: GroupAttendanceUpsertRequest,
+    actorAdminUserId: string | null
   ) {
     await this.requireGroup(groupId);
     const [membershipStatus, member] = await Promise.all([
@@ -389,10 +412,11 @@ export class GroupService {
     if (!member) {
       throw groupMemberProjectionNotFound(groupId, input.memberUserId);
     }
-    const record = await this.repository.upsertAttendanceRecord(groupId, {
-      ...input,
-      memberDisplayName: member.displayName
-    });
+    const record = await this.repository.upsertAttendanceRecord(
+      groupId,
+      { ...input, memberDisplayName: member.displayName },
+      (saved) => groupAttendanceAudit(actorAdminUserId, saved)
+    );
     if (!record) {
       throw groupAttendanceInvalid(groupId, input.memberUserId);
     }
@@ -413,32 +437,6 @@ export class GroupService {
   ) {
     if (!(await this.materialDirectory.exists(materialType, materialId))) {
       throw groupMaterialReferenceNotFound(materialType, materialId);
-    }
-  }
-
-  private async syncMemberGroupProjection(
-    groupId: string,
-    userId: string,
-    status: "active" | "inactive" | "leader"
-  ) {
-    const member = await this.memberRepository.getById(userId);
-    if (!member) {
-      throw groupMemberProjectionNotFound(groupId, userId);
-    }
-    const fellowshipGroupId =
-      status === "inactive"
-        ? member.fellowshipGroupId === groupId
-          ? null
-          : member.fellowshipGroupId
-        : groupId;
-    if (fellowshipGroupId === member.fellowshipGroupId) {
-      return;
-    }
-    const updated = await this.memberRepository.update(userId, {
-      fellowshipGroupId
-    });
-    if (!updated) {
-      throw groupMemberProjectionNotFound(groupId, userId);
     }
   }
 }

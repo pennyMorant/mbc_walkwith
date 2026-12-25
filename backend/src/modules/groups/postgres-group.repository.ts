@@ -20,6 +20,7 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   groupApplications,
   groupMemberships,
@@ -36,6 +37,7 @@ import type {
   GroupMembershipTransitionAttempt,
   GroupMembershipTransitionDecision,
   GroupRepository,
+  GroupUpdateAttempt,
   GroupUpdateValidator
 } from "./group.repository.js";
 import { PostgresGroupActivityStore } from "./postgres_group_activity_store.js";
@@ -146,34 +148,41 @@ export class PostgresGroupRepository implements GroupRepository {
     return row ? this.withMemberState(await this.groupFromRow(row), userId) : null;
   }
 
-  async create(input: MinistryGroupUpsertRequest): Promise<MinistryGroup> {
-    const now = new Date();
-    const [row] = await this.db
-      .insert(ministryGroups)
-      .values({
-        name: input.name.trim(),
-        description: input.description?.trim() ?? "",
-        meetingTime: input.meetingTime?.trim() ?? "",
-        location: input.location?.trim() ?? "",
-        leaderName: input.leaderName?.trim() ?? "",
-        visibility: input.visibility,
-        status: input.status,
-        capacity: input.capacity ?? null,
-        updatedAt: now
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create group.");
-    }
-    return this.groupFromRow(row);
+  async create(
+    input: MinistryGroupUpsertRequest,
+    audit: AuditLogBuilder<MinistryGroup>
+  ): Promise<MinistryGroup> {
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(ministryGroups)
+        .values({
+          name: input.name.trim(),
+          description: input.description?.trim() ?? "",
+          meetingTime: input.meetingTime?.trim() ?? "",
+          location: input.location?.trim() ?? "",
+          leaderName: input.leaderName?.trim() ?? "",
+          visibility: input.visibility,
+          status: input.status,
+          capacity: input.capacity ?? null,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create group.");
+      }
+      const group = groupFromRowWithCount(row, 0);
+      await new PostgresAuditRepository(transaction).record(audit(group));
+      return group;
+    });
   }
 
   async update(
     id: string,
     input: MinistryGroupUpdateRequest,
-    validate: GroupUpdateValidator
+    validate: GroupUpdateValidator,
+    audit: AuditLogBuilder<GroupUpdateAttempt>
   ): Promise<MinistryGroup | null> {
-    const row = await this.db.transaction(async (transaction) => {
+    return this.db.transaction(async (transaction) => {
       const [existingRow] = await transaction
         .select()
         .from(ministryGroups)
@@ -220,9 +229,16 @@ export class PostgresGroupRepository implements GroupRepository {
         })
         .where(eq(ministryGroups.id, id))
         .returning();
-      return updatedRow ?? null;
+      if (!updatedRow) {
+        return null;
+      }
+      // The group's row lock keeps the member count as it was read.
+      const updated = groupFromRowWithCount(updatedRow, existing.memberCount);
+      await new PostgresAuditRepository(transaction).record(
+        audit({ before: existing, after: updated })
+      );
+      return updated;
     });
-    return row ? this.groupFromRow(row) : null;
   }
 
   async listApplications(
@@ -305,20 +321,23 @@ export class PostgresGroupRepository implements GroupRepository {
 
   async createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest
+    input: GroupMaterialAssignmentCreateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment> {
-    return this.activityStore.createMaterialAssignment(groupId, input);
+    return this.activityStore.createMaterialAssignment(groupId, input, audit);
   }
 
   async updateMaterialAssignment(
     groupId: string,
     assignmentId: string,
-    input: GroupMaterialAssignmentUpdateRequest
+    input: GroupMaterialAssignmentUpdateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment | null> {
     return this.activityStore.updateMaterialAssignment(
       groupId,
       assignmentId,
-      input
+      input,
+      audit
     );
   }
 
@@ -331,9 +350,10 @@ export class PostgresGroupRepository implements GroupRepository {
 
   async upsertAttendanceRecord(
     groupId: string,
-    input: GroupAttendanceUpsertInput
+    input: GroupAttendanceUpsertInput,
+    audit: AuditLogBuilder<GroupAttendanceRecord>
   ): Promise<GroupAttendanceRecord | null> {
-    return this.activityStore.upsertAttendanceRecord(groupId, input);
+    return this.activityStore.upsertAttendanceRecord(groupId, input, audit);
   }
 
   private async selectGroups(

@@ -25,14 +25,15 @@
 - 带领人可以管理所属小组，但不自动拥有全局会员权限。
 - 小组归档不删除历史申请、成员关系和审计。
 - 申请只有 `submitted` 可以进入 `approved`、`declined` 或 `withdrawn`；三个终态不可互相改写。
-- 批准申请时在同一 repository transaction 创建或更新 membership；会员资料的 group id 是兼容筛选和 Prayer 的投影，不是 Mine 的 canonical 读源。
+- 批准申请时在同一 repository transaction 创建或更新 membership 和会员资料投影；会员资料的 group id 是兼容筛选和 Prayer 的投影，不是 Mine 的 canonical 读源。
 - Mine 通过 active/leader membership 读取 `/v1/me/groups`。
 - 并发审批必须锁定 group 并在事务内重算容量；容量不能低于 active/leader 成员数。
 - Admin 成员状态更新必须锁定 group 和 membership；从 inactive 恢复为
   active/leader 时重新检查 group 状态和容量。
-- 成员状态重复更新返回 canonical membership，并重新同步 member profile
-  小组投影，便于恢复中途失败。
-- 出席记录只能关联 active/leader membership。
+- 成员状态更新在同一事务内更新 member profile 小组投影；重复更新返回 canonical
+  membership，并让投影与它一致。
+- 出席记录只能关联 active/leader membership；写入时先锁 group 再锁 membership，
+  与成员状态变更的顺序一致。
 - 出席 intent 只携带成员 id；成员显示名由后端会员资料 source of truth 派生。
 - 读经计划、讲道讨论包和课程材料只保存引用，创建或换源时必须验证 owner
   repository 中的目标真实存在；`manual` 材料不要求外部引用。

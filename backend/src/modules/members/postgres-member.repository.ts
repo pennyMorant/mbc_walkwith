@@ -10,7 +10,10 @@ import {
 import { supportedLocales, type SupportedLocale } from "@mbc/shared-types";
 import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 
-import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import type {
+  AppDbOrTransaction,
+  AppTransaction
+} from "../../shared/db/client.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { memberProfiles, users } from "../../shared/db/schema/members.js";
 import type {
@@ -29,7 +32,8 @@ import { nextMemberUpdatedAt } from "./member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "./postgres_member_errors.js";
 
 export class PostgresMemberRepository implements MemberRepository {
-  constructor(private readonly db: AppDb) {}
+  // A transaction makes the writes part of the caller's change.
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async list(query: MemberListQuery): Promise<MemberListItem[]> {
     const filters = [

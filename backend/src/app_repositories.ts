@@ -122,7 +122,7 @@ export function createAppRepositories(
     : new InMemoryMemberRepository(auditRepository);
   const groupRepository = db
     ? new PostgresGroupRepository(db)
-    : new InMemoryGroupRepository(auditRepository);
+    : new InMemoryGroupRepository(auditRepository, memberRepository);
   const courseRepository = db
     ? new PostgresCourseRepository(db)
     : new InMemoryCourseRepository(auditRepository);

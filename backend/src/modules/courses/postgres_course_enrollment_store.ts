@@ -20,6 +20,7 @@ import type {
   CourseEnrollmentUpdateDecision
 } from "./course.repository.js";
 import { courseEnrollmentFromRow } from "./postgres_course_mappers.js";
+import { countCourseEnrolled, touchCourse } from "./postgres_course_queries.js";
 
 export class PostgresCourseEnrollmentStore {
   constructor(private readonly db: AppDb) {}
@@ -126,7 +127,7 @@ export class PostgresCourseEnrollmentStore {
         status: course.status,
         visibility: course.visibility,
         capacity: course.capacity,
-        enrolledCount: await countEnrolled(transaction, input.courseId)
+        enrolledCount: await countCourseEnrolled(transaction, input.courseId)
       });
       const [row] = await transaction
         .insert(courseEnrollments)
@@ -155,7 +156,8 @@ export class PostgresCourseEnrollmentStore {
     courseId: string,
     enrollmentId: string,
     _input: CourseEnrollmentUpdateRequest,
-    decide: CourseEnrollmentUpdateDecision
+    decide: CourseEnrollmentUpdateDecision,
+    audit: AuditLogBuilder<CourseEnrollment>
   ): Promise<CourseEnrollment | null> {
     return this.db.transaction(async (transaction) => {
       const [course] = await transaction
@@ -188,7 +190,7 @@ export class PostgresCourseEnrollmentStore {
       const canonical = decide({
         courseStatus: course.status,
         capacity: course.capacity,
-        enrolledCount: await countEnrolled(transaction, courseId),
+        enrolledCount: await countCourseEnrolled(transaction, courseId),
         lessonCount: Number(lessonCountRow?.total ?? 0),
         enrollment: courseEnrollmentFromRow(enrollment)
       });
@@ -205,34 +207,13 @@ export class PostgresCourseEnrollmentStore {
         return null;
       }
       await touchCourse(transaction, courseId);
-      return courseEnrollmentFromRow(row);
+      const updated = courseEnrollmentFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(updated));
+      return updated;
     });
   }
 
   countEnrolled(courseId: string) {
-    return countEnrolled(this.db, courseId);
+    return countCourseEnrolled(this.db, courseId);
   }
-}
-
-type QueryDb = Pick<AppDb, "select">;
-type WriteDb = Pick<AppDb, "update">;
-
-async function countEnrolled(db: QueryDb, courseId: string) {
-  const [row] = await db
-    .select({ total: sql<number>`count(*)` })
-    .from(courseEnrollments)
-    .where(
-      and(
-        eq(courseEnrollments.courseId, courseId),
-        eq(courseEnrollments.status, "enrolled")
-      )
-    );
-  return Number(row?.total ?? 0);
-}
-
-async function touchCourse(db: WriteDb, courseId: string) {
-  await db
-    .update(courses)
-    .set({ updatedAt: new Date() })
-    .where(eq(courses.id, courseId));
 }

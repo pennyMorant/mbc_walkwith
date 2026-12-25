@@ -13,6 +13,7 @@ import {
 } from "../../shared/db/schema/groups.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import { PostgresMemberRepository } from "../members/postgres-member.repository.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
@@ -21,6 +22,8 @@ import type {
   GroupApplicationTransitionDecision,
   GroupApplicationTransitionInput
 } from "./group.repository.js";
+import { projectMemberGroup } from "./group_member_projection.js";
+import { lockGroupMember } from "./postgres_group_member_lock.js";
 import { applicationFromRow } from "./postgres_group_mappers.js";
 import {
   activeGroupMembershipFilter,
@@ -188,7 +191,9 @@ export class PostgresGroupApplicationStore {
         capacity: group.capacity,
         activeMemberCount: await countActiveMembers(transaction, input.groupId),
         currentStatus: application.status,
-        nextStatus: input.status
+        nextStatus: input.status,
+        userId: application.userId,
+        memberExists: await lockGroupMember(transaction, application.userId)
       });
       if (application.status === input.status) {
         return audited({
@@ -217,6 +222,12 @@ export class PostgresGroupApplicationStore {
             target: [groupMemberships.groupId, groupMemberships.userId],
             set: { status: "active", updatedAt: new Date() }
           });
+        await projectMemberGroup(
+          new PostgresMemberRepository(transaction),
+          input.groupId,
+          application.userId,
+          "active"
+        );
       }
       return audited({ application: applicationFromRow(row), changed: true });
     });

@@ -24,9 +24,24 @@ import {
   courseProgressOutOfRange,
   courseStatusTransitionInvalid
 } from "./course-errors.js";
-import type { CourseRepository } from "./course.repository.js";
-import { courseEnrollmentAudit } from "./course_audit.js";
+import type {
+  CourseEnrollmentUpdateDecision,
+  CourseLessonUpdateValidator,
+  CourseRepository,
+  CourseUpdateValidator
+} from "./course.repository.js";
+import {
+  courseCreateAudit,
+  courseEnrollmentAudit,
+  courseEnrollmentUpdateAudit,
+  courseLessonAudit,
+  courseUpdateAudit
+} from "./course_audit.js";
 
+/**
+ * Builds the audit row of every change; the repository writes it in the
+ * change's transaction, so a failed audit leaves no change.
+ */
 export class CourseService {
   constructor(private readonly repository: CourseRepository) {}
 
@@ -47,10 +62,6 @@ export class CourseService {
     return this.repository.listMine(userId);
   }
 
-  getById(id: string) {
-    return this.repository.getById(id);
-  }
-
   async getVisibleById(id: string, userId: string | null) {
     const course = userId
       ? await this.repository.getByIdForMember(id, userId)
@@ -69,12 +80,18 @@ export class CourseService {
     return course;
   }
 
-  create(input: CourseUpsertRequest) {
-    return this.repository.create(input);
+  create(input: CourseUpsertRequest, actorAdminUserId: string | null) {
+    return this.repository.create(input, (course) =>
+      courseCreateAudit(actorAdminUserId, course)
+    );
   }
 
-  async update(id: string, input: CourseUpdateRequest) {
-    const course = await this.repository.update(id, input, (context) => {
+  async update(
+    id: string,
+    input: CourseUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const validate: CourseUpdateValidator = (context) => {
       if (
         input.status &&
         !transitionAllowed(courseStatusTransitions, context.status, input.status)
@@ -92,7 +109,13 @@ export class CourseService {
           context.enrolledCount
         );
       }
-    });
+    };
+    const course = await this.repository.update(
+      id,
+      input,
+      validate,
+      (attempt) => courseUpdateAudit(actorAdminUserId, attempt)
+    );
     if (!course) {
       throw courseNotFound(id);
     }
@@ -104,38 +127,54 @@ export class CourseService {
     return this.repository.listLessons(courseId);
   }
 
-  async createLesson(courseId: string, input: CourseLessonUpsertRequest) {
-    await this.requireCourse(courseId);
-    return this.repository.createLesson(courseId, input);
+  async createLesson(
+    courseId: string,
+    input: CourseLessonUpsertRequest,
+    actorAdminUserId: string | null
+  ) {
+    const lesson = await this.repository.createLesson(
+      courseId,
+      input,
+      (created) =>
+        courseLessonAudit("course.lesson.create", actorAdminUserId, created)
+    );
+    if (!lesson) {
+      throw courseNotFound(courseId);
+    }
+    return lesson;
   }
 
   async updateLesson(
     courseId: string,
     lessonId: string,
-    input: CourseLessonUpdateRequest
+    input: CourseLessonUpdateRequest,
+    actorAdminUserId: string | null
   ) {
     await this.requireCourse(courseId);
+    const validate: CourseLessonUpdateValidator = (context) => {
+      if (
+        input.status &&
+        !transitionAllowed(
+          lessonStatusTransitions,
+          context.status,
+          input.status
+        )
+      ) {
+        throw courseLessonStatusTransitionInvalid(
+          courseId,
+          lessonId,
+          context.status,
+          input.status
+        );
+      }
+    };
     const lesson = await this.repository.updateLesson(
       courseId,
       lessonId,
       input,
-      (context) => {
-        if (
-          input.status &&
-          !transitionAllowed(
-            lessonStatusTransitions,
-            context.status,
-            input.status
-          )
-        ) {
-          throw courseLessonStatusTransitionInvalid(
-            courseId,
-            lessonId,
-            context.status,
-            input.status
-          );
-        }
-      }
+      validate,
+      (updated) =>
+        courseLessonAudit("course.lesson.update", actorAdminUserId, updated)
     );
     if (!lesson) {
       throw courseLessonNotFound(courseId, lessonId);
@@ -194,65 +233,68 @@ export class CourseService {
   async updateEnrollment(
     courseId: string,
     enrollmentId: string,
-    input: CourseEnrollmentUpdateRequest
+    input: CourseEnrollmentUpdateRequest,
+    actorAdminUserId: string | null
   ) {
     await this.requireCourse(courseId);
+    const decide: CourseEnrollmentUpdateDecision = (context) => {
+      const nextStatus = input.status ?? context.enrollment.status;
+      if (
+        input.status &&
+        !transitionAllowed(
+          enrollmentStatusTransitions,
+          context.enrollment.status,
+          input.status
+        )
+      ) {
+        throw courseEnrollmentStatusTransitionInvalid(
+          courseId,
+          enrollmentId,
+          context.enrollment.status,
+          input.status
+        );
+      }
+      if (
+        nextStatus === "enrolled" &&
+        context.enrollment.status !== "enrolled" &&
+        context.capacity !== null &&
+        context.enrolledCount >= context.capacity
+      ) {
+        throw courseCapacityExceeded(
+          courseId,
+          context.capacity,
+          context.enrolledCount
+        );
+      }
+      if (
+        input.completedLessonCount !== undefined &&
+        !progressEnrollmentStatuses.has(nextStatus)
+      ) {
+        throw courseEnrollmentProgressUnavailable(
+          courseId,
+          enrollmentId,
+          nextStatus
+        );
+      }
+      const completedLessonCount = progressEnrollmentStatuses.has(nextStatus)
+        ? (input.completedLessonCount ??
+          context.enrollment.completedLessonCount)
+        : 0;
+      if (completedLessonCount > context.lessonCount) {
+        throw courseProgressOutOfRange(
+          courseId,
+          completedLessonCount,
+          context.lessonCount
+        );
+      }
+      return { status: nextStatus, completedLessonCount };
+    };
     const enrollment = await this.repository.updateEnrollment(
       courseId,
       enrollmentId,
       input,
-      (context) => {
-        const nextStatus = input.status ?? context.enrollment.status;
-        if (
-          input.status &&
-          !transitionAllowed(
-            enrollmentStatusTransitions,
-            context.enrollment.status,
-            input.status
-          )
-        ) {
-          throw courseEnrollmentStatusTransitionInvalid(
-            courseId,
-            enrollmentId,
-            context.enrollment.status,
-            input.status
-          );
-        }
-        if (
-          nextStatus === "enrolled" &&
-          context.enrollment.status !== "enrolled" &&
-          context.capacity !== null &&
-          context.enrolledCount >= context.capacity
-        ) {
-          throw courseCapacityExceeded(
-            courseId,
-            context.capacity,
-            context.enrolledCount
-          );
-        }
-        if (
-          input.completedLessonCount !== undefined &&
-          !progressEnrollmentStatuses.has(nextStatus)
-        ) {
-          throw courseEnrollmentProgressUnavailable(
-            courseId,
-            enrollmentId,
-            nextStatus
-          );
-        }
-        const completedLessonCount = progressEnrollmentStatuses.has(nextStatus)
-          ? (input.completedLessonCount ??
-            context.enrollment.completedLessonCount)
-          : 0;
-        if (completedLessonCount > context.lessonCount) {
-          throw courseProgressOutOfRange(
-            courseId,
-            completedLessonCount,
-            context.lessonCount
-          );
-        }
-        return { status: nextStatus, completedLessonCount };
-      }
+      decide,
+      (updated) => courseEnrollmentUpdateAudit(actorAdminUserId, updated)
     );
     if (!enrollment) {
       throw courseEnrollmentNotFound(courseId, enrollmentId);

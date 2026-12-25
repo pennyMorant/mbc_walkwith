@@ -23,9 +23,10 @@ import type {
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 /**
- * submitApplication, transitionApplication and transitionMembership record
- * the row audit builds from their result in the change's transaction: the
- * change and its audit commit or roll back together.
+ * Every change records the row audit builds from its result in the change's
+ * transaction: the change and its audit commit or roll back together. An
+ * approval and a membership change also write the member profile's group
+ * projection in it.
  */
 export interface GroupRepository {
   list(query: MinistryGroupListQuery): Promise<MinistryGroup[]>;
@@ -38,11 +39,15 @@ export interface GroupRepository {
   getById(id: string): Promise<MinistryGroup | null>;
   getByIdForPublic(id: string): Promise<MinistryGroup | null>;
   getByIdForMember(id: string, userId: string): Promise<MinistryGroup | null>;
-  create(input: MinistryGroupUpsertRequest): Promise<MinistryGroup>;
+  create(
+    input: MinistryGroupUpsertRequest,
+    audit: AuditLogBuilder<MinistryGroup>
+  ): Promise<MinistryGroup>;
   update(
     id: string,
     input: MinistryGroupUpdateRequest,
-    validate: GroupUpdateValidator
+    validate: GroupUpdateValidator,
+    audit: AuditLogBuilder<GroupUpdateAttempt>
   ): Promise<MinistryGroup | null>;
   listApplications(
     groupId: string,
@@ -88,12 +93,14 @@ export interface GroupRepository {
   ): Promise<GroupMaterialAssignment | null>;
   createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest
+    input: GroupMaterialAssignmentCreateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment>;
   updateMaterialAssignment(
     groupId: string,
     assignmentId: string,
-    input: GroupMaterialAssignmentUpdateRequest
+    input: GroupMaterialAssignmentUpdateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment | null>;
   listAttendanceRecords(
     groupId: string,
@@ -101,7 +108,8 @@ export interface GroupRepository {
   ): Promise<GroupAttendanceRecord[]>;
   upsertAttendanceRecord(
     groupId: string,
-    input: GroupAttendanceUpsertInput
+    input: GroupAttendanceUpsertInput,
+    audit: AuditLogBuilder<GroupAttendanceRecord>
   ): Promise<GroupAttendanceRecord | null>;
 }
 
@@ -122,6 +130,11 @@ export type GroupUpdateContext = {
 };
 
 export type GroupUpdateValidator = (context: GroupUpdateContext) => void;
+
+export type GroupUpdateAttempt = {
+  before: MinistryGroup;
+  after: MinistryGroup;
+};
 
 export type GroupApplicationSubmissionContext = {
   groupStatus: MinistryGroup["status"];
@@ -153,6 +166,9 @@ export type GroupApplicationTransitionContext = {
   activeMemberCount: number;
   currentStatus: GroupApplicationStatus;
   nextStatus: Exclude<GroupApplicationStatus, "submitted">;
+  userId: string;
+  // Whether the applicant still has a member profile to project onto.
+  memberExists: boolean;
 };
 
 export type GroupApplicationTransitionDecision = (
@@ -170,6 +186,7 @@ export type GroupMembershipTransitionContext = {
   activeMemberCount: number;
   currentStatus: GroupMembershipStatus;
   nextStatus: GroupMembershipStatus;
+  memberExists: boolean;
 };
 
 export type GroupMembershipTransitionDecision = (

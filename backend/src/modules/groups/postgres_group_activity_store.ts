@@ -12,8 +12,11 @@ import type { AppDb } from "../../shared/db/client.js";
 import {
   groupAttendanceRecords,
   groupMaterialAssignments,
-  groupMemberships
+  groupMemberships,
+  ministryGroups
 } from "../../shared/db/schema/groups.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   attendanceRecordFromRow,
   materialAssignmentFromRow
@@ -48,24 +51,29 @@ export class PostgresGroupActivityStore {
 
   async createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest
+    input: GroupMaterialAssignmentCreateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment> {
-    const [row] = await this.db
-      .insert(groupMaterialAssignments)
-      .values({
-        groupId,
-        materialType: input.materialType,
-        materialId: input.materialId.trim(),
-        title: input.title.trim(),
-        status: input.status,
-        dueAt: input.dueAt ? new Date(input.dueAt) : null,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create group material assignment.");
-    }
-    return materialAssignmentFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(groupMaterialAssignments)
+        .values({
+          groupId,
+          materialType: input.materialType,
+          materialId: input.materialId.trim(),
+          title: input.title.trim(),
+          status: input.status,
+          dueAt: input.dueAt ? new Date(input.dueAt) : null,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create group material assignment.");
+      }
+      const assignment = materialAssignmentFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(assignment));
+      return assignment;
+    });
   }
 
   async getMaterialAssignment(
@@ -88,42 +96,52 @@ export class PostgresGroupActivityStore {
   async updateMaterialAssignment(
     groupId: string,
     assignmentId: string,
-    input: GroupMaterialAssignmentUpdateRequest
+    input: GroupMaterialAssignmentUpdateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment | null> {
-    const [existing] = await this.db
-      .select()
-      .from(groupMaterialAssignments)
-      .where(
-        and(
-          eq(groupMaterialAssignments.groupId, groupId),
-          eq(groupMaterialAssignments.id, assignmentId)
+    return this.db.transaction(async (transaction) => {
+      const [existing] = await transaction
+        .select()
+        .from(groupMaterialAssignments)
+        .where(
+          and(
+            eq(groupMaterialAssignments.groupId, groupId),
+            eq(groupMaterialAssignments.id, assignmentId)
+          )
         )
-      )
-      .limit(1);
-    if (!existing) {
-      return null;
-    }
-    const [row] = await this.db
-      .update(groupMaterialAssignments)
-      .set({
-        materialType: input.materialType ?? existing.materialType,
-        materialId:
-          input.materialId === undefined
-            ? existing.materialId
-            : input.materialId.trim(),
-        title: input.title === undefined ? existing.title : input.title.trim(),
-        status: input.status ?? existing.status,
-        dueAt:
-          input.dueAt === undefined
-            ? existing.dueAt
-            : input.dueAt
-              ? new Date(input.dueAt)
-              : null,
-        updatedAt: new Date()
-      })
-      .where(eq(groupMaterialAssignments.id, assignmentId))
-      .returning();
-    return row ? materialAssignmentFromRow(row) : null;
+        .for("update")
+        .limit(1);
+      if (!existing) {
+        return null;
+      }
+      const [row] = await transaction
+        .update(groupMaterialAssignments)
+        .set({
+          materialType: input.materialType ?? existing.materialType,
+          materialId:
+            input.materialId === undefined
+              ? existing.materialId
+              : input.materialId.trim(),
+          title:
+            input.title === undefined ? existing.title : input.title.trim(),
+          status: input.status ?? existing.status,
+          dueAt:
+            input.dueAt === undefined
+              ? existing.dueAt
+              : input.dueAt
+                ? new Date(input.dueAt)
+                : null,
+          updatedAt: new Date()
+        })
+        .where(eq(groupMaterialAssignments.id, assignmentId))
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const assignment = materialAssignmentFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(assignment));
+      return assignment;
+    });
   }
 
   async listAttendanceRecords(
@@ -151,10 +169,18 @@ export class PostgresGroupActivityStore {
 
   async upsertAttendanceRecord(
     groupId: string,
-    input: GroupAttendanceUpsertInput
+    input: GroupAttendanceUpsertInput,
+    audit: AuditLogBuilder<GroupAttendanceRecord>
   ): Promise<GroupAttendanceRecord | null> {
     return this.db.transaction(async (transaction) => {
       const memberUserId = input.memberUserId.trim();
+      // The group before the membership, as membership changes lock them. The
+      // insert's foreign key locks the group too, and would do so last.
+      await transaction
+        .select({ id: ministryGroups.id })
+        .from(ministryGroups)
+        .where(eq(ministryGroups.id, groupId))
+        .for("key share");
       const [membership] = await transaction
         .select({ status: groupMemberships.status })
         .from(groupMemberships)
@@ -196,7 +222,9 @@ export class PostgresGroupActivityStore {
       if (!row) {
         throw new Error("Failed to upsert group attendance record.");
       }
-      return attendanceRecordFromRow(row);
+      const record = attendanceRecordFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(record));
+      return record;
     });
   }
 }

@@ -6,17 +6,13 @@ import {
   courseListQuerySchema,
   courseUpdateRequestSchema,
   courseUpsertRequestSchema,
-  type AdminPermission,
-  type Course,
-  type CourseEnrollment,
-  type CourseLesson
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import type { CourseService } from "../../courses/course.service.js";
 
 type AdminPreHandler = (
@@ -26,10 +22,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+// Every change is audited by the service in the change's transaction.
 export async function registerAdminCourseRoutes(
   app: FastifyInstance,
   service: CourseService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -46,14 +42,10 @@ export async function registerAdminCourseRoutes(
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
       const body = parseRequest(courseUpsertRequestSchema, request.body);
-      const course = await service.create(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "course.create",
-        resourceType: "course",
-        resourceId: course.id,
-        afterJson: courseAuditSnapshot(course)
-      });
+      const course = await service.create(
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(course);
     }
   );
@@ -64,16 +56,11 @@ export async function registerAdminCourseRoutes(
     async (request) => {
       const params = parseRequest(courseParamsSchema, request.params);
       const body = parseRequest(courseUpdateRequestSchema, request.body);
-      const before = await service.getById(params.courseId);
-      const course = await service.update(params.courseId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "course.update",
-        resourceType: "course",
-        resourceId: course.id,
-        beforeJson: before ? courseAuditSnapshot(before) : null,
-        afterJson: courseAuditSnapshot(course)
-      });
+      const course = await service.update(
+        params.courseId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(course);
     }
   );
@@ -93,14 +80,11 @@ export async function registerAdminCourseRoutes(
     async (request) => {
       const params = parseRequest(courseParamsSchema, request.params);
       const body = parseRequest(courseLessonUpsertRequestSchema, request.body);
-      const lesson = await service.createLesson(params.courseId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "course.lesson.create",
-        resourceType: "course_lesson",
-        resourceId: lesson.id,
-        afterJson: lessonAuditSnapshot(lesson)
-      });
+      const lesson = await service.createLesson(
+        params.courseId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(lesson);
     }
   );
@@ -114,15 +98,9 @@ export async function registerAdminCourseRoutes(
       const lesson = await service.updateLesson(
         params.courseId,
         params.lessonId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "course.lesson.update",
-        resourceType: "course_lesson",
-        resourceId: lesson.id,
-        afterJson: lessonAuditSnapshot(lesson)
-      });
       return ok(lesson);
     }
   );
@@ -152,15 +130,9 @@ export async function registerAdminCourseRoutes(
       const enrollment = await service.updateEnrollment(
         params.courseId,
         params.enrollmentId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "course.enrollment.update",
-        resourceType: "course_enrollment",
-        resourceId: enrollment.id,
-        afterJson: enrollmentAuditSnapshot(enrollment)
-      });
       return ok(enrollment);
     }
   );
@@ -177,33 +149,3 @@ const lessonParamsSchema = courseParamsSchema.extend({
 const enrollmentParamsSchema = courseParamsSchema.extend({
   enrollmentId: z.string()
 });
-
-function courseAuditSnapshot(course: Course) {
-  return {
-    id: course.id,
-    status: course.status,
-    visibility: course.visibility,
-    capacity: course.capacity,
-    enrolledCount: course.enrolledCount,
-    lessonCount: course.lessonCount
-  };
-}
-
-function lessonAuditSnapshot(lesson: CourseLesson) {
-  return {
-    id: lesson.id,
-    courseId: lesson.courseId,
-    status: lesson.status,
-    position: lesson.position
-  };
-}
-
-function enrollmentAuditSnapshot(enrollment: CourseEnrollment) {
-  return {
-    id: enrollment.id,
-    courseId: enrollment.courseId,
-    userId: enrollment.userId,
-    status: enrollment.status,
-    completedLessonCount: enrollment.completedLessonCount
-  };
-}

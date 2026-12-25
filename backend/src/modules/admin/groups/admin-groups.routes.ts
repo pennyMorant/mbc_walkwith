@@ -11,17 +11,13 @@ import {
   ministryGroupListQuerySchema,
   ministryGroupUpdateRequestSchema,
   ministryGroupUpsertRequestSchema,
-  type AdminPermission,
-  type GroupAttendanceRecord,
-  type GroupMaterialAssignment,
-  type MinistryGroup
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import type { GroupService } from "../../groups/group.service.js";
 
 type AdminPreHandler = (
@@ -31,10 +27,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+// Every change is audited by the service in the change's transaction.
 export async function registerAdminGroupRoutes(
   app: FastifyInstance,
   service: GroupService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -51,14 +47,10 @@ export async function registerAdminGroupRoutes(
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
       const body = parseRequest(ministryGroupUpsertRequestSchema, request.body);
-      const group = await service.create(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "group.create",
-        resourceType: "group",
-        resourceId: group.id,
-        afterJson: groupAuditSnapshot(group)
-      });
+      const group = await service.create(
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(group);
     }
   );
@@ -69,16 +61,11 @@ export async function registerAdminGroupRoutes(
     async (request) => {
       const params = parseRequest(groupParamsSchema, request.params);
       const body = parseRequest(ministryGroupUpdateRequestSchema, request.body);
-      const before = await service.getById(params.groupId);
-      const group = await service.update(params.groupId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "group.update",
-        resourceType: "group",
-        resourceId: group.id,
-        beforeJson: before ? groupAuditSnapshot(before) : null,
-        afterJson: groupAuditSnapshot(group)
-      });
+      const group = await service.update(
+        params.groupId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(group);
     }
   );
@@ -105,7 +92,6 @@ export async function registerAdminGroupRoutes(
         groupApplicationReviewRequestSchema,
         request.body ?? {}
       );
-      // Audited by the service in the review's transaction.
       const attempt = await service.reviewApplication(
         params.groupId,
         params.applicationId,
@@ -137,7 +123,6 @@ export async function registerAdminGroupRoutes(
         groupMembershipUpdateRequestSchema,
         request.body
       );
-      // Audited by the service in the membership change's transaction.
       const attempt = await service.updateMembership(
         params.groupId,
         params.userId,
@@ -174,15 +159,9 @@ export async function registerAdminGroupRoutes(
       );
       const assignment = await service.createMaterialAssignment(
         params.groupId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "group.material.assign",
-        resourceType: "group_material_assignment",
-        resourceId: assignment.id,
-        afterJson: materialAssignmentAuditSnapshot(assignment)
-      });
       return ok(assignment);
     }
   );
@@ -199,15 +178,9 @@ export async function registerAdminGroupRoutes(
       const assignment = await service.updateMaterialAssignment(
         params.groupId,
         params.assignmentId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "group.material.update",
-        resourceType: "group_material_assignment",
-        resourceId: assignment.id,
-        afterJson: materialAssignmentAuditSnapshot(assignment)
-      });
       return ok(assignment);
     }
   );
@@ -233,14 +206,11 @@ export async function registerAdminGroupRoutes(
         groupAttendanceUpsertRequestSchema,
         request.body
       );
-      const record = await service.upsertAttendanceRecord(params.groupId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "group.attendance.upsert",
-        resourceType: "group_attendance_record",
-        resourceId: record.id,
-        afterJson: attendanceAuditSnapshot(record)
-      });
+      const record = await service.upsertAttendanceRecord(
+        params.groupId,
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(record);
     }
   );
@@ -261,35 +231,3 @@ const membershipParamsSchema = groupParamsSchema.extend({
 const materialParamsSchema = groupParamsSchema.extend({
   assignmentId: z.string()
 });
-
-function groupAuditSnapshot(group: MinistryGroup) {
-  return {
-    id: group.id,
-    status: group.status,
-    visibility: group.visibility,
-    capacity: group.capacity,
-    memberCount: group.memberCount
-  };
-}
-
-function materialAssignmentAuditSnapshot(assignment: GroupMaterialAssignment) {
-  return {
-    id: assignment.id,
-    groupId: assignment.groupId,
-    materialType: assignment.materialType,
-    materialId: assignment.materialId,
-    status: assignment.status,
-    dueAt: assignment.dueAt
-  };
-}
-
-function attendanceAuditSnapshot(record: GroupAttendanceRecord) {
-  return {
-    id: record.id,
-    groupId: record.groupId,
-    meetingDate: record.meetingDate,
-    memberUserId: record.memberUserId,
-    status: record.status,
-    hasNote: record.note.trim().length > 0
-  };
-}

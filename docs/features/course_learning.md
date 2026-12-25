@@ -71,8 +71,8 @@ App 课程目录和普通详情只展示 `open` 与 `in_progress` 课程；`draf
 记录 `course.enrollment.submit`，而不是发现报名已在、只记录
 `course.enrollment.duplicate`。已有有效报名时的重复报名不改动，照常在事务内记录
 `course.enrollment.duplicate`。管理员修改报名和进度（`course.enrollment.update`）以及
-课程、课次的后台审计目前仍由路由在提交后写入，属于后续批次（见
-[../domains/audit_log.md](../domains/audit_log.md)）。
+课程、课次的后台改动同样在各自事务内写审计行（见
+[../domains/audit_log.md](../domains/audit_log.md)）。课次改动先锁定课程。
 
 ## Side Effects
 

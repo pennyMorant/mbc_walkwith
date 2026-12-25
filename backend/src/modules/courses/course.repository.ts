@@ -15,6 +15,10 @@ import type {
 
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
+/**
+ * Every change records the row audit builds from its result in the change's
+ * transaction: the change and its audit commit or roll back together.
+ */
 export interface CourseRepository {
   list(query: CourseListQuery): Promise<Course[]>;
   listForMember(query: CourseListQuery, userId: string): Promise<Course[]>;
@@ -23,22 +27,29 @@ export interface CourseRepository {
   getById(id: string): Promise<Course | null>;
   getByIdForMember(id: string, userId: string): Promise<Course | null>;
   getByIdForPublic(id: string): Promise<Course | null>;
-  create(input: CourseUpsertRequest): Promise<Course>;
+  create(
+    input: CourseUpsertRequest,
+    audit: AuditLogBuilder<Course>
+  ): Promise<Course>;
   update(
     id: string,
     input: CourseUpdateRequest,
-    validate: CourseUpdateValidator
+    validate: CourseUpdateValidator,
+    audit: AuditLogBuilder<CourseUpdateAttempt>
   ): Promise<Course | null>;
   listLessons(courseId: string): Promise<CourseLesson[]>;
+  // Null when there is no such course.
   createLesson(
     courseId: string,
-    input: CourseLessonUpsertRequest
-  ): Promise<CourseLesson>;
+    input: CourseLessonUpsertRequest,
+    audit: AuditLogBuilder<CourseLesson>
+  ): Promise<CourseLesson | null>;
   updateLesson(
     courseId: string,
     lessonId: string,
     input: CourseLessonUpdateRequest,
-    validate: CourseLessonUpdateValidator
+    validate: CourseLessonUpdateValidator,
+    audit: AuditLogBuilder<CourseLesson>
   ): Promise<CourseLesson | null>;
   listEnrollments(
     courseId: string,
@@ -48,8 +59,6 @@ export interface CourseRepository {
     courseId: string,
     enrollmentId: string
   ): Promise<CourseEnrollment | null>;
-  // Records the row audit builds from the attempt in the enrollment's
-  // transaction: the enrollment and its audit commit or roll back together.
   enroll(
     input: CourseEnrollmentCreateInput,
     decideStatus: CourseEnrollmentStatusDecision,
@@ -59,7 +68,8 @@ export interface CourseRepository {
     courseId: string,
     enrollmentId: string,
     input: CourseEnrollmentUpdateRequest,
-    decide: CourseEnrollmentUpdateDecision
+    decide: CourseEnrollmentUpdateDecision,
+    audit: AuditLogBuilder<CourseEnrollment>
   ): Promise<CourseEnrollment | null>;
   countEnrolled(courseId: string): Promise<number>;
 }
@@ -93,6 +103,11 @@ export type CourseUpdateContext = {
 };
 
 export type CourseUpdateValidator = (context: CourseUpdateContext) => void;
+
+export type CourseUpdateAttempt = {
+  before: Course;
+  after: Course;
+};
 
 export type CourseLessonUpdateContext = {
   status: CourseLesson["status"];

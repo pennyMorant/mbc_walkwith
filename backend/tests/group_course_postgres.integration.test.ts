@@ -7,10 +7,14 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
-import { courseEnrollmentAudit } from "../src/modules/courses/course_audit.js";
+import {
+  courseCreateAudit,
+  courseEnrollmentAudit
+} from "../src/modules/courses/course_audit.js";
 import { PostgresCourseRepository } from "../src/modules/courses/postgres-course.repository.js";
 import {
   groupApplicationAudit,
+  groupCreateAudit,
   groupMembershipAudit
 } from "../src/modules/groups/group_audit.js";
 import { PostgresGroupRepository } from "../src/modules/groups/postgres-group.repository.js";
@@ -143,7 +147,8 @@ describeIfDatabase("group audits in Postgres", () => {
           name: `Audit atomicity ${randomUUID()}`,
           visibility: "members",
           status: "active"
-        })
+        }),
+        (created) => groupCreateAudit(null, created)
       );
       const fixture: Fixture = {
         groups,
@@ -194,7 +199,9 @@ describeIfDatabase("group audits in Postgres", () => {
       } finally {
         await db
           .delete(auditLogs)
-          .where(inArray(auditLogs.resourceId, await resourceIds()));
+          .where(
+            inArray(auditLogs.resourceId, [group.id, ...(await resourceIds())])
+          );
         await db.delete(ministryGroups).where(eq(ministryGroups.id, group.id));
       }
     }
@@ -214,7 +221,8 @@ describeIfDatabase("course enrollment audit in Postgres", () => {
         title: `Audit atomicity ${randomUUID()}`,
         visibility: "members",
         status: "open"
-      })
+      }),
+      (created) => courseCreateAudit(null, created)
     );
     const memberId = randomUUID();
     const enroll = () =>
@@ -261,6 +269,7 @@ describeIfDatabase("course enrollment audit in Postgres", () => {
       ]);
     } finally {
       await db.delete(auditLogs).where(eq(auditLogs.actorUserId, memberId));
+      await db.delete(auditLogs).where(eq(auditLogs.resourceId, course.id));
       await db.delete(courses).where(eq(courses.id, course.id));
     }
   });

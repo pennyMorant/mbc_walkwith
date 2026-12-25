@@ -23,7 +23,7 @@
 ## Source Of Truth
 
 小组资料、成员关系、申请状态、带领人、可见性和归档状态以后端 group repository 为准。
-批准申请后会原子更新 application 与 membership，并同步会员资料的
+批准申请在同一事务内更新 application、membership 和会员资料的
 `fellowshipGroupId` 投影。`GET /v1/me/groups` 的 canonical membership 才是
 Mine“我的小组”的读源；会员资料字段用于 Prayer 和现有成员筛选，不代替
 membership source of truth。
@@ -90,13 +90,14 @@ v2 后台可查看小组活跃度、出席和材料分配；关怀提醒和小�
 后端负责成员关系、申请流转、可见性、容量、权限和审计。提交和审批在
 repository transaction 内锁定小组后完成判断；并发审批不能超过容量。
 
-申请、撤回、审核和成员状态变更的审计行由 `GroupService` 构建
+小组、申请、成员状态、材料和出席的每个改动，审计行都由 `GroupService` 构建
 （`group_audit.ts`），repository 在同一事务内写入，路由不再审计这些改动：审计写入
 失败时改动回滚，请求返回可重试的 500，重试做出改动并记录真实动作
 （`submit`、`withdraw`、`review`、`membership.update`），而不是发现改动已在、只记录
 `*_duplicate`。真正的重复 intent 不改动，照常在事务内记录 `*_duplicate` 审计。
-审核批准和成员状态变更提交后再同步 member profile 投影；投影同步失败时请求返回 500，
-重试会再同步一次，并记录一次 `*_duplicate`。
+审核批准和成员状态变更在同一事务内锁定会员并更新 member profile 投影：投影更新失败时
+申请、成员关系和审计一起回滚。重复批准不改动投影，会员之后离开或换组不会被旧申请改回。
+材料修改锁定该材料行；材料的类型和引用 id 只会成对保存为已校验的组合。
 
 v2 后端还负责小组长权限、出席状态、小组内材料分配引用、关怀提醒 intent、通知 dedupe 和导出权限。
 非手工材料引用必须先由对应 feature repository 确认存在；出席请求只提交
@@ -138,7 +139,7 @@ v2 后端还负责小组长权限、出席状态、小组内材料分配引用�
 ## Main Logic Chain
 
 访客或会友查看可见小组 -> 会友提交申请 -> 后端事务记录 `submitted` ->
-同工审核 -> 后端事务更新 application 和 membership -> 同步 member profile
+同工审核 -> 后端在同一事务内更新 application、membership 和 member profile
 投影 -> App Life/Mine 分别读取 visible groups 和 canonical `/me/groups`。
 
 v2 链路：后台给小组分配讲道讨论包、读经计划或课程材料 -> 小组长查看本周材料 -> 小组长记录出席和关怀提醒 -> 后端更新小组状态或创建 pastoral care intent -> 成长路径读取小组参与摘要。

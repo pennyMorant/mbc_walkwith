@@ -27,17 +27,26 @@ import type {
   CourseEnrollmentUpdateDecision,
   CourseLessonUpdateValidator,
   CourseRepository,
+  CourseUpdateAttempt,
   CourseUpdateValidator
 } from "./course.repository.js";
+import { InMemoryCourseEnrollmentStore } from "./in_memory_course_enrollment_store.js";
+import {
+  inMemoryCourseLessonSeed,
+  inMemoryCourseSeed
+} from "./in_memory_course_seed.js";
 
 export class InMemoryCourseRepository implements CourseRepository {
   private courses = new Map<string, Course>(
-    seedCourses.map((course) => [course.id, course])
+    inMemoryCourseSeed.map((course) => [course.id, course])
   );
   private lessons = new Map<string, CourseLesson>(
-    seedLessons.map((lesson) => [lesson.id, lesson])
+    inMemoryCourseLessonSeed.map((lesson) => [lesson.id, lesson])
   );
   private enrollments = new Map<string, CourseEnrollment>();
+  private readonly enrollmentStore = new InMemoryCourseEnrollmentStore(
+    this.enrollments
+  );
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -96,7 +105,10 @@ export class InMemoryCourseRepository implements CourseRepository {
     return course?.visibility === "public" ? course : null;
   }
 
-  async create(input: CourseUpsertRequest): Promise<Course> {
+  async create(
+    input: CourseUpsertRequest,
+    audit: AuditLogBuilder<Course>
+  ): Promise<Course> {
     const now = new Date().toISOString();
     const course: Course = {
       id: randomUUID(),
@@ -116,23 +128,37 @@ export class InMemoryCourseRepository implements CourseRepository {
       updatedAt: now,
       lessons: []
     };
-    this.courses.set(course.id, course);
-    return course;
+    return this.auditedChange(course.id, audit, () => {
+      this.courses.set(course.id, course);
+      return course;
+    });
   }
 
   async update(
     id: string,
     input: CourseUpdateRequest,
-    validate: CourseUpdateValidator
+    validate: CourseUpdateValidator,
+    audit: AuditLogBuilder<CourseUpdateAttempt>
   ): Promise<Course | null> {
+    const attempt = await this.auditedChange(id, audit, () =>
+      this.updateNow(id, input, validate)
+    );
+    return attempt?.after ?? null;
+  }
+
+  private updateNow(
+    id: string,
+    input: CourseUpdateRequest,
+    validate: CourseUpdateValidator
+  ): CourseUpdateAttempt | null {
     const existing = this.courses.get(id);
     if (!existing) {
       return null;
     }
-    const hydrated = this.hydrateCourse(existing);
+    const before = this.hydrateCourse(existing);
     validate({
-      status: hydrated.status,
-      enrolledCount: hydrated.enrolledCount
+      status: before.status,
+      enrolledCount: before.enrolledCount
     });
     const updated: Course = {
       ...existing,
@@ -156,8 +182,9 @@ export class InMemoryCourseRepository implements CourseRepository {
       capacity: input.capacity === undefined ? existing.capacity : input.capacity,
       updatedAt: new Date().toISOString()
     };
-    this.courses.set(id, this.hydrateCourse(updated));
-    return this.courses.get(id) ?? null;
+    const after = this.hydrateCourse(updated);
+    this.courses.set(id, after);
+    return { before, after };
   }
 
   async listLessons(courseId: string): Promise<CourseLesson[]> {
@@ -166,8 +193,12 @@ export class InMemoryCourseRepository implements CourseRepository {
 
   async createLesson(
     courseId: string,
-    input: CourseLessonUpsertRequest
-  ): Promise<CourseLesson> {
+    input: CourseLessonUpsertRequest,
+    audit: AuditLogBuilder<CourseLesson>
+  ): Promise<CourseLesson | null> {
+    if (!this.courses.has(courseId)) {
+      return null;
+    }
     const now = new Date().toISOString();
     const lesson: CourseLesson = {
       id: randomUUID(),
@@ -180,17 +211,31 @@ export class InMemoryCourseRepository implements CourseRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.lessons.set(lesson.id, lesson);
-    this.refreshCourse(courseId);
-    return lesson;
+    return this.auditedChange(courseId, audit, () => {
+      this.lessons.set(lesson.id, lesson);
+      this.refreshCourse(courseId);
+      return lesson;
+    });
   }
 
   async updateLesson(
     courseId: string,
     lessonId: string,
     input: CourseLessonUpdateRequest,
-    validate: CourseLessonUpdateValidator
+    validate: CourseLessonUpdateValidator,
+    audit: AuditLogBuilder<CourseLesson>
   ): Promise<CourseLesson | null> {
+    return this.auditedChange(courseId, audit, () =>
+      this.updateLessonNow(courseId, lessonId, input, validate)
+    );
+  }
+
+  private updateLessonNow(
+    courseId: string,
+    lessonId: string,
+    input: CourseLessonUpdateRequest,
+    validate: CourseLessonUpdateValidator
+  ): CourseLesson | null {
     const existing = this.lessons.get(lessonId);
     if (!existing || existing.courseId !== courseId) {
       return null;
@@ -218,144 +263,85 @@ export class InMemoryCourseRepository implements CourseRepository {
     courseId: string,
     query: CourseEnrollmentListQuery
   ): Promise<CourseEnrollment[]> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.enrollments.values()]
-      .filter((enrollment) => {
-        if (enrollment.courseId !== courseId) {
-          return false;
-        }
-        if (query.status && enrollment.status !== query.status) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [
-            enrollment.memberDisplayName,
-            enrollment.memberEmail,
-            enrollment.note
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    return this.enrollmentStore.list(courseId, query);
   }
 
   async getEnrollmentById(
     courseId: string,
     enrollmentId: string
   ): Promise<CourseEnrollment | null> {
-    const enrollment = this.enrollments.get(enrollmentId);
-    return enrollment?.courseId === courseId ? enrollment : null;
+    return this.enrollmentStore.getById(courseId, enrollmentId);
   }
 
-  // Like the Postgres transaction: the enrollment's audit row is written only
-  // once it succeeded, and a failed enrollment or audit undoes it.
   async enroll(
     input: CourseEnrollmentCreateInput,
     decideStatus: CourseEnrollmentStatusDecision,
     audit: AuditLogBuilder<CourseEnrollmentAttempt>
   ): Promise<CourseEnrollmentAttempt | null> {
-    const rollbacks = [
-      rememberEntries(this.courses, (_, id) => id === input.courseId),
-      rememberEntries(
-        this.enrollments,
-        (enrollment) => enrollment.courseId === input.courseId
-      )
-    ];
-    return withDeferredAudit(
-      this.audit,
-      async (writer) => {
-        const attempt = await this.enrollNow(input, decideStatus);
-        if (attempt) {
-          await writer.record(audit(attempt));
-        }
-        return attempt;
-      },
-      () => rollbacks.forEach((rollback) => rollback())
-    );
-  }
-
-  private async enrollNow(
-    input: CourseEnrollmentCreateInput,
-    decideStatus: CourseEnrollmentStatusDecision
-  ): Promise<CourseEnrollmentAttempt | null> {
-    const course = this.courses.get(input.courseId);
-    if (!course) {
-      return null;
-    }
-    const existing = [...this.enrollments.values()].find(
-      (enrollment) =>
-        enrollment.courseId === input.courseId &&
-        enrollment.userId === input.userId &&
-        activeEnrollmentStatuses.has(enrollment.status)
-    );
-    if (existing) {
-      return { enrollment: existing, created: false };
-    }
-    const status = decideStatus({
-      status: course.status,
-      visibility: course.visibility,
-      capacity: course.capacity,
-      enrolledCount: await this.countEnrolled(input.courseId)
+    return this.auditedChange(input.courseId, audit, () => {
+      const course = this.courses.get(input.courseId);
+      if (!course) {
+        return null;
+      }
+      const attempt = this.enrollmentStore.enroll(course, input, decideStatus);
+      if (attempt.created) {
+        this.refreshCourse(input.courseId);
+      }
+      return attempt;
     });
-    const now = new Date().toISOString();
-    const enrollment: CourseEnrollment = {
-      id: randomUUID(),
-      courseId: input.courseId,
-      userId: input.userId,
-      memberDisplayName: input.memberDisplayName,
-      memberEmail: input.memberEmail,
-      status,
-      note: input.note ?? "",
-      completedLessonCount: 0,
-      createdAt: now,
-      updatedAt: now
-    };
-    this.enrollments.set(enrollment.id, enrollment);
-    this.refreshCourse(input.courseId);
-    return { enrollment, created: true };
   }
 
   async updateEnrollment(
     courseId: string,
     enrollmentId: string,
-    input: CourseEnrollmentUpdateRequest,
-    decide: CourseEnrollmentUpdateDecision
+    _input: CourseEnrollmentUpdateRequest,
+    decide: CourseEnrollmentUpdateDecision,
+    audit: AuditLogBuilder<CourseEnrollment>
   ): Promise<CourseEnrollment | null> {
-    const existing = await this.getEnrollmentById(courseId, enrollmentId);
-    if (!existing) {
-      return null;
-    }
-    const course = this.courses.get(courseId);
-    if (!course) {
-      return null;
-    }
-    const canonical = decide({
-      courseStatus: course.status,
-      capacity: course.capacity,
-      enrolledCount: await this.countEnrolled(courseId),
-      lessonCount: this.lessonsForCourse(courseId).length,
-      enrollment: existing
+    return this.auditedChange(courseId, audit, () => {
+      const course = this.courses.get(courseId);
+      const updated = course
+        ? this.enrollmentStore.update(
+            course,
+            enrollmentId,
+            this.lessonsForCourse(courseId).length,
+            decide
+          )
+        : null;
+      if (updated) {
+        this.refreshCourse(courseId);
+      }
+      return updated;
     });
-    const updated: CourseEnrollment = {
-      ...existing,
-      status: canonical.status,
-      completedLessonCount: canonical.completedLessonCount,
-      updatedAt: new Date().toISOString()
-    };
-    this.enrollments.set(enrollmentId, updated);
-    this.refreshCourse(courseId);
-    return updated;
   }
 
   async countEnrolled(courseId: string): Promise<number> {
-    return [...this.enrollments.values()].filter(
-      (enrollment) =>
-        enrollment.courseId === courseId && enrollment.status === "enrolled"
-    ).length;
+    return this.enrollmentStore.countEnrolled(courseId);
+  }
+
+  // Like the Postgres transaction: the change's audit row is written only
+  // once it succeeded, and a failed change or audit undoes the change.
+  private auditedChange<T, R extends T | null>(
+    courseId: string,
+    audit: AuditLogBuilder<T>,
+    change: () => R
+  ): Promise<R> {
+    const rollbacks = [
+      rememberEntries(this.courses, (_, id) => id === courseId),
+      rememberEntries(this.lessons, (item) => item.courseId === courseId),
+      rememberEntries(this.enrollments, (item) => item.courseId === courseId)
+    ];
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const result = change();
+        if (result) {
+          await writer.record(audit(result));
+        }
+        return result;
+      },
+      () => rollbacks.forEach((rollback) => rollback())
+    );
   }
 
   private filteredCourses(
@@ -409,9 +395,7 @@ export class InMemoryCourseRepository implements CourseRepository {
     const lessons = this.lessonsForCourse(course.id);
     return {
       ...course,
-      enrolledCount: [...this.enrollments.values()].filter(
-        (item) => item.courseId === course.id && item.status === "enrolled"
-      ).length,
+      enrolledCount: this.enrollmentStore.countEnrolled(course.id),
       lessonCount: lessons.length,
       lessons
     };
@@ -439,51 +423,4 @@ export class InMemoryCourseRepository implements CourseRepository {
   }
 }
 
-const activeEnrollmentStatuses = new Set(["submitted", "enrolled", "waitlisted"]);
 const visibleCourseStatuses = new Set(["open", "in_progress"]);
-
-const seedCourses: Course[] = [
-  {
-    id: "foundations-course",
-    title: "Foundations of Faith",
-    description: "A four-week class for new believers and new members.",
-    teacherName: "Pastor Lee",
-    location: "Room 201",
-    scheduleText: "Sundays 10:00 AM",
-    visibility: "members",
-    status: "open",
-    capacity: 24,
-    enrolledCount: 0,
-    lessonCount: 2,
-    myEnrollmentStatus: null,
-    myCompletedLessonCount: 0,
-    createdAt: "2026-05-01T18:00:00.000Z",
-    updatedAt: "2026-05-01T18:00:00.000Z",
-    lessons: []
-  }
-];
-
-const seedLessons: CourseLesson[] = [
-  {
-    id: "foundations-lesson-1",
-    courseId: "foundations-course",
-    title: "Gospel and Grace",
-    description: "The heart of the Christian faith.",
-    startsAt: "2026-06-07T17:00:00.000Z",
-    status: "published",
-    position: 0,
-    createdAt: "2026-05-01T18:00:00.000Z",
-    updatedAt: "2026-05-01T18:00:00.000Z"
-  },
-  {
-    id: "foundations-lesson-2",
-    courseId: "foundations-course",
-    title: "Church Life",
-    description: "Membership, fellowship, and service.",
-    startsAt: "2026-06-14T17:00:00.000Z",
-    status: "scheduled",
-    position: 1,
-    createdAt: "2026-05-01T18:00:00.000Z",
-    updatedAt: "2026-05-01T18:00:00.000Z"
-  }
-];

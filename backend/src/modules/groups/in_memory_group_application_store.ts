@@ -104,7 +104,8 @@ export class InMemoryGroupApplicationStore {
 
   transition(
     input: GroupApplicationTransitionInput,
-    decide: GroupApplicationTransitionDecision
+    decide: GroupApplicationTransitionDecision,
+    memberExists: boolean
   ): GroupApplicationTransitionAttempt | null {
     const group = this.groups.get(input.groupId);
     const application = this.applications.get(input.applicationId);
@@ -121,7 +122,9 @@ export class InMemoryGroupApplicationStore {
       capacity: group.capacity,
       activeMemberCount: this.activeMemberCount(input.groupId),
       currentStatus: application.status,
-      nextStatus: input.status
+      nextStatus: input.status,
+      userId: application.userId,
+      memberExists
     });
     if (application.status === input.status) {
       return { application, changed: false };

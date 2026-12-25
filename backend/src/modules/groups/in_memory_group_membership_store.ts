@@ -52,7 +52,8 @@ export class InMemoryGroupMembershipStore {
     groupId: string,
     userId: string,
     input: GroupMembershipUpdateRequest,
-    decide: GroupMembershipTransitionDecision
+    decide: GroupMembershipTransitionDecision,
+    memberExists: boolean
   ): GroupMembershipTransitionAttempt | null {
     const group = this.groups.get(groupId);
     const key = membershipKey(groupId, userId);
@@ -65,7 +66,8 @@ export class InMemoryGroupMembershipStore {
       capacity: group.capacity,
       activeMemberCount: this.activeMemberCount(groupId),
       currentStatus: membership.status,
-      nextStatus: input.status
+      nextStatus: input.status,
+      memberExists
     });
     if (membership.status === input.status) {
       return {

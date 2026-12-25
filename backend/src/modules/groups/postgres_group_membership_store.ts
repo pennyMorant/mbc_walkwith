@@ -13,10 +13,13 @@ import {
 import { users } from "../../shared/db/schema/members.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import { PostgresMemberRepository } from "../members/postgres-member.repository.js";
 import type {
   GroupMembershipTransitionAttempt,
   GroupMembershipTransitionDecision
 } from "./group.repository.js";
+import { projectMemberGroup } from "./group_member_projection.js";
+import { lockGroupMember } from "./postgres_group_member_lock.js";
 import { activeGroupMembershipFilter } from "./postgres_group_membership_queries.js";
 
 export class PostgresGroupMembershipStore {
@@ -87,7 +90,8 @@ export class PostgresGroupMembershipStore {
         capacity: group.capacity,
         activeMemberCount: Number(countRow?.total ?? 0),
         currentStatus: membership.status,
-        nextStatus: input.status
+        nextStatus: input.status,
+        memberExists: await lockGroupMember(transaction, userId)
       });
       const changed = membership.status !== input.status;
       const [row] = changed
@@ -105,6 +109,12 @@ export class PostgresGroupMembershipStore {
       if (!row) {
         return null;
       }
+      await projectMemberGroup(
+        new PostgresMemberRepository(transaction),
+        groupId,
+        userId,
+        row.status
+      );
       const [user] = await transaction
         .select()
         .from(users)

@@ -8,10 +8,15 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import { rememberEntries } from "../audit/deferred_audit_writer.js";
 import { attendanceKey, membershipKey } from "./in_memory_group_keys.js";
 import type { InMemoryGroupMembership } from "./in_memory_group_seed.js";
 import type { GroupAttendanceUpsertInput } from "./group.repository.js";
 
+/**
+ * Group materials and attendance for InMemoryGroupRepository, which runs the
+ * changes with their audit row.
+ */
 export class InMemoryGroupActivityStore {
   private readonly materialAssignments = new Map<
     string,
@@ -22,6 +27,21 @@ export class InMemoryGroupActivityStore {
   constructor(
     private readonly memberships: Map<string, InMemoryGroupMembership>
   ) {}
+
+  /** Remembers the group's activity; the returned rollback puts it back. */
+  remember(groupId: string): () => void {
+    const rollbacks = [
+      rememberEntries(
+        this.materialAssignments,
+        (item) => item.groupId === groupId
+      ),
+      rememberEntries(
+        this.attendanceRecords,
+        (item) => item.groupId === groupId
+      )
+    ];
+    return () => rollbacks.forEach((rollback) => rollback());
+  }
 
   async listMaterialAssignments(
     groupId: string,
@@ -41,10 +61,10 @@ export class InMemoryGroupActivityStore {
       .slice(0, query.limit);
   }
 
-  async createMaterialAssignment(
+  createMaterialAssignment(
     groupId: string,
     input: GroupMaterialAssignmentCreateRequest
-  ): Promise<GroupMaterialAssignment> {
+  ): GroupMaterialAssignment {
     const now = new Date().toISOString();
     const assignment: GroupMaterialAssignment = {
       id: randomUUID(),
@@ -69,11 +89,11 @@ export class InMemoryGroupActivityStore {
     return assignment?.groupId === groupId ? assignment : null;
   }
 
-  async updateMaterialAssignment(
+  updateMaterialAssignment(
     groupId: string,
     assignmentId: string,
     input: GroupMaterialAssignmentUpdateRequest
-  ): Promise<GroupMaterialAssignment | null> {
+  ): GroupMaterialAssignment | null {
     const existing = this.materialAssignments.get(assignmentId);
     if (!existing || existing.groupId !== groupId) {
       return null;
@@ -118,10 +138,10 @@ export class InMemoryGroupActivityStore {
       .slice(0, query.limit);
   }
 
-  async upsertAttendanceRecord(
+  upsertAttendanceRecord(
     groupId: string,
     input: GroupAttendanceUpsertInput
-  ): Promise<GroupAttendanceRecord | null> {
+  ): GroupAttendanceRecord | null {
     const memberUserId = input.memberUserId.trim();
     const membership = this.memberships.get(
       membershipKey(groupId, memberUserId)

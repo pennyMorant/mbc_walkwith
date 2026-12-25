@@ -26,6 +26,8 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import type { MemberRepository } from "../members/member.repository.js";
+import { projectMemberGroup } from "./group_member_projection.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
@@ -37,6 +39,7 @@ import type {
   GroupMembershipTransitionAttempt,
   GroupMembershipTransitionDecision,
   GroupRepository,
+  GroupUpdateAttempt,
   GroupUpdateValidator
 } from "./group.repository.js";
 import {
@@ -74,7 +77,10 @@ export class InMemoryGroupRepository implements GroupRepository {
     this.memberships
   );
 
-  constructor(private readonly audit: AuditLogWriter) {}
+  constructor(
+    private readonly audit: AuditLogWriter,
+    private readonly members: MemberRepository
+  ) {}
 
   async list(query: MinistryGroupListQuery): Promise<MinistryGroup[]> {
     return this.filteredGroups(query).slice(0, query.limit);
@@ -129,7 +135,10 @@ export class InMemoryGroupRepository implements GroupRepository {
     return this.withMemberState(group, userId);
   }
 
-  async create(input: MinistryGroupUpsertRequest): Promise<MinistryGroup> {
+  async create(
+    input: MinistryGroupUpsertRequest,
+    audit: AuditLogBuilder<MinistryGroup>
+  ): Promise<MinistryGroup> {
     const now = new Date().toISOString();
     const group: MinistryGroup = {
       id: randomUUID(),
@@ -148,15 +157,29 @@ export class InMemoryGroupRepository implements GroupRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.groups.set(group.id, group);
-    return group;
+    return this.auditedChange(group.id, audit, () => {
+      this.groups.set(group.id, group);
+      return group;
+    });
   }
 
   async update(
     id: string,
     input: MinistryGroupUpdateRequest,
-    validate: GroupUpdateValidator
+    validate: GroupUpdateValidator,
+    audit: AuditLogBuilder<GroupUpdateAttempt>
   ): Promise<MinistryGroup | null> {
+    const attempt = await this.auditedChange(id, audit, () =>
+      this.updateNow(id, input, validate)
+    );
+    return attempt?.after ?? null;
+  }
+
+  private updateNow(
+    id: string,
+    input: MinistryGroupUpdateRequest,
+    validate: GroupUpdateValidator
+  ): GroupUpdateAttempt | null {
     const existing = this.groups.get(id);
     if (!existing) {
       return null;
@@ -188,7 +211,7 @@ export class InMemoryGroupRepository implements GroupRepository {
       updatedAt: new Date().toISOString()
     };
     this.groups.set(id, updated);
-    return updated;
+    return { before: existing, after: updated };
   }
 
   async listApplications(
@@ -220,9 +243,23 @@ export class InMemoryGroupRepository implements GroupRepository {
     decide: GroupApplicationTransitionDecision,
     audit: AuditLogBuilder<GroupApplicationTransitionAttempt>
   ): Promise<GroupApplicationTransitionAttempt | null> {
-    return this.auditedChange(input.groupId, audit, () =>
-      this.applicationStore.transition(input, decide)
+    const applicant = this.applicationStore.getById(
+      input.groupId,
+      input.applicationId
     );
+    const memberExists = await this.memberExists(applicant?.userId);
+    const attempt = await this.auditedChange(input.groupId, audit, () =>
+      this.applicationStore.transition(input, decide, memberExists)
+    );
+    if (attempt?.changed && attempt.application.status === "approved") {
+      await projectMemberGroup(
+        this.members,
+        input.groupId,
+        attempt.application.userId,
+        "active"
+      );
+    }
+    return attempt;
   }
 
   async getMembershipStatus(
@@ -250,22 +287,45 @@ export class InMemoryGroupRepository implements GroupRepository {
     decide: GroupMembershipTransitionDecision,
     audit: AuditLogBuilder<GroupMembershipTransitionAttempt>
   ): Promise<GroupMembershipTransitionAttempt | null> {
-    return this.auditedChange(groupId, audit, () =>
-      this.membershipStore.transition(groupId, userId, input, decide)
+    const memberExists = await this.memberExists(userId);
+    const attempt = await this.auditedChange(groupId, audit, () =>
+      this.membershipStore.transition(
+        groupId,
+        userId,
+        input,
+        decide,
+        memberExists
+      )
     );
+    if (attempt) {
+      await projectMemberGroup(
+        this.members,
+        groupId,
+        userId,
+        attempt.membership.status
+      );
+    }
+    return attempt;
+  }
+
+  // Read before the change: the change itself must not wait, or another
+  // one would run between what it remembers and what it writes.
+  private async memberExists(userId: string | undefined) {
+    return userId !== undefined && (await this.members.getById(userId)) !== null;
   }
 
   // Like the Postgres transaction: the change's audit row is written only
   // once it succeeded, and a failed change or audit undoes the change.
-  private auditedChange<T>(
+  private auditedChange<T, R extends T | null>(
     groupId: string,
     audit: AuditLogBuilder<T>,
-    change: () => T | null
-  ): Promise<T | null> {
+    change: () => R
+  ): Promise<R> {
     const rollbacks = [
       rememberEntries(this.groups, (_, id) => id === groupId),
       rememberEntries(this.applications, (item) => item.groupId === groupId),
-      rememberEntries(this.memberships, (item) => item.groupId === groupId)
+      rememberEntries(this.memberships, (item) => item.groupId === groupId),
+      this.activityStore.remember(groupId)
     ];
     return withDeferredAudit(
       this.audit,
@@ -304,20 +364,22 @@ export class InMemoryGroupRepository implements GroupRepository {
 
   async createMaterialAssignment(
     groupId: string,
-    input: GroupMaterialAssignmentCreateRequest
+    input: GroupMaterialAssignmentCreateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment> {
-    return this.activityStore.createMaterialAssignment(groupId, input);
+    return this.auditedChange(groupId, audit, () =>
+      this.activityStore.createMaterialAssignment(groupId, input)
+    );
   }
 
   async updateMaterialAssignment(
     groupId: string,
     assignmentId: string,
-    input: GroupMaterialAssignmentUpdateRequest
+    input: GroupMaterialAssignmentUpdateRequest,
+    audit: AuditLogBuilder<GroupMaterialAssignment>
   ): Promise<GroupMaterialAssignment | null> {
-    return this.activityStore.updateMaterialAssignment(
-      groupId,
-      assignmentId,
-      input
+    return this.auditedChange(groupId, audit, () =>
+      this.activityStore.updateMaterialAssignment(groupId, assignmentId, input)
     );
   }
 
@@ -330,9 +392,12 @@ export class InMemoryGroupRepository implements GroupRepository {
 
   async upsertAttendanceRecord(
     groupId: string,
-    input: GroupAttendanceUpsertInput
+    input: GroupAttendanceUpsertInput,
+    audit: AuditLogBuilder<GroupAttendanceRecord>
   ): Promise<GroupAttendanceRecord | null> {
-    return this.activityStore.upsertAttendanceRecord(groupId, input);
+    return this.auditedChange(groupId, audit, () =>
+      this.activityStore.upsertAttendanceRecord(groupId, input)
+    );
   }
 
   private filteredGroups(query: MinistryGroupListQuery) {

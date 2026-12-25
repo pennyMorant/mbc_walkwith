@@ -88,13 +88,11 @@ export async function registerAdminAppRoutes(
   await registerAdminGroupRoutes(
     app,
     dependencies.groupService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminCourseRoutes(
     app,
     dependencies.courseService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminServingRoutes(
