@@ -113,26 +113,13 @@ export function summarizeReconciliationTransactions(
   };
 }
 
-/**
- * The refunded amount is cumulative and Stripe delivers events in any order,
- * so an older event never lowers it.
- */
 export function financeUpdate(
-  current: GivingTransaction,
   input: GivingTransactionStatusUpdateInput | GivingTransactionFinanceUpdateInput
 ): Partial<GivingTransaction> {
   return {
     ...(input.feeCents !== undefined ? { feeCents: input.feeCents } : {}),
     ...(input.netAmountCents !== undefined
       ? { netAmountCents: input.netAmountCents }
-      : {}),
-    ...(input.refundedAmountCents !== undefined
-      ? {
-          refundedAmountCents: Math.max(
-            current.refundedAmountCents,
-            input.refundedAmountCents
-          )
-        }
       : {}),
     ...(input.reconciliationStatus !== undefined
       ? { reconciliationStatus: input.reconciliationStatus }
@@ -149,6 +136,13 @@ export function financeUpdate(
       ? { disputedAmountCents: input.disputedAmountCents }
       : {})
   };
+}
+
+/** A gift is refunded once all of it is. */
+export function refundStatus(amountCents: number, refundedAmountCents: number) {
+  return refundedAmountCents >= amountCents
+    ? ("refunded" as const)
+    : ("succeeded" as const);
 }
 
 export function yearFromIso(value: string) {

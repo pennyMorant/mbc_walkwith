@@ -2,8 +2,8 @@
 
 ## Member Group Materials
 
-- `GET /v1/member/groups/:groupId/materials?limit=100` is available only to
-  active group members and leaders.
+- `GET /v1/member/groups/:groupId/materials` is available only to active group
+  members and leaders.
 - `GroupRepository.getMaterialAssignments` is a required adapter contract; a
   missing implementation must not degrade to an empty list.
 - Assignments retain canonical `materialType` and `materialId` references. The
@@ -37,6 +37,10 @@ This document covers event attendance, group ministry, course learning, and serv
   card, and the detail pages' apply and enroll open sign-in. An action that
   finds nobody signed in shows `groupSignInRequired`,
   `courseSignInToEnrollBody` or `servingSignInRequired`.
+- The group and course catalogs, group materials, serving assignments,
+  availability, check-ins and discipleship assignments are read to the end
+  with `readEveryListPage` and `listPagePath` (`core/api/list_pages.dart`):
+  their screens count and filter the whole list.
 - Group DTO mapping is strict: malformed envelopes, unknown enums, invalid
   timestamps, negative counts, and capacity overflow fail visibly.
 - Group status, application and membership statuses, and material

@@ -859,6 +859,7 @@ PATCH /v1/admin/members/:memberId
 
 Auth: admin `users:read` for list/detail and `users:manage` for mutations.
 
+The list is a page (3.8), last updated first.
 The list response is intentionally minimal: it contains member identity,
 status, roles, locale, fellowship group, and timestamps. It does not contain
 phone, address, faith/baptism years, joined-church date, emergency contacts, or
@@ -1504,6 +1505,11 @@ id>`) in `data` and `meta.pagination`; an invalid cursor or limit is 400.
 }
 ```
 
+The group and course catalogs, a group's materials (`/v1/member/groups/:groupId/materials`)
+and the member's serving assignments, availability and check-ins are pages
+(3.8). Assignments and availability read oldest first, the others last updated
+first. `/v1/me/groups` and `/v1/me/courses` answer whole: a member has few.
+
 Group list/detail routes accept optional member identity: guests only receive
 active `public` groups, while members also receive allowed member/group scopes
 and their application/membership state. `/v1/me/groups` is the canonical Mine
@@ -1530,12 +1536,16 @@ Prayer is sensitive. Default visibility should be `private`.
 ### 8.1 List Prayer Requests
 
 ```text
-GET /v1/prayer-requests?limit=20&groupId=
+GET /v1/prayer-requests?limit=20&cursor=&groupId=
+GET /v1/member/prayer-requests?limit=20&cursor=
+GET /v1/member/prayer-requests/shared?limit=20&cursor=
 ```
 
-Auth: public. One page of the newest `limit` (at most 100) requests; there
-is no cursor. This route returns approved public prayer requests only. Private,
-member-only, and group prayer requests are read through member or admin routes.
+Each is a page (3.8) of at most 100, newest first. The first is public and
+returns approved public prayer requests only. The other two require a member:
+their own requests in every status, and the approved requests they may read
+(public, members-only, and their own group's). The shared list includes the
+public one, so a member's wall reads one list.
 
 ### 8.2 Create Prayer Request
 
@@ -1600,7 +1610,7 @@ only summary fields. Internal notes and follow-up records are admin-only.
 GET /v1/me/care-requests
 ```
 
-Auth: member required.
+Auth: member required. A page (3.8) of at most 100, last updated first.
 
 Response:
 
@@ -1622,9 +1632,10 @@ Response:
         "createdAt": "2026-06-20T18:00:00.000Z",
         "updatedAt": "2026-06-21T18:00:00.000Z"
       }
-    ]
+    ],
+    "nextCursor": null
   },
-  "meta": {}
+  "meta": { "pagination": { "limit": 20, "nextCursor": null } }
 }
 ```
 
@@ -1732,7 +1743,8 @@ GET    /v1/admin/newcomers/:newcomerId/follow-ups
 POST   /v1/admin/newcomers/:newcomerId/follow-ups
 ```
 
-Auth: admin with `newcomers:read` or `newcomers:manage`.
+Auth: admin with `newcomers:read` or `newcomers:manage`. The newcomer list is
+a page (3.8), last updated first.
 
 Admin can assign a follow-up owner, update status, link a member user id, set
 the next follow-up time, and create follow-up notes. Follow-up note bodies are
@@ -1758,6 +1770,7 @@ GET /v1/me/discipleship
 
 Auth: member required.
 
+The list is a page (3.8), last updated first.
 Response items use the member discipleship assignment projection. It excludes
 internal source links, admin assignee IDs, and progress notes. The backend includes
 `journeyTitle` so the App can distinguish assignments without exposing an ID as
@@ -1780,6 +1793,8 @@ PATCH  /v1/admin/discipleship/assignments/:assignmentId/tasks/:taskId
 ```
 
 Auth: admin with `discipleship:read` or `discipleship:manage`.
+
+Journeys and assignments are pages (3.8), last updated first.
 
 Each change commits with its audit row, or not at all. Creating an assignment
 checks that the journey is `active` in the same transaction.
@@ -1884,7 +1899,11 @@ It records provider events idempotently and handles:
 - `checkout.session.async_payment_succeeded`: marks ACH or other asynchronous payments succeeded.
 - `checkout.session.async_payment_failed` and `checkout.session.expired`: marks the pending transaction failed.
 - `charge.succeeded` and `charge.updated`: records Stripe fees, net amount, payout id, available date, and reconciliation status when balance transaction data is available.
-- `charge.refunded`: marks the matched transaction refunded.
+- `charge.refunded`, `refund.updated`, `refund.failed` and the older
+  `charge.refund.updated`: the backend asks Stripe for the charge's refunds and
+  stores what is refunded now, without failed and canceled ones. A gift is
+  `refunded` only while all of it is, so a refund the bank returned makes it
+  `succeeded` again. A changed amount needs review.
 - `charge.dispute.created`, `charge.dispute.updated`, and `charge.dispute.closed`: records dispute id, dispute status, disputed amount, and moves the transaction into finance review when needed.
 
 ### 10.2 Giving History
@@ -2379,6 +2398,12 @@ with other details returns `409 idempotency_conflict` (`state_conflict`,
 }
 ```
 
+The group, course, group application, membership, material and attendance,
+course enrollment, and serving member, assignment, availability and check-in
+lists are pages (3.8). Assignments and availability read oldest first and
+attendance by meeting date, newest first; the others last updated first.
+Serving teams and roles and a course's lessons are few and answer whole.
+
 Serving assignment create/update requests submit a canonical member `userId`;
 the backend resolves `memberDisplayName` and `memberEmail` from the member
 repository. `GET /v1/admin/serving/members` exposes the minimal member directory
@@ -2502,6 +2527,8 @@ PATCH /v1/admin/prayer-requests/:requestId
 POST  /v1/admin/prayer-requests/:requestId/approve
 ```
 
+The list is a page (3.8), newest first.
+
 `POST /v1/admin/prayer-requests/:requestId/approve` accepts the final optional
 `visibility`, `groupId`, `moderationNote`, and `notifyApp` intent. The backend
 atomically applies the moderation fields with `status=approved`, then uses the
@@ -2528,6 +2555,10 @@ Required permissions:
 - `care:read` for list/detail/follow-up reads.
 - `care:manage` for assignment, status, privacy, internal note, and follow-up
   creation.
+
+The list is a page (3.8), last updated first, of the requests this admin may
+read: the query itself leaves out other privacy levels, so a page is never
+short, and never tells how many requests the admin may not see.
 
 Admin responses may include `internalNote` and `followUps`. Audit payloads
 must record only metadata such as status, privacy level, assignee id,

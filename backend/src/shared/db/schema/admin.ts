@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const adminRoles = [
   "owner",
@@ -25,6 +25,9 @@ export const adminUsers = pgTable(
     passwordUpdatedAt: timestamp("password_updated_at", {
       withTimezone: true
     }),
+    // Raised to end the account's access tokens at once: a new password, or
+    // the account disabled. A token names the version it was signed for.
+    sessionVersion: integer("session_version").notNull().default(1),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

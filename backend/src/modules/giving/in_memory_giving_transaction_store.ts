@@ -2,22 +2,25 @@ import type { GivingTransaction } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
 import type {
+  GivingRefundStateInput,
   GivingTransactionCreateInput,
   GivingTransactionFinanceUpdateInput
 } from "./giving.repository.js";
-import { financeUpdate } from "./giving_calculations.js";
+import { financeUpdate, refundStatus } from "./giving_calculations.js";
 
 export class InMemoryGivingTransactionStore {
   constructor(
     private readonly transactions: Map<string, GivingTransaction>,
-    private readonly providerChargeTransactionIds = new Map<string, string>()
+    private readonly providerChargeTransactionIds = new Map<string, string>(),
+    private readonly refundsReadAt = new Map<string, Date>()
   ) {}
 
   /** A copy whose records later changes to this store do not touch. */
   copy(transactions: Map<string, GivingTransaction>) {
     return new InMemoryGivingTransactionStore(
       transactions,
-      new Map(this.providerChargeTransactionIds)
+      new Map(this.providerChargeTransactionIds),
+      new Map(this.refundsReadAt)
     );
   }
 
@@ -88,6 +91,39 @@ export class InMemoryGivingTransactionStore {
     return updated;
   }
 
+  applyRefundState(
+    provider: string,
+    providerTransactionId: string,
+    { refundedAmountCents, readAt }: GivingRefundStateInput
+  ): GivingTransaction | null {
+    const transaction = this.getByProviderTransactionId(
+      provider,
+      providerTransactionId
+    );
+    if (
+      !transaction ||
+      (transaction.status !== "succeeded" && transaction.status !== "refunded")
+    ) {
+      return transaction;
+    }
+    const stored = this.refundsReadAt.get(transaction.id);
+    if (stored && stored > readAt) {
+      return transaction;
+    }
+    const updated: GivingTransaction = {
+      ...transaction,
+      status: refundStatus(transaction.amountCents, refundedAmountCents),
+      refundedAmountCents,
+      reconciliationStatus:
+        transaction.refundedAmountCents === refundedAmountCents
+          ? transaction.reconciliationStatus
+          : "needs_review"
+    };
+    this.transactions.set(updated.id, updated);
+    this.refundsReadAt.set(updated.id, readAt);
+    return updated;
+  }
+
   byProviderChargeIds(
     provider: string,
     providerChargeIds: string[],
@@ -124,7 +160,7 @@ export class InMemoryGivingTransactionStore {
     transaction: GivingTransaction,
     input: GivingTransactionFinanceUpdateInput
   ) {
-    const updated = { ...transaction, ...financeUpdate(transaction, input) };
+    const updated = { ...transaction, ...financeUpdate(input) };
     this.transactions.set(updated.id, updated);
     return updated;
   }

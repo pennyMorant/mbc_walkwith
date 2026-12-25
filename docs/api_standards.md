@@ -524,7 +524,8 @@ Rules:
   `time < cursor.time OR (time = cursor.time AND id < cursor.id)` for newest
   first. A schedule that reads oldest first (serving assignments and
   availability) sorts by both keys ascending and turns both comparisons
-  around (`"oldest_first"` in the shared helpers). `nextCursor` is `null` when no row follows.
+  around (`"oldest_first"` in the shared helpers). `nextCursor` is `null` when
+  no row follows.
 - A cursor carries times in whole milliseconds. A sort time the database
   writes by default (`now()`) is stored as `timestamptz(3)`, so the stored
   time is the one the cursor carries; times the backend writes from
@@ -564,8 +565,21 @@ and `GET /v1/admin/sermons/audio-cleanups` (update time, id),
 time, id), `GET /v1/bible/verse-notes` and `GET /v1/admin/bible/verse-notes`
 (creation time, id), `GET /v1/reading-plans`, `GET /v1/admin/reading-plans` and
 `GET /v1/admin/reading-plans/assignments` (update time, id),
-`GET /v1/bible-knowledge` and `GET /v1/admin/bible-knowledge` (name, id). Offset
-lists: `GET /v1/life/posts`, `GET /v1/member/life/posts`,
+`GET /v1/bible-knowledge` and `GET /v1/admin/bible-knowledge` (name, id),
+`GET /v1/prayer-requests`, `GET /v1/member/prayer-requests` and its `/shared`,
+and `GET /v1/admin/prayer-requests` (creation time, id), `GET /v1/admin/members`,
+`GET /v1/admin/newcomers`, `GET /v1/me/care-requests`,
+`GET /v1/admin/care-requests`, `GET /v1/groups`, `GET /v1/admin/groups` and its
+`/:groupId/applications`, `/memberships` and `/materials`,
+`GET /v1/member/groups/:groupId/materials`, `GET /v1/courses`,
+`GET /v1/admin/courses` and its `/:courseId/enrollments`,
+`GET /v1/me/discipleship`, `GET /v1/admin/discipleship/journeys` and
+`/assignments`, `GET /v1/admin/serving/members`, `GET /v1/me/serving-check-ins`
+and `GET /v1/admin/serving/check-ins` (update time, id),
+`GET /v1/admin/groups/:groupId/attendance` (meeting date, id),
+`GET /v1/me/serving-assignments`, `GET /v1/admin/serving/assignments`,
+`GET /v1/me/serving-availability` and `GET /v1/admin/serving/availability`
+(start time, id, oldest first). Offset lists: `GET /v1/life/posts`, `GET /v1/member/life/posts`,
 `GET /v1/admin/life-posts`, `GET /v1/admin/life-posts/:postId/registrations`.
 Every other list returns one capped page.
 

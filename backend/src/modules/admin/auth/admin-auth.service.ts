@@ -47,8 +47,8 @@ type AdminTokenPayload = {
   status: AdminUser["status"];
   jti: string;
   type: "admin_access";
-  /** The password the session was signed in with (`passwordVersion`). */
-  passwordVersion: number | null;
+  /** The account's `sessionVersion` when the token was signed. */
+  sessionVersion: number;
 };
 
 export type VerifiedAdminAccessToken = {
@@ -327,10 +327,10 @@ export class AdminAuthService {
     if (!currentUser || currentUser.status !== "active") {
       throw adminUserInactive();
     }
-    if (payload.passwordVersion !== passwordVersion(currentUser)) {
+    if (payload.sessionVersion !== currentUser.sessionVersion) {
       throw adminSessionInvalid(
-        "Admin password has changed. Sign in again.",
-        "password_changed"
+        "Admin session has ended. Sign in again.",
+        "session_ended"
       );
     }
 
@@ -354,7 +354,7 @@ export class AdminAuthService {
         status: user.status,
         jti: randomUUID(),
         type: "admin_access",
-        passwordVersion: passwordVersion(user)
+        sessionVersion: user.sessionVersion
       } satisfies AdminTokenPayload,
       this.config.authSecret,
       { expiresIn: accessTokenExpiresInSeconds }
@@ -392,16 +392,6 @@ function refreshTokenRow(
     ipAddress: context.ipAddress,
     userAgent: context.userAgent
   };
-}
-
-/**
- * Names the account's current password in its access tokens, so a new
- * password ends them at once. Compared for equality: a token's own issue
- * time counts whole seconds, which cannot order a sign-in and a password
- * change within the same second.
- */
-function passwordVersion(user: AdminUserRecord): number | null {
-  return user.passwordUpdatedAt?.getTime() ?? null;
 }
 
 function toAdminUser(user: AdminUserRecord): AdminUser {

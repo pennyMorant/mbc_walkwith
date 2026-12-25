@@ -54,18 +54,33 @@ export function normalizeStripeGivingEvent(
     };
   }
   if (type === "charge.refunded") {
-    const amountCents = requireNumber(object, "amount", type);
-    const refundedAmountCents = requireNumber(object, "amount_refunded", type);
     return {
       type,
       id,
       chargeId: requireString(object, "id", type),
       paymentIntentId: stringField(object, "payment_intent"),
-      amountCents,
       currency: requireString(object, "currency", type).toUpperCase(),
-      refundedAmountCents,
-      fullyRefunded:
-        booleanField(object, "refunded") ?? refundedAmountCents >= amountCents,
+      refunds: null,
+      raw: event
+    };
+  }
+  if (
+    type === "charge.refund.updated" ||
+    type === "refund.updated" ||
+    type === "refund.failed"
+  ) {
+    const chargeId = stringField(object, "charge");
+    // A refund without a charge is not of a card or bank payment.
+    if (!chargeId) {
+      return { type: "ignored", id, raw: event };
+    }
+    return {
+      type,
+      id,
+      chargeId,
+      paymentIntentId: stringField(object, "payment_intent"),
+      currency: requireString(object, "currency", type).toUpperCase(),
+      refunds: null,
       raw: event
     };
   }
@@ -192,11 +207,6 @@ function nonBlankString(input: Record<string, unknown>, key: string) {
 function numberField(input: Record<string, unknown>, key: string) {
   const value = input[key];
   return typeof value === "number" ? value : null;
-}
-
-function booleanField(input: Record<string, unknown>, key: string) {
-  const value = input[key];
-  return typeof value === "boolean" ? value : null;
 }
 
 function timestampDate(value: number | null) {

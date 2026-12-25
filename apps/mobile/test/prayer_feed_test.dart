@@ -177,8 +177,11 @@ void main() {
       member = memberSwitchB;
       repository.firstPageFails = true;
       container.invalidate(memberSessionProvider);
-      await container.pump();
-      await Future<void>.delayed(Duration.zero);
+      // The session, the account and then the feed settle one after another.
+      for (var i = 0; i < 10 && !shown().hasError; i++) {
+        expect(shown().hasValue && i > 0, isFalse);
+        await Future<void>.delayed(Duration.zero);
+      }
       expect(shown().hasError, isTrue);
       expect(shown().hasValue, isFalse);
     });

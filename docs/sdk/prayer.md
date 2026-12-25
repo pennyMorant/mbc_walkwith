@@ -7,8 +7,9 @@ This document covers prayer request submission and prayer request feeds.
 - Domain: `apps/mobile/lib/features/prayer/domain/prayer_request.dart`
 - DTO: `apps/mobile/lib/features/prayer/data/dto/prayer_request_dto.dart`
 - Repository: `apps/mobile/lib/features/prayer/data/prayer_repository.dart`
-  (`fetchPublicRequests`, `fetchMemberRequests`, `submitRequest`)
-- Read providers (public feed, the member's own requests):
+  (`fetchPublicRequests`, `fetchSharedRequests`, `fetchOwnRequests`,
+  `submitRequest`)
+- Read providers (public and shared feeds, the member's own requests):
   `apps/mobile/lib/features/prayer/application/prayer_request_providers.dart`;
   care requests: `apps/mobile/lib/features/care/application/care_requests_provider.dart`
 - Actions: `apps/mobile/lib/features/prayer/application/prayer_actions.dart`,
@@ -30,7 +31,7 @@ This document covers prayer request submission and prayer request feeds.
 ## SDK Rules
 
 - Public prayer requests can be visible without login; they come from
-  `GET /prayer-requests?limit=20`.
+  `GET /prayer-requests`, 20 at a time, and do not wait on the session.
 - Member requests require `MemberSession`.
 - Guests may submit prayer requests through `POST /prayer-requests`; members
   pass the bearer token to the same endpoint.
@@ -71,12 +72,17 @@ This document covers prayer request submission and prayer request feeds.
   (`prayerStatusSchema`, `prayerVisibilitySchema`). The request sheet picks a
   `PrayerVisibility`, the repository serializes it through its wire, and the
   card maps every status and visibility with exhaustive switches.
-- Member-visible requests combine the member's own
-  `GET /member/prayer-requests?limit=20` and the shared
-  `GET /member/prayer-requests/shared?limit=20`, two views of one backend
-  source of truth. If moderation changes between the two requests, dedupe by
-  id keeps the record with the latest `updatedAt`, then sorts the merged feed
-  by `createdAt` newest first.
+- A guest's wall is `publicPrayerFeedProvider`; a member's is
+  `sharedPrayerFeedProvider` (`GET /member/prayer-requests/shared`, which
+  includes the public requests) with their own requests. Both feeds load 20 at
+  a time: `loadMore` adds the next page, a failed page keeps the list and
+  offers a retry, and a refresh starts over.
+- `memberPrayerRequestsProvider` reads every page of
+  `GET /member/prayer-requests`: the "mine" tab, its count and the "mine" label
+  are the member's own requests only.
+- `prayerWall` (`domain/prayer_feed.dart`) merges the two, each request once
+  (the own copy wins), newest first. While the feed has further pages, own
+  requests older than its last loaded one wait for those pages.
 - Admin approve submits the final visibility, optional group scope, moderation
   note, and notification intent together. Notification delivery reads the
   canonical record returned by that moderation update.

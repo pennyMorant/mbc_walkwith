@@ -1,5 +1,6 @@
 import type { AppConfig } from "../../config/env.js";
 import { appError } from "../../shared/http/app-error.js";
+import type { StripeChargeRefunds } from "./stripe-giving.provider.js";
 
 type StripeBalanceTransaction = {
   id: string;
@@ -35,13 +36,45 @@ export class StripeGivingFinanceClient {
 
   async listPayoutChargeIds(payoutId: string): Promise<string[]> {
     const chargeIds = new Set<string>();
+    await this.readEveryPage(
+      "/v1/balance_transactions",
+      { payout: payoutId },
+      (item) => {
+        const source = optionalString(item, "source");
+        if (source && optionalString(item, "type") === "charge") {
+          chargeIds.add(source);
+        }
+      }
+    );
+    return [...chargeIds];
+  }
+
+  /** The sum of the charge's refunds that were not canceled and did not fail. */
+  async readChargeRefunds(chargeId: string): Promise<StripeChargeRefunds> {
+    const readAt = new Date();
+    let refundedAmountCents = 0;
+    await this.readEveryPage("/v1/refunds", { charge: chargeId }, (refund) => {
+      const status = requireString(refund, "status");
+      const amountCents = requireNumber(refund, "amount");
+      if (status !== "failed" && status !== "canceled") {
+        refundedAmountCents += amountCents;
+      }
+    });
+    return { refundedAmountCents, readAt };
+  }
+
+  private async readEveryPage(
+    path: string,
+    filters: Record<string, string>,
+    read: (item: Record<string, unknown>) => void
+  ): Promise<void> {
     let startingAfter: string | null = null;
     do {
-      const query = new URLSearchParams({ payout: payoutId, limit: "100" });
+      const query = new URLSearchParams({ ...filters, limit: "100" });
       if (startingAfter) {
         query.set("starting_after", startingAfter);
       }
-      const page = await this.request(`/v1/balance_transactions?${query}`);
+      const page = await this.request(`${path}?${query}`);
       const items = Array.isArray(page.data) ? page.data : null;
       if (!items) {
         throw invalidStripeFinanceResponse("data");
@@ -50,13 +83,10 @@ export class StripeGivingFinanceClient {
         if (!isRecord(item)) {
           throw invalidStripeFinanceResponse("data[]");
         }
-        const source = optionalString(item, "source");
-        if (source && optionalString(item, "type") === "charge") {
-          chargeIds.add(source);
-        }
+        read(item);
       }
       if (page.has_more !== true) {
-        break;
+        return;
       }
       const last = items.at(-1);
       if (!isRecord(last)) {
@@ -64,7 +94,6 @@ export class StripeGivingFinanceClient {
       }
       startingAfter = requireString(last, "id");
     } while (startingAfter);
-    return [...chargeIds];
   }
 
   private async request(path: string): Promise<Record<string, unknown>> {

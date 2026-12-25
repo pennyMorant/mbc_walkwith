@@ -67,6 +67,7 @@ export class InMemoryAdminAuthRepository implements AdminAuthRepository {
       status: input.status,
       passwordHash: input.passwordHash,
       passwordUpdatedAt: now,
+      sessionVersion: 1,
       lastLoginAt: null,
       createdAt: now,
       updatedAt: now
@@ -107,6 +108,10 @@ export class InMemoryAdminAuthRepository implements AdminAuthRepository {
         name: input.name ?? before.name,
         role: input.role ?? before.role,
         status: input.status ?? before.status,
+        sessionVersion:
+          input.status === "disabled"
+            ? before.sessionVersion + 1
+            : before.sessionVersion,
         updatedAt: now
       };
       if (
@@ -147,6 +152,7 @@ export class InMemoryAdminAuthRepository implements AdminAuthRepository {
         ...existing,
         passwordHash: input.passwordHash,
         passwordUpdatedAt: input.updatedAt,
+        sessionVersion: existing.sessionVersion + 1,
         updatedAt: input.updatedAt
       };
       this.users.set(adminUserId, user);

@@ -139,7 +139,14 @@ export class PostgresAdminAuthRepository implements AdminAuthRepository {
       const now = new Date();
       const [row] = await transaction
         .update(adminUsers)
-        .set({ ...changes, updatedAt: now })
+        .set({
+          ...changes,
+          sessionVersion:
+            input.status === "disabled"
+              ? existing.sessionVersion + 1
+              : existing.sessionVersion,
+          updatedAt: now
+        })
         .where(eq(adminUsers.id, adminUserId))
         .returning();
       if (!row) {
@@ -180,6 +187,7 @@ export class PostgresAdminAuthRepository implements AdminAuthRepository {
         .set({
           passwordHash: input.passwordHash,
           passwordUpdatedAt: input.updatedAt,
+          sessionVersion: existing.sessionVersion + 1,
           updatedAt: input.updatedAt
         })
         .where(eq(adminUsers.id, adminUserId))
@@ -379,6 +387,7 @@ function userFromRow(row: AdminUserRow): AdminUserRecord {
     status: row.status,
     passwordHash: row.passwordHash,
     passwordUpdatedAt: row.passwordUpdatedAt,
+    sessionVersion: row.sessionVersion,
     lastLoginAt: row.lastLoginAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
