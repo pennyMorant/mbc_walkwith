@@ -80,8 +80,9 @@ export class ApiRequestError extends Error {
    * The backend's own message, when it wrote one for this failure: not for
    * a 5xx (always the masked `Internal server error.`) or the shared HTTP
    * layer's generic codes (`genericApiErrorCodes`), whose text is for
-   * developers, or a submission conflict, whose text does not know that the
-   * form can be submitted again.
+   * developers, a code with its own localized copy (`localizedCodes`), or a
+   * submission conflict, whose text does not know that the form can be
+   * submitted again.
    */
   get backendMessage(): string | null {
     if (this.kind !== "backend" || this.statusCode >= 500) {
@@ -89,6 +90,7 @@ export class ApiRequestError extends Error {
     }
     if (
       this.isSubmissionConflict ||
+      (this.code && localizedCodes.has(this.code)) ||
       (this.code && genericCodes.has(this.code))
     ) {
       return null;
@@ -157,6 +159,12 @@ const genericCodes: ReadonlySet<string> = new Set(
   Object.values(genericApiErrorCodes)
 );
 
+/** Backend refusals the admin Web explains in the reader's language. */
+const localizedCodes: ReadonlyMap<string, ApiErrorMessageKey> = new Map([
+  ["admin_last_active_owner", "apiError.lastActiveOwner"],
+  ["admin_refresh_token_superseded", "apiError.sessionRefreshing"]
+]);
+
 export function isApiRequestError(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError;
 }
@@ -176,6 +184,10 @@ export function apiErrorMessageKey(
   }
   if (error.isSubmissionConflict) {
     return "apiError.alreadySubmitted";
+  }
+  const localizedKey = error.code ? localizedCodes.get(error.code) : undefined;
+  if (localizedKey) {
+    return localizedKey;
   }
   const { category, statusCode } = error;
   if (category === "authentication_required" || statusCode === 401) {

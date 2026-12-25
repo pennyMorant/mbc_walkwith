@@ -26,8 +26,8 @@ type DataSchema<T> = {
 };
 
 export class ApiClient {
-  private readonly refreshSession = createSingleFlightSessionRefresh(() =>
-    performAdminSessionRefresh(this.baseUrl)
+  private readonly refreshSession = createSingleFlightSessionRefresh(
+    (rejectedToken) => performAdminSessionRefresh(this.baseUrl, rejectedToken)
   );
 
   constructor(private readonly baseUrl = appConfig.apiBaseUrl) {}
@@ -236,7 +236,9 @@ export class ApiClient {
       path !== "/admin/auth/login" &&
       path !== "/admin/auth/refresh"
     ) {
-      const refreshed = await this.refreshSession();
+      const refreshed = await this.refreshSession(
+        headers.authorization?.replace("Bearer ", "") ?? null
+      );
       if (refreshed) {
         headers.authorization = `Bearer ${refreshed}`;
         response = await fetchApi(`${this.baseUrl}${path}`, init);

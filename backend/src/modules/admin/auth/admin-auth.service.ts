@@ -13,11 +13,22 @@ import jwt from "jsonwebtoken";
 
 import type { AppConfig } from "../../../config/env.js";
 import { verifySignedToken } from "../../../shared/security/signed_token.js";
-import type { AdminAuthRepository, AdminUserRecord } from "./admin-auth.repository.js";
+import {
+  adminUserCreateAudit,
+  adminUserPasswordAudit,
+  adminUserUpdateAudit
+} from "../users/admin_user_audit.js";
+import { adminLastActiveOwner } from "../users/admin-user-errors.js";
+import type {
+  AdminAuthRepository,
+  AdminUserRecord,
+  NewRefreshToken
+} from "./admin-auth.repository.js";
 import {
   adminCredentialsInvalid,
   adminCurrentPasswordInvalid,
   adminRefreshTokenInvalid,
+  adminRefreshTokenSuperseded,
   adminSessionInvalid,
   adminUserEmailConflict,
   adminUserInactive
@@ -36,6 +47,8 @@ type AdminTokenPayload = {
   status: AdminUser["status"];
   jti: string;
   type: "admin_access";
+  /** The password the session was signed in with (`passwordVersion`). */
+  passwordVersion: number | null;
 };
 
 export type VerifiedAdminAccessToken = {
@@ -63,24 +76,29 @@ export class AdminAuthService {
     const existing = await this.repository.findUserByEmail(
       this.config.devAdminEmail
     );
-    if (existing) {
-      if (!existing.passwordHash) {
-        await this.repository.setUserPassword(
-          existing.id,
-          await hashPassword(this.config.devAdminPassword),
-          new Date()
-        );
-      }
+    if (existing?.passwordHash) {
       return;
     }
-
-    await this.repository.createUser({
-      email: this.config.devAdminEmail,
-      name: "Development Admin",
-      role: "owner",
-      status: "active",
-      passwordHash: await hashPassword(this.config.devAdminPassword)
-    });
+    const passwordHash = await hashPassword(this.config.devAdminPassword);
+    if (existing) {
+      await this.repository.setPassword(
+        existing.id,
+        { passwordHash, updatedAt: new Date(), revokedReason: "password_reset" },
+        (user) => adminUserPasswordAudit(null, "admin.user.reset_password", user)
+      );
+      return;
+    }
+    // Null when another API process starting with this one created it first.
+    await this.repository.createUser(
+      {
+        email: this.config.devAdminEmail,
+        name: "Development Admin",
+        role: "owner",
+        status: "active",
+        passwordHash
+      },
+      (user) => adminUserCreateAudit(null, user)
+    );
   }
 
   async login(
@@ -96,8 +114,17 @@ export class AdminAuthService {
       throw adminCredentialsInvalid();
     }
 
-    await this.repository.recordLogin(user.id, new Date());
-    return this.createSession(user, randomUUID(), context);
+    const refreshToken = newRefreshToken();
+    const signedIn = await this.repository.startSession(
+      user.id,
+      user.passwordHash,
+      { ...refreshTokenRow(refreshToken, context), familyId: randomUUID() },
+      new Date()
+    );
+    if (!signedIn) {
+      throw adminCredentialsInvalid();
+    }
+    return this.sessionFor(signedIn, refreshToken);
   }
 
   async listUsers(): Promise<AdminUser[]> {
@@ -127,59 +154,62 @@ export class AdminAuthService {
       : null;
   }
 
-  async createUser(input: AdminCreateUserRequest): Promise<AdminUser> {
-    const existing = await this.repository.findUserByEmail(input.email);
-    if (existing) {
+  async createUser(
+    input: AdminCreateUserRequest,
+    actorAdminUserId: string | null
+  ): Promise<AdminUser> {
+    const user = await this.repository.createUser(
+      {
+        email: input.email,
+        name: input.name,
+        role: input.role,
+        status: "active",
+        passwordHash: await hashPassword(input.password)
+      },
+      (created) => adminUserCreateAudit(actorAdminUserId, created)
+    );
+    if (!user) {
       throw adminUserEmailConflict(input.email);
     }
-
-    const user = await this.repository.createUser({
-      email: input.email,
-      name: input.name,
-      role: input.role,
-      status: "active",
-      passwordHash: await hashPassword(input.password)
-    });
     return toAdminUser(user);
   }
 
   async updateUser(
     adminUserId: string,
-    input: AdminUpdateUserRequest
+    input: AdminUpdateUserRequest,
+    actorAdminUserId: string | null
   ): Promise<AdminUser | null> {
-    const updated = await this.repository.updateUser(adminUserId, input);
-    if (updated && input.status === "disabled") {
-      await this.repository.revokeRefreshTokensForUser(
-        adminUserId,
-        new Date(),
-        "admin_user_disabled"
-      );
+    const result = await this.repository.updateUser(
+      adminUserId,
+      input,
+      (change) => adminUserUpdateAudit(actorAdminUserId, change)
+    );
+    if (result.status === "last_active_owner") {
+      throw adminLastActiveOwner(adminUserId);
     }
-    return updated ? toAdminUser(updated) : null;
+    return result.status === "saved" ? toAdminUser(result.user) : null;
   }
 
   async resetPassword(
     adminUserId: string,
-    password: string
+    password: string,
+    actorAdminUserId: string | null
   ): Promise<AdminUser | null> {
-    const user = await this.repository.findUserById(adminUserId);
-    if (!user) {
-      return null;
-    }
-
-    await this.repository.setUserPassword(
+    const user = await this.repository.setPassword(
       adminUserId,
-      await hashPassword(password),
-      new Date()
+      {
+        passwordHash: await hashPassword(password),
+        updatedAt: new Date(),
+        revokedReason: "password_reset"
+      },
+      (updated) =>
+        adminUserPasswordAudit(
+          actorAdminUserId,
+          "admin.user.reset_password",
+          updated
+        )
     );
-    await this.repository.revokeRefreshTokensForUser(
-      adminUserId,
-      new Date(),
-      "password_reset"
-    );
-
-    const updated = await this.repository.findUserById(adminUserId);
-    return updated ? toAdminUser(updated) : null;
+    return user ? toAdminUser(user) : null;
   }
 
   async changePassword(
@@ -192,102 +222,66 @@ export class AdminAuthService {
       throw adminCurrentPasswordInvalid();
     }
 
-    await this.repository.setUserPassword(
+    const updated = await this.repository.setPassword(
       adminUserId,
-      await hashPassword(newPassword),
-      new Date()
+      {
+        passwordHash: await hashPassword(newPassword),
+        updatedAt: new Date(),
+        revokedReason: "password_changed",
+        verifiedPasswordHash: user.passwordHash
+      },
+      (changed) =>
+        adminUserPasswordAudit(
+          adminUserId,
+          "admin.user.change_password",
+          changed
+        )
     );
-    await this.repository.revokeRefreshTokensForUser(
-      adminUserId,
-      new Date(),
-      "password_changed"
-    );
-
-    const updated = await this.repository.findUserById(adminUserId);
-    return toAdminUser(updated ?? user);
+    if (!updated) {
+      throw adminCurrentPasswordInvalid();
+    }
+    return toAdminUser(updated);
   }
 
   async refresh(
     refreshToken: string,
     context: TokenContext
   ): Promise<AdminRefreshTokenResponse> {
-    const tokenHash = hashToken(refreshToken);
-    const existingToken = await this.repository.findRefreshTokenByHash(tokenHash);
-    if (!existingToken) {
-      throw adminRefreshTokenInvalid(
-        "not_found",
-        "Admin refresh token is invalid."
-      );
-    }
-
-    const now = new Date();
-    if (existingToken.revokedAt !== null) {
-      await this.repository.revokeRefreshTokenFamily(
-        existingToken.familyId,
-        now,
-        "refresh_token_reuse"
-      );
-      throw adminRefreshTokenInvalid(
-        "revoked",
-        "Admin refresh token has been revoked."
-      );
-    }
-
-    if (existingToken.expiresAt.getTime() <= now.getTime()) {
-      await this.repository.revokeRefreshToken(
-        existingToken.id,
-        now,
-        "refresh_token_expired"
-      );
-      throw adminRefreshTokenInvalid(
-        "expired",
-        "Admin refresh token has expired."
-      );
-    }
-
-    const user = await this.repository.findUserById(existingToken.adminUserId);
-    if (!user || user.status !== "active") {
-      await this.repository.revokeRefreshTokenFamily(
-        existingToken.familyId,
-        now,
-        "admin_user_inactive"
-      );
-      throw adminUserInactive();
-    }
-
-    const session = await this.createSession(
-      user,
-      existingToken.familyId,
-      context
+    const replacement = newRefreshToken();
+    const result = await this.repository.rotateRefreshToken(
+      hashToken(refreshToken),
+      refreshTokenRow(replacement, context),
+      new Date()
     );
-    const replacement = await this.repository.findRefreshTokenByHash(
-      hashToken(session.refreshToken)
-    );
-    await this.repository.revokeRefreshToken(
-      existingToken.id,
-      now,
-      "refresh_token_rotated",
-      replacement?.id
-    );
-    return session;
+    switch (result.status) {
+      case "rotated":
+        return this.sessionFor(result.user, replacement);
+      case "superseded":
+        throw adminRefreshTokenSuperseded();
+      case "not_found":
+        throw adminRefreshTokenInvalid(
+          "not_found",
+          "Admin refresh token is invalid."
+        );
+      case "reused":
+        throw adminRefreshTokenInvalid(
+          "revoked",
+          "Admin refresh token has been revoked."
+        );
+      case "expired":
+        throw adminRefreshTokenInvalid(
+          "expired",
+          "Admin refresh token has expired."
+        );
+      case "user_inactive":
+        throw adminUserInactive();
+    }
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
-    if (!refreshToken) {
-      return;
+    if (refreshToken) {
+      await this.repository.endSession(hashToken(refreshToken), new Date());
     }
-
-    const existingToken = await this.repository.findRefreshTokenByHash(
-      hashToken(refreshToken)
-    );
-    if (!existingToken || existingToken.revokedAt !== null) {
-      return;
-    }
-    await this.repository.revokeRefreshToken(
-      existingToken.id,
-      new Date(),
-      "logout"
-    );
   }
 
   async revokeAccessToken(
@@ -333,6 +327,12 @@ export class AdminAuthService {
     if (!currentUser || currentUser.status !== "active") {
       throw adminUserInactive();
     }
+    if (payload.passwordVersion !== passwordVersion(currentUser)) {
+      throw adminSessionInvalid(
+        "Admin password has changed. Sign in again.",
+        "password_changed"
+      );
+    }
 
     return {
       tokenId: payload.jti,
@@ -341,21 +341,10 @@ export class AdminAuthService {
     };
   }
 
-  private async createSession(
+  private sessionFor(
     user: AdminUserRecord,
-    familyId: string,
-    context: TokenContext
-  ): Promise<AdminLoginResponse> {
-    const refreshToken = randomBytes(32).toString("base64url");
-    const refreshTokenRecord = await this.repository.createRefreshToken({
-      adminUserId: user.id,
-      tokenHash: hashToken(refreshToken),
-      familyId,
-      expiresAt: new Date(Date.now() + refreshTokenExpiresInSeconds * 1000),
-      ipAddress: context.ipAddress,
-      userAgent: context.userAgent
-    });
-
+    refreshToken: string
+  ): AdminLoginResponse {
     const accessToken = jwt.sign(
       {
         sub: user.id,
@@ -364,13 +353,12 @@ export class AdminAuthService {
         role: user.role,
         status: user.status,
         jti: randomUUID(),
-        type: "admin_access"
+        type: "admin_access",
+        passwordVersion: passwordVersion(user)
       } satisfies AdminTokenPayload,
       this.config.authSecret,
       { expiresIn: accessTokenExpiresInSeconds }
     );
-
-    void refreshTokenRecord;
 
     return {
       accessToken,
@@ -388,6 +376,32 @@ export function permissionsForUser(user: AdminUser): AdminPermission[] {
 
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("base64url");
+}
+
+function newRefreshToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+function refreshTokenRow(
+  refreshToken: string,
+  context: TokenContext
+): NewRefreshToken {
+  return {
+    tokenHash: hashToken(refreshToken),
+    expiresAt: new Date(Date.now() + refreshTokenExpiresInSeconds * 1000),
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent
+  };
+}
+
+/**
+ * Names the account's current password in its access tokens, so a new
+ * password ends them at once. Compared for equality: a token's own issue
+ * time counts whole seconds, which cannot order a sign-in and a password
+ * change within the same second.
+ */
+function passwordVersion(user: AdminUserRecord): number | null {
+  return user.passwordUpdatedAt?.getTime() ?? null;
 }
 
 function toAdminUser(user: AdminUserRecord): AdminUser {

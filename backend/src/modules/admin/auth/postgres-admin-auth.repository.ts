@@ -1,20 +1,32 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 
-import type { AppDb } from "../../../shared/db/client.js";
+import type { AppDb, AppTransaction } from "../../../shared/db/client.js";
 import {
   adminAccessTokenRevocations,
   adminRefreshTokens,
   adminUsers
 } from "../../../shared/db/schema/admin.js";
+import type { AuditLogBuilder } from "../../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../../audit/postgres-audit.repository.js";
 import type {
   AccessTokenRevocationInput,
   AdminAuthRepository,
+  AdminUserChange,
   AdminUserRecord,
+  AdminUserUpdateResult,
   CreateAdminUserInput,
-  CreateRefreshTokenInput,
+  NewRefreshToken,
   RefreshTokenRecord,
+  RotateRefreshTokenResult,
+  SetPasswordInput,
   UpdateAdminUserInput
 } from "./admin-auth.repository.js";
+import {
+  decideRefresh,
+  isActiveOwner,
+  mayRemoveOwner,
+  refreshTokenRotatedReason
+} from "./admin_session_rules.js";
 
 export class PostgresAdminAuthRepository implements AdminAuthRepository {
   constructor(private readonly db: AppDb) {}
@@ -45,143 +57,243 @@ export class PostgresAdminAuthRepository implements AdminAuthRepository {
     return row ? userFromRow(row) : null;
   }
 
-  async createUser(input: CreateAdminUserInput): Promise<AdminUserRecord> {
+  async createUser(
+    input: CreateAdminUserInput,
+    audit: AuditLogBuilder<AdminUserRecord>
+  ): Promise<AdminUserRecord | null> {
     const now = new Date();
-    const [row] = await this.db
-      .insert(adminUsers)
-      .values({
-        email: normalizeEmail(input.email),
-        name: input.name,
-        role: input.role,
-        status: input.status,
-        passwordHash: input.passwordHash,
-        passwordUpdatedAt: now,
-        createdAt: now,
-        updatedAt: now
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create admin user.");
-    }
-    return userFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(adminUsers)
+        .values({
+          email: normalizeEmail(input.email),
+          name: input.name,
+          role: input.role,
+          status: input.status,
+          passwordHash: input.passwordHash,
+          passwordUpdatedAt: now,
+          createdAt: now,
+          updatedAt: now
+        })
+        .onConflictDoNothing({ target: adminUsers.email })
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const user = userFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(user));
+      return user;
+    });
   }
 
   async updateUser(
     adminUserId: string,
-    input: UpdateAdminUserInput
-  ): Promise<AdminUserRecord | null> {
-    const [row] = await this.db
-      .update(adminUsers)
-      .set({
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.role !== undefined ? { role: input.role } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
-        updatedAt: new Date()
-      })
-      .where(eq(adminUsers.id, adminUserId))
-      .returning();
-    return row ? userFromRow(row) : null;
-  }
-
-  async setUserPassword(
-    adminUserId: string,
-    passwordHash: string,
-    updatedAt: Date
-  ): Promise<void> {
-    await this.db
-      .update(adminUsers)
-      .set({
-        passwordHash,
-        passwordUpdatedAt: updatedAt,
-        updatedAt
-      })
-      .where(eq(adminUsers.id, adminUserId));
-  }
-
-  async recordLogin(adminUserId: string, loggedInAt: Date): Promise<void> {
-    await this.db
-      .update(adminUsers)
-      .set({ lastLoginAt: loggedInAt, updatedAt: loggedInAt })
-      .where(eq(adminUsers.id, adminUserId));
-  }
-
-  async createRefreshToken(
-    input: CreateRefreshTokenInput
-  ): Promise<RefreshTokenRecord> {
-    const [row] = await this.db
-      .insert(adminRefreshTokens)
-      .values({
-        adminUserId: input.adminUserId,
-        tokenHash: input.tokenHash,
-        familyId: input.familyId,
-        expiresAt: input.expiresAt,
-        ipAddress: input.ipAddress,
-        userAgent: input.userAgent
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create admin refresh token.");
-    }
-    return refreshTokenFromRow(row);
-  }
-
-  async findRefreshTokenByHash(
-    tokenHash: string
-  ): Promise<RefreshTokenRecord | null> {
-    const [row] = await this.db
-      .select()
-      .from(adminRefreshTokens)
-      .where(eq(adminRefreshTokens.tokenHash, tokenHash))
-      .limit(1);
-    return row ? refreshTokenFromRow(row) : null;
-  }
-
-  async revokeRefreshToken(
-    tokenId: string,
-    revokedAt: Date,
-    reason: string,
-    replacedByTokenId?: string
-  ): Promise<void> {
-    await this.db
-      .update(adminRefreshTokens)
-      .set({
-        revokedAt,
-        revokedReason: reason,
-        replacedByTokenId
-      })
-      .where(eq(adminRefreshTokens.id, tokenId));
-  }
-
-  async revokeRefreshTokenFamily(
-    familyId: string,
-    revokedAt: Date,
-    reason: string
-  ): Promise<void> {
-    await this.db
-      .update(adminRefreshTokens)
-      .set({ revokedAt, revokedReason: reason })
-      .where(
-        and(
-          eq(adminRefreshTokens.familyId, familyId),
-          isNull(adminRefreshTokens.revokedAt)
+    input: UpdateAdminUserInput,
+    audit: AuditLogBuilder<AdminUserChange>
+  ): Promise<AdminUserUpdateResult> {
+    return this.db.transaction(async (transaction) => {
+      // A change that can take an owner away also locks the active owners,
+      // so two owners cannot remove each other at once. Ordered by id, so
+      // two such changes cannot deadlock.
+      const ownerAtRisk = mayRemoveOwner(input);
+      const locked = await transaction
+        .select()
+        .from(adminUsers)
+        .where(
+          ownerAtRisk
+            ? or(
+                eq(adminUsers.id, adminUserId),
+                and(
+                  eq(adminUsers.role, "owner"),
+                  eq(adminUsers.status, "active")
+                )
+              )
+            : eq(adminUsers.id, adminUserId)
         )
-      );
-  }
-
-  async revokeRefreshTokensForUser(
-    adminUserId: string,
-    revokedAt: Date,
-    reason: string
-  ): Promise<void> {
-    await this.db
-      .update(adminRefreshTokens)
-      .set({ revokedAt, revokedReason: reason })
-      .where(
-        and(
+        .orderBy(adminUsers.id)
+        .for("update");
+      const existing = locked.find((row) => row.id === adminUserId);
+      if (!existing) {
+        return { status: "not_found" as const };
+      }
+      if (
+        ownerAtRisk &&
+        isActiveOwner(existing) &&
+        !locked.some((row) => row.id !== adminUserId && isActiveOwner(row))
+      ) {
+        return { status: "last_active_owner" as const };
+      }
+      const before = userFromRow(existing);
+      const changes = {
+        name: input.name ?? existing.name,
+        role: input.role ?? existing.role,
+        status: input.status ?? existing.status
+      };
+      if (
+        changes.name === existing.name &&
+        changes.role === existing.role &&
+        changes.status === existing.status
+      ) {
+        return { status: "saved" as const, user: before };
+      }
+      const now = new Date();
+      const [row] = await transaction
+        .update(adminUsers)
+        .set({ ...changes, updatedAt: now })
+        .where(eq(adminUsers.id, adminUserId))
+        .returning();
+      if (!row) {
+        throw new Error("Admin user update returned no row.");
+      }
+      if (row.status === "disabled") {
+        await revokeTokens(
+          transaction,
           eq(adminRefreshTokens.adminUserId, adminUserId),
-          isNull(adminRefreshTokens.revokedAt)
-        )
+          now,
+          "admin_user_disabled"
+        );
+      }
+      const after = userFromRow(row);
+      await new PostgresAuditRepository(transaction).record(
+        audit({ before, after })
       );
+      return { status: "saved" as const, user: after };
+    });
+  }
+
+  async setPassword(
+    adminUserId: string,
+    input: SetPasswordInput,
+    audit: AuditLogBuilder<AdminUserRecord>
+  ): Promise<AdminUserRecord | null> {
+    return this.db.transaction(async (transaction) => {
+      const existing = await lockUser(transaction, adminUserId);
+      if (
+        !existing ||
+        (input.verifiedPasswordHash !== undefined &&
+          existing.passwordHash !== input.verifiedPasswordHash)
+      ) {
+        return null;
+      }
+      const [row] = await transaction
+        .update(adminUsers)
+        .set({
+          passwordHash: input.passwordHash,
+          passwordUpdatedAt: input.updatedAt,
+          updatedAt: input.updatedAt
+        })
+        .where(eq(adminUsers.id, adminUserId))
+        .returning();
+      if (!row) {
+        throw new Error("Admin password update returned no row.");
+      }
+      await revokeTokens(
+        transaction,
+        eq(adminRefreshTokens.adminUserId, adminUserId),
+        input.updatedAt,
+        input.revokedReason
+      );
+      const user = userFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(user));
+      return user;
+    });
+  }
+
+  async startSession(
+    adminUserId: string,
+    verifiedPasswordHash: string,
+    token: NewRefreshToken & { familyId: string },
+    now: Date
+  ): Promise<AdminUserRecord | null> {
+    return this.db.transaction(async (transaction) => {
+      const user = await lockUser(transaction, adminUserId);
+      if (
+        !user ||
+        user.status !== "active" ||
+        user.passwordHash !== verifiedPasswordHash
+      ) {
+        return null;
+      }
+      await transaction
+        .update(adminUsers)
+        .set({ lastLoginAt: now, updatedAt: now })
+        .where(eq(adminUsers.id, adminUserId));
+      await transaction
+        .insert(adminRefreshTokens)
+        .values({ ...token, adminUserId });
+      return { ...user, lastLoginAt: now, updatedAt: now };
+    });
+  }
+
+  async rotateRefreshToken(
+    tokenHash: string,
+    replacement: NewRefreshToken,
+    now: Date
+  ): Promise<RotateRefreshTokenResult> {
+    return this.db.transaction(async (transaction) => {
+      const { user, token } = await lockSession(transaction, tokenHash);
+      const decision = decideRefresh(token, user, now);
+      switch (decision.status) {
+        case "not_found":
+        case "superseded":
+          return { status: decision.status };
+        case "expired":
+          await revokeTokens(
+            transaction,
+            eq(adminRefreshTokens.id, decision.token.id),
+            now,
+            "refresh_token_expired"
+          );
+          return { status: decision.status };
+        case "reused":
+        case "user_inactive":
+          await revokeTokens(
+            transaction,
+            eq(adminRefreshTokens.familyId, decision.token.familyId),
+            now,
+            decision.status === "reused"
+              ? "refresh_token_reuse"
+              : "admin_user_inactive"
+          );
+          return { status: decision.status };
+        case "rotate": {
+          const [created] = await transaction
+            .insert(adminRefreshTokens)
+            .values({
+              ...replacement,
+              adminUserId: decision.user.id,
+              familyId: decision.token.familyId
+            })
+            .returning({ id: adminRefreshTokens.id });
+          if (!created) {
+            throw new Error("Admin refresh token insert returned no row.");
+          }
+          await transaction
+            .update(adminRefreshTokens)
+            .set({
+              revokedAt: now,
+              revokedReason: refreshTokenRotatedReason,
+              replacedByTokenId: created.id
+            })
+            .where(eq(adminRefreshTokens.id, decision.token.id));
+          return { status: "rotated" as const, user: decision.user };
+        }
+      }
+    });
+  }
+
+  async endSession(tokenHash: string, now: Date): Promise<void> {
+    await this.db.transaction(async (transaction) => {
+      const { token } = await lockSession(transaction, tokenHash);
+      if (token) {
+        await revokeTokens(
+          transaction,
+          eq(adminRefreshTokens.familyId, token.familyId),
+          now,
+          "logout"
+        );
+      }
+    });
   }
 
   async createAccessTokenRevocation(
@@ -206,6 +318,53 @@ export class PostgresAdminAuthRepository implements AdminAuthRepository {
       .limit(1);
     return Boolean(row);
   }
+}
+
+async function lockUser(
+  transaction: AppTransaction,
+  adminUserId: string
+): Promise<AdminUserRecord | null> {
+  const [row] = await transaction
+    .select()
+    .from(adminUsers)
+    .where(eq(adminUsers.id, adminUserId))
+    .for("update");
+  return row ? userFromRow(row) : null;
+}
+
+/**
+ * The token and its admin, locked in the order every account change uses:
+ * the admin, then the token. A token never moves to another admin, so its
+ * owner can be read before the lock.
+ */
+async function lockSession(transaction: AppTransaction, tokenHash: string) {
+  const byHash = eq(adminRefreshTokens.tokenHash, tokenHash);
+  const [found] = await transaction
+    .select({ adminUserId: adminRefreshTokens.adminUserId })
+    .from(adminRefreshTokens)
+    .where(byHash);
+  if (!found) {
+    return { user: null, token: null };
+  }
+  const user = await lockUser(transaction, found.adminUserId);
+  const [row] = await transaction
+    .select()
+    .from(adminRefreshTokens)
+    .where(byHash)
+    .for("update");
+  return { user, token: row ? refreshTokenFromRow(row) : null };
+}
+
+async function revokeTokens(
+  transaction: AppTransaction,
+  which: SQL,
+  revokedAt: Date,
+  revokedReason: string
+): Promise<void> {
+  await transaction
+    .update(adminRefreshTokens)
+    .set({ revokedAt, revokedReason })
+    .where(and(which, isNull(adminRefreshTokens.revokedAt)));
 }
 
 type AdminUserRow = typeof adminUsers.$inferSelect;

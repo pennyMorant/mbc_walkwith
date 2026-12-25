@@ -37,7 +37,7 @@ export async function registerAdminUserRoutes(
     { preHandler: permissionPreHandler("users:manage") },
     async (request) => {
       const body = parseRequest(adminCreateUserRequestSchema, request.body);
-      return ok(await authService.createUser(body));
+      return ok(await authService.createUser(body, request.adminUser?.id ?? null));
     }
   );
 
@@ -47,7 +47,11 @@ export async function registerAdminUserRoutes(
     async (request, reply) => {
       const params = parseRequest(adminUserParamsSchema, request.params);
       const body = parseRequest(adminUpdateUserRequestSchema, request.body);
-      const user = await authService.updateUser(params.adminUserId, body);
+      const user = await authService.updateUser(
+        params.adminUserId,
+        body,
+        request.adminUser?.id ?? null
+      );
       if (!user) {
         throw adminUserNotFound(params.adminUserId);
       }
@@ -63,7 +67,8 @@ export async function registerAdminUserRoutes(
       const body = parseRequest(adminResetPasswordRequestSchema, request.body);
       const user = await authService.resetPassword(
         params.adminUserId,
-        body.password
+        body.password,
+        request.adminUser?.id ?? null
       );
       if (!user) {
         throw adminUserNotFound(params.adminUserId);

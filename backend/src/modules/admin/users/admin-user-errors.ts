@@ -13,3 +13,19 @@ export function adminUserNotFound(adminUserId: string) {
     nextAction: "refresh"
   });
 }
+
+/** Only owners manage admin accounts, so one must stay active. */
+export function adminLastActiveOwner(adminUserId: string) {
+  return appError({
+    code: "admin_last_active_owner",
+    category: "state_conflict",
+    sourceLayer: "feature",
+    statusCode: 409,
+    message:
+      "This is the last active owner. Make another active admin an owner first.",
+    recoverable: true,
+    retryable: false,
+    evidence: { adminUserId },
+    nextAction: "review_request"
+  });
+}

@@ -12,10 +12,19 @@ error body and the general handling rules are in
 - `admin_credentials_invalid`: admin email/password login failed.
 - `admin_current_password_invalid`: change-password current password check failed.
 - `admin_refresh_token_invalid`: refresh token is missing from the server store,
-  revoked, reused, or expired. Inspect `evidence.reason`.
-- `admin_session_invalid`: admin access token is invalid, expired, or revoked.
+  revoked, reused, or expired. Inspect `evidence.reason`. Reusing a replaced
+  token more than 10 seconds after its refresh revokes the whole session.
+- `admin_refresh_token_superseded` (`409`, retryable): another request, such
+  as a second tab, refreshed this session within the last 10 seconds. The
+  session goes on: use the access token that refresh stored, or refresh again
+  with the current cookie.
+- `admin_session_invalid`: admin access token is invalid, expired, revoked, or
+  from before the account's current password (`evidence.reason`:
+  `password_changed`).
 - `admin_user_inactive`: admin user is disabled or no longer active.
 - `admin_user_email_conflict`: admin user email already exists.
+- `admin_last_active_owner` (`409`): the update would disable or demote the
+  last active owner; only owners manage admin accounts.
 - `admin_auth_rate_limit_exceeded`: admin login or refresh exceeded its IP or
   account window (`429`, category `rate_limited`, `nextAction: retry_later`).
   `evidence` carries `action`, `dimension`, and `retryAfterSeconds`; the

@@ -72,6 +72,10 @@
 - 已按此规则：Life 内容（创建、编辑、发布、送审、退回草稿、归档、下架和删除，
   `life_post.*`）。发布行记录通知意图（`notification.requested`，请求时还有 `type`：
   `life_post_published` 或 `weekly_bulletin_published`），不记录投递结果。
+- 已按此规则：后台账号（`admin.user.create`、`admin.user.update`（含停用）、
+  `admin.user.reset_password`、本人修改密码 `admin.user.change_password`；resource type
+  `admin_user`）。快照只有姓名、角色和状态，不含邮箱、密码或密码哈希。开发启动时自动
+  创建的 owner 没有 actor。没有实际变化的保存不写审计。
 - 已按此规则：门训（旅程创建和修改、阶段、任务、指派、任务进度，`discipleship.*`；
   进度行和它推导的指派状态在同一事务内，锁住指派行）。
 - 发布类改动（讲道发布、代祷批准、Life 发布）请求的通知在同一事务内排队

@@ -359,7 +359,9 @@ Surface rule:
   or permission scope can render role-scoped results. The cache identity includes
   token, administrator id, and normalized permissions. Concurrent expired requests
   share one Core-owned refresh operation so refresh-token rotation cannot incorrectly
-  end the session.
+  end the session. Tabs share the refresh cookie: a tab uses the session another tab
+  has already stored, and when the backend answers `admin_refresh_token_superseded` it
+  waits briefly for that session instead of signing out.
   Successful refreshes atomically synchronize the validated token, user, and
   permissions snapshot into the canonical auth store before the shell continues;
   partial or malformed persisted sessions are discarded as a whole. Refreshes and

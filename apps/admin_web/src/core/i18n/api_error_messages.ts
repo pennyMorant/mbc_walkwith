@@ -14,6 +14,8 @@ export type ApiErrorMessageKey =
   | "apiError.notFound"
   | "apiError.conflict"
   | "apiError.alreadySubmitted"
+  | "apiError.lastActiveOwner"
+  | "apiError.sessionRefreshing"
   | "apiError.tooLarge"
   | "apiError.rateLimited"
   | "apiError.invalidRequest"
@@ -36,6 +38,10 @@ export const apiErrorMessages: Record<
       "This changed after you opened it. Refresh and try again.",
     "apiError.alreadySubmitted":
       "This form was already submitted with other details, and that record was saved. Look for it in the reloaded list (check the filters). If you still need this one too, submit it again.",
+    "apiError.lastActiveOwner":
+      "This is the last active owner. Make another active account an owner first.",
+    "apiError.sessionRefreshing":
+      "Your session was just renewed in another tab. Try again.",
     "apiError.tooLarge": "The file or request is too large.",
     "apiError.rateLimited": "Too many requests. Wait a moment and try again.",
     "apiError.invalidRequest":
@@ -58,6 +64,10 @@ export const apiErrorMessages: Record<
       "Esto cambió después de que lo abriste. Actualiza e inténtalo de nuevo.",
     "apiError.alreadySubmitted":
       "Este formulario ya se envió con otros datos y ese registro se guardó. Búscalo en la lista actualizada (revisa los filtros). Si también necesitas este, envíalo de nuevo.",
+    "apiError.lastActiveOwner":
+      "Es el último propietario activo. Primero convierte otra cuenta activa en propietaria.",
+    "apiError.sessionRefreshing":
+      "Tu sesión se acaba de renovar en otra pestaña. Inténtalo de nuevo.",
     "apiError.tooLarge": "El archivo o la solicitud es demasiado grande.",
     "apiError.rateLimited":
       "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
@@ -78,6 +88,10 @@ export const apiErrorMessages: Record<
     "apiError.conflict": "内容在你打开后已被更改。请刷新后重试。",
     "apiError.alreadySubmitted":
       "这份表单已用其他内容提交过，那条记录已保存。请在已刷新的列表中查看（留意筛选条件）。如果仍需要当前这条，请再次提交。",
+    "apiError.lastActiveOwner":
+      "这是最后一个启用的所有者。请先将另一个启用的账号设为所有者。",
+    "apiError.sessionRefreshing":
+      "登录状态刚在另一个标签页更新，请重试。",
     "apiError.tooLarge": "文件或请求内容过大。",
     "apiError.rateLimited": "请求过于频繁，请稍后再试。",
     "apiError.invalidRequest": "服务器未接受该请求，请检查填写内容后重试。",
@@ -93,6 +107,10 @@ export const apiErrorMessages: Record<
     "apiError.conflict": "內容在你開啟後已被變更。請重新整理後重試。",
     "apiError.alreadySubmitted":
       "這份表單已用其他內容提交過，那筆記錄已儲存。請在已重新整理的列表中查看（留意篩選條件）。如果仍需要目前這筆，請再次提交。",
+    "apiError.lastActiveOwner":
+      "這是最後一個啟用的擁有者。請先將另一個啟用的帳號設為擁有者。",
+    "apiError.sessionRefreshing":
+      "登入狀態剛在另一個分頁更新，請重試。",
     "apiError.tooLarge": "檔案或請求內容過大。",
     "apiError.rateLimited": "請求過於頻繁，請稍後再試。",
     "apiError.invalidRequest": "伺服器未接受該請求，請檢查填寫內容後重試。",

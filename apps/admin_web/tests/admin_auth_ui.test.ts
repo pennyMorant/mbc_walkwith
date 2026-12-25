@@ -80,7 +80,7 @@ describe("admin authentication UI", () => {
     ).text();
 
     expect(client).toContain("createSingleFlightSessionRefresh");
-    expect(client).toContain("await this.refreshSession()");
+    expect(client).toContain("await this.refreshSession(");
     expect(client).toContain("performAdminSessionRefresh");
     expect(client).not.toContain("tryRefreshSession");
   });

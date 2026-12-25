@@ -141,11 +141,11 @@ describe("admin API client failures", () => {
     globalThis.fetch = (async () => {
       throw new TypeError("Failed to fetch");
     }) as unknown as typeof fetch;
-    const offline = await failureOf(performAdminSessionRefresh("https://api.example.test/v1"));
+    const offline = await failureOf(performAdminSessionRefresh("https://api.example.test/v1", null));
     expect(offline.kind).toBe("network");
 
     answer(() => new Response("<html>504 Gateway Time-out</html>", { status: 504 }));
-    const gateway = await failureOf(performAdminSessionRefresh("https://api.example.test/v1"));
+    const gateway = await failureOf(performAdminSessionRefresh("https://api.example.test/v1", null));
     expect(gateway.kind).toBe("unexpected_response");
     expect(gateway.statusCode).toBe(504);
   });
@@ -276,5 +276,23 @@ describe("admin API error messages", () => {
     expect(formatApiErrorMessage(new Error("Statement year is invalid."), translator("en"))).toBe(
       "Statement year is invalid."
     );
+  });
+});
+
+describe("refusals with their own localized copy", () => {
+  test("the last active owner reads in every admin language", () => {
+    const refusal = new ApiRequestError(
+      "This is the last active owner.",
+      409,
+      undefined,
+      { code: "admin_last_active_owner", category: "state_conflict" }
+    );
+
+    for (const locale of ["en", "es", "zh-Hans", "zh-Hant"] as const) {
+      const copy = apiErrorMessages[locale];
+      expect(
+        formatApiErrorMessage(refusal, (key) => copy[key as ApiErrorMessageKey])
+      ).toBe(copy["apiError.lastActiveOwner"]);
+    }
   });
 });

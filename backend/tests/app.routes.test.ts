@@ -564,15 +564,14 @@ describe("backend core and auth routes", () => {
       }
     });
 
-    expect(reuseResponse.statusCode).toBe(401);
+    // Replaced a moment ago: a late copy, see admin_session.routes.test.ts.
+    expect(reuseResponse.statusCode).toBe(409);
     expect(reuseResponse.json().error).toMatchObject({
-      code: "admin_refresh_token_invalid",
-      category: "authentication_required",
+      code: "admin_refresh_token_superseded",
+      category: "state_conflict",
       sourceLayer: "feature",
-      nextAction: "sign_in",
-      evidence: {
-        reason: "revoked"
-      }
+      retryable: true,
+      nextAction: "retry"
     });
 
     const missingRefreshTokenResponse = await app.inject({

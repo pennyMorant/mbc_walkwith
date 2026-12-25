@@ -14,7 +14,7 @@ import {
   notifyAdminSessionRefreshed
 } from "./auth_storage";
 
-type RefreshSession = () => Promise<string | null>;
+type RefreshSession = (rejectedToken: string | null) => Promise<string | null>;
 
 export type AdminRefreshFailureDisposition = "clear_session" | "keep_session";
 
@@ -34,31 +34,53 @@ export function adminRefreshFailureDisposition(
 export function createSingleFlightSessionRefresh(refresh: RefreshSession) {
   let activeRefresh: Promise<string | null> | null = null;
 
-  return () => {
+  return (rejectedToken: string | null) => {
     if (activeRefresh) {
       return activeRefresh;
     }
 
-    activeRefresh = refresh().finally(() => {
+    activeRefresh = refresh(rejectedToken).finally(() => {
       activeRefresh = null;
     });
     return activeRefresh;
   };
 }
 
+// How long a tab waits for the refresh another tab just made to be stored.
+const otherTabPollMs = 100;
+const otherTabPolls = 20;
+
+/**
+ * Renews the session after the API refused `rejectedToken`, and returns the
+ * access token to go on with, or null once signed out. Every tab shares one
+ * refresh cookie and one stored session, and the backend accepts each
+ * refresh token once, so a tab whose session another tab renewed uses that
+ * one. `wait` is a delay in milliseconds.
+ */
 export async function performAdminSessionRefresh(
-  baseUrl: string
+  baseUrl: string,
+  rejectedToken: string | null,
+  wait: (milliseconds: number) => Promise<void> = delay
 ): Promise<string | null> {
-  const response = await fetchApi(`${baseUrl}/admin/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      accept: "application/json",
-      "content-type": "application/json",
-      "x-client-platform": "admin"
-    },
-    body: JSON.stringify({})
-  });
+  const stored = localStorage.getItem(adminAccessTokenStorageKey);
+  if (stored && stored !== rejectedToken) {
+    return stored;
+  }
+
+  let response = await postRefresh(baseUrl);
+  if (response.status === 409) {
+    // Another tab sent the same refresh token first. Its answer is stored
+    // in a moment; if that tab closed before, the cookie may still have
+    // been replaced, so the refresh is tried once more.
+    for (let poll = 0; poll < otherTabPolls; poll += 1) {
+      await wait(otherTabPollMs);
+      const renewed = localStorage.getItem(adminAccessTokenStorageKey);
+      if (renewed !== stored) {
+        return renewed;
+      }
+    }
+    response = await postRefresh(baseUrl);
+  }
 
   if (!response.ok) {
     if (adminRefreshFailureDisposition(response.status) === "clear_session") {
@@ -79,4 +101,21 @@ export async function performAdminSessionRefresh(
   );
   notifyAdminSessionRefreshed();
   return session.accessToken;
+}
+
+function postRefresh(baseUrl: string) {
+  return fetchApi(`${baseUrl}/admin/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "x-client-platform": "admin"
+    },
+    body: JSON.stringify({})
+  });
+}
+
+function delay(milliseconds: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 }

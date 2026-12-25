@@ -1991,15 +1991,35 @@ Finance permission should be separate from content publishing permission.
 
 ### 11.1 Admin Auth
 
-First implementation status: development login backed by environment
-variables. Production should replace this with database-backed admin users,
-password hashing, MFA or managed identity, session revocation, and audit logs.
-Keep the endpoint shape stable for the admin web.
+Admin accounts, hashed passwords, and refresh tokens are stored in the
+database. Only `owner` holds `users:manage`.
 
 ```text
-POST /v1/admin/auth/login
-GET  /v1/admin/auth/me
+POST  /v1/admin/auth/login
+POST  /v1/admin/auth/refresh
+POST  /v1/admin/auth/logout
+GET   /v1/admin/auth/me
+POST  /v1/admin/auth/change-password
+GET   /v1/admin/users
+POST  /v1/admin/users
+PATCH /v1/admin/users/:adminUserId
+POST  /v1/admin/users/:adminUserId/reset-password
 ```
+
+Session rules:
+
+- Each refresh token renews its session once. A second use within 10 seconds
+  is refused with `409 admin_refresh_token_superseded` and changes nothing,
+  so two tabs refreshing at once stay signed in. Any later use is treated as
+  a stolen token: `401`, and every token of that session is revoked.
+- A new password (`change-password` or `reset-password`) revokes all refresh
+  tokens of the account and ends its access tokens at once. Disabling an
+  account does the same.
+- Logout revokes the whole session, also when it sends a token that a refresh
+  has just replaced.
+- An update that would leave no active owner is refused with
+  `409 admin_last_active_owner`.
+- Account changes commit with their audit row (`admin.user.*`).
 
 Login request:
 
@@ -2016,7 +2036,7 @@ Login response:
 {
   "data": {
     "accessToken": "<jwt>",
-    "expiresInSeconds": 28800,
+    "expiresInSeconds": 900,
     "user": {
       "id": "dev-admin",
       "email": "admin@mbc.local",

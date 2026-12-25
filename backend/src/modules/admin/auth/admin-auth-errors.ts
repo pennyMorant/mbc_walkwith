@@ -60,6 +60,23 @@ export function adminRefreshTokenInvalid(reason: string, message: string) {
   return adminUnauthorized("admin_refresh_token_invalid", message, { reason });
 }
 
+/**
+ * Another refresh of the same session replaced this token moments ago, such
+ * as one from a second tab. The session goes on with that refresh's answer.
+ */
+export function adminRefreshTokenSuperseded() {
+  return appError({
+    code: "admin_refresh_token_superseded",
+    category: "state_conflict",
+    sourceLayer: "feature",
+    statusCode: 409,
+    message: "This admin session was just refreshed by another request.",
+    recoverable: true,
+    retryable: true,
+    nextAction: "retry"
+  });
+}
+
 export function adminSessionInvalid(message: string, reason: string) {
   return adminUnauthorized("admin_session_invalid", message, { reason });
 }

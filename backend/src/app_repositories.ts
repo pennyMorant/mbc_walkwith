@@ -86,7 +86,7 @@ export function createAppRepositories(
     : new InMemorySermonProgressRepository();
   const adminAuthRepository = db
     ? new PostgresAdminAuthRepository(db)
-    : new InMemoryAdminAuthRepository();
+    : new InMemoryAdminAuthRepository(auditRepository);
   const bibleKnowledgeRepository = db
     ? new PostgresBibleKnowledgeRepository(db)
     : new InMemoryBibleKnowledgeRepository();

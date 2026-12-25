@@ -10,6 +10,7 @@ import type { AppLocale } from "./i18n";
 export const resourceMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     "resourceLabel.admin_auth": "Admin sign-in",
+    "resourceLabel.admin_user": "Admin account",
     "resourceLabel.ai_budget": "AI token limits",
     "resourceLabel.ai_policy": "AI model policy",
     "resourceLabel.ai_provider": "AI provider",
@@ -65,6 +66,7 @@ export const resourceMessages: Record<AppLocale, Record<string, string>> = {
   },
   es: {
     "resourceLabel.admin_auth": "Inicio de sesión del equipo",
+    "resourceLabel.admin_user": "Cuenta del equipo",
     "resourceLabel.ai_budget": "Límites de tokens de IA",
     "resourceLabel.ai_policy": "Política de modelos de IA",
     "resourceLabel.ai_provider": "Proveedor de IA",
@@ -120,6 +122,7 @@ export const resourceMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hans": {
     "resourceLabel.admin_auth": "后台登录",
+    "resourceLabel.admin_user": "后台账号",
     "resourceLabel.ai_budget": "AI 用量限额",
     "resourceLabel.ai_policy": "AI 模型策略",
     "resourceLabel.ai_provider": "AI 服务商",
@@ -175,6 +178,7 @@ export const resourceMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hant": {
     "resourceLabel.admin_auth": "後台登入",
+    "resourceLabel.admin_user": "後台帳號",
     "resourceLabel.ai_budget": "AI 用量限額",
     "resourceLabel.ai_policy": "AI 模型策略",
     "resourceLabel.ai_provider": "AI 服務商",

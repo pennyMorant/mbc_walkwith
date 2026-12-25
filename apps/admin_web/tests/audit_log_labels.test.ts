@@ -84,6 +84,9 @@ describe("audit log names", () => {
     expect(auditActionLabel(t, "sermon.reticulate_splines")).toBe("Sermon reticulate splines");
     expect(auditActionLabel(t, "discipleship.task_progress.update")).toBe("Updated task progress");
     expect(auditActionLabel(t, "giving.statement.download")).toBe("Downloaded");
+    expect(auditActionLabel(t, "admin.user.reset_password")).toBe("Reset a password");
+    expect(auditActionLabel(t, "admin.user.change_password")).toBe("Changed their own password");
+    expect(auditRecordTypeLabel(t, "admin_user")).toBe("Admin account");
     expect(auditRecordTypeLabel(t, "mystery_box")).toBe("Mystery box");
     expect(auditActorLabel(t, { actorUserId: null }, new Map())).toBe("System");
   });
