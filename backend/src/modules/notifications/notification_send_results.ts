@@ -59,19 +59,22 @@ export function retryDeviceIdsForResult(
 }
 
 /**
- * An attempt that was sent but whose outcome and audit row could not be
- * written. It waits for an admin (not the scheduler) and for the devices the
- * push did not reach.
+ * An attempt that was sent but whose outcome could not be written. Only the
+ * devices the push did not reach are left. The scheduler finishes an
+ * automatic attempt, unless it failed for good; an admin's, whose audit row
+ * is missing too, waits for an admin.
  */
 export function unrecordedDeliveryFailure(
   result: PushSendResult,
-  pendingDeviceIds: string[]
+  pendingDeviceIds: string[],
+  automatic: boolean
 ): NotificationDeliveryFailureInput {
   return {
     code: "notification_delivery_unrecorded",
     message:
       "The notification was sent but its outcome could not be recorded. Retry it to finish.",
-    retryable: false,
+    retryable:
+      automatic && (result.failed === 0 || pendingDeviceIds.length > 0),
     evidence: { result: publicSendResult(result) },
     pendingDeviceIds
   };

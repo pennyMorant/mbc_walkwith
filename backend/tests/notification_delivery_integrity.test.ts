@@ -129,6 +129,61 @@ describe("notification delivery integrity", () => {
     });
   });
 
+  it("does not push again to reached devices when an automatic send could not be recorded", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-14T12:00:00.000Z"));
+    const provider = new ScriptedPushProvider();
+    const harness = await createHarness(provider);
+    const [reached, missed] = harness.devices.map((device) => device.id);
+    const loseRecord = () =>
+      vi
+        .spyOn(harness.deliveries, "markAttemptResult")
+        .mockRejectedValueOnce(new Error("connection lost"));
+    const partly = async (devices: MemberPushDevice[]) => ({
+      ...successResult(devices),
+      sent: 1,
+      failed: 1,
+      retryDeviceIds: [missed!]
+    });
+
+    // Sent after the commit: reached one device of two.
+    provider.enqueue(partly);
+    loseRecord();
+    await expect(harness.publishSermon("unrecorded")).rejects.toThrow(
+      "connection lost"
+    );
+    const [task] = (await harness.deliveries.listTasks({ limit: 10 })).tasks;
+    expect(task).toMatchObject({
+      status: "retrying",
+      lastErrorCode: "notification_delivery_unrecorded"
+    });
+
+    // The scheduler reaches the other one, and is not recorded either.
+    vi.setSystemTime(new Date("2026-07-14T12:06:00.000Z"));
+    loseRecord();
+    await harness.service.retryDueDeliveries(10);
+    vi.setSystemTime(new Date("2026-07-14T12:12:00.000Z"));
+    await harness.service.retryDueDeliveries(10);
+    expect(provider.deviceIdsByCall.map((ids) => [...ids].sort())).toEqual([
+      [reached, missed].sort(),
+      [missed],
+      []
+    ]);
+    expect(await harness.deliveries.getTask(task!.id)).toMatchObject({
+      status: "sent"
+    });
+
+    // Refused for good by every device: nothing is left to retry.
+    provider.enqueue(async (devices) => ({
+      ...failureResult(devices),
+      retryDeviceIds: []
+    }));
+    loseRecord();
+    await expect(harness.publishSermon("refused")).rejects.toThrow();
+    const { tasks } = await harness.deliveries.listTasks({ limit: 10 });
+    expect(tasks.map((item) => item.status).sort()).toEqual(["failed", "sent"]);
+  });
+
   it("rejects a second manual retry while the delivery lease is active", async () => {
     const provider = new ScriptedPushProvider();
     provider.enqueue(async (devices) => failureResult(devices));

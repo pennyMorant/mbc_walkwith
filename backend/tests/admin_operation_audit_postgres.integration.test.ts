@@ -460,6 +460,7 @@ describeIfDatabase("admin operation audits in Postgres", () => {
             nextAttemptAt: new Date()
           })
         ).task.id;
+      const automatic = await newTask();
       const cancelled = await newTask();
       const retried = await newTask();
       await db
@@ -511,10 +512,35 @@ describeIfDatabase("admin operation audits in Postgres", () => {
             afterJson: { attempted: 1, sent: 1, failed: 0, revokedTokens: 0 }
           }
         ]);
+
+        // An automatic send whose record is lost: the scheduler finishes it
+        // with the device the push missed.
+        sentTo.length = 0;
+        const dedupeKey = (await deliveries.getTask(automatic))!.dedupeKey!;
+        await db
+          .update(notificationDeliveryTasks)
+          .set({ dedupeKey: `${dedupeKey}:en` })
+          .where(eq(notificationDeliveryTasks.id, automatic));
+        vi.spyOn(deliveries, "markAttemptResult").mockRejectedValueOnce(
+          new Error("connection lost")
+        );
+        await expect(service.deliverQueued(dedupeKey)).rejects.toThrow(
+          "connection lost"
+        );
+        const claim = await deliveries.claimTask(
+          automatic,
+          "due_retry",
+          new Date(Date.now() + 60 * 60_000)
+        );
+        expect(claim?.pendingDeviceIds).toEqual([missed.id]);
       } finally {
         await db
           .delete(notificationDeliveryTasks)
-          .where(inArray(notificationDeliveryTasks.id, [cancelled, retried]));
+          .where(inArray(notificationDeliveryTasks.id, [
+              automatic,
+              cancelled,
+              retried
+            ]));
       }
     }));
 });

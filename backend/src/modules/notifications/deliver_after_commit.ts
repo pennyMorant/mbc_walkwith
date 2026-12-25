@@ -7,7 +7,10 @@ import type { NotificationService } from "./notification.service.js";
  * notification_outbox.ts), now rather than at the retry scheduler's next
  * run. A failure is logged and does not fail the request: the change and its
  * queued tasks are committed, and the scheduler sends what this send did
- * not. The tasks' dedupe keys keep a repeated send from sending twice.
+ * not. A sender claims a task before it sends, so two do not send it at
+ * once, and a repeat sends only to the devices not yet reached. Only when
+ * nothing could be written after a push, not even that it failed, does the
+ * task come back with all its devices once the claim ends.
  */
 export async function deliverAfterCommit(
   log: Pick<FastifyBaseLogger, "info" | "warn">,

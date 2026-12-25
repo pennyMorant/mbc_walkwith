@@ -253,9 +253,7 @@ export class NotificationService {
         result,
         pendingTargets.map((target) => target.device)
       );
-      if (audit) {
-        unrecorded = unrecordedDeliveryFailure(result, retryDeviceIds);
-      }
+      unrecorded = unrecordedDeliveryFailure(result, retryDeviceIds, !audit);
       await this.deliveryRepository.markAttemptResult(
         task.id,
         claim.leaseId,
