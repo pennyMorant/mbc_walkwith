@@ -154,7 +154,10 @@ export const router = createRouter({
       name: "settings",
       component: () => import("./features/settings/pages/SettingsPage.vue"),
       meta: adminPageMeta("settings:read")
-    }
+    },
+    // An address no page has, such as an old bookmark, opens the first page
+    // the admin may use.
+    { path: "/:unknown(.*)*", redirect: "/" }
   ]
 });
 
