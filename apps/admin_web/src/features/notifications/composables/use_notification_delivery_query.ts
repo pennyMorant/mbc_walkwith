@@ -62,10 +62,11 @@ export function useNotificationDeliveryQuery(
     });
   }
 
+  /** Waits for a running refresh, which reading a further page would cancel. */
   function loadMore() {
     if (
       deliveriesQuery.hasNextPage.value &&
-      !deliveriesQuery.isFetchingNextPage.value
+      !deliveriesQuery.isFetching.value
     ) {
       return deliveriesQuery.fetchNextPage();
     }

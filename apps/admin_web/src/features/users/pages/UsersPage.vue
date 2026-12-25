@@ -210,10 +210,14 @@ const createErrors = createCheck.errors;
 const updateErrors = updateCheck.errors;
 const resetErrors = resetCheck.errors;
 const resetConfirmOpen = ref(false);
+const queryErrorMessage = computed(() =>
+  formatApiErrorMessage(usersQuery.error.value, t)
+);
 const listErrorMessage = computed(() =>
-  usersQuery.error.value
-    ? formatApiErrorMessage(usersQuery.error.value, t)
-    : ""
+  usersQuery.data.value === undefined ? queryErrorMessage.value : ""
+);
+const listRefreshErrorMessage = computed(() =>
+  usersQuery.data.value !== undefined ? queryErrorMessage.value : ""
 );
 
 function openUser(user: AdminUser) {
@@ -390,6 +394,7 @@ watch(drawer, (open) => {
           :users="users"
           :pending="usersQuery.isPending.value"
           :error-message="listErrorMessage"
+          :refresh-error-message="listRefreshErrorMessage"
           @open="openUser"
           @retry="usersQuery.refetch()"
         />

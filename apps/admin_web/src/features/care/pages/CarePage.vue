@@ -18,20 +18,16 @@ import {
   getCareRequest,
   listCareAssignees,
   listCareFollowUps,
-  listCareRequests,
-  updateCareRequest,
-  type CareRequestFilters
+  updateCareRequest
 } from "@/core/api/care";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
-import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
-import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
@@ -39,16 +35,15 @@ import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import CareRequestDrawer from "../components/CareRequestDrawer.vue";
 import CareRequestResults from "../components/CareRequestResults.vue";
 import { careStatusItems } from "../care_presenters";
+import { useCareListQuery } from "../composables/use_care_list_query";
 import {
-  careFilterSnapshot,
   careFollowUpPayloadFromForm,
   careRequestPayloadFromForm,
   createCareFollowUpEditorForm,
   createCareRequestEditorForm,
   dateTimeInputToIso,
   loadCareRequestEditorForm,
-  resetCareFollowUpEditorForm,
-  type CareFilterDraft
+  resetCareFollowUpEditorForm
 } from "../care_workspace_models";
 
 const queryClient = useQueryClient();
@@ -56,16 +51,15 @@ const authStore = useAdminAuthStore();
 const { t } = useI18n();
 const toast = useAdminToast();
 
-const createCareFilters = (): CareFilterDraft => ({ query: "", status: "" });
-const filters = reactive(createCareFilters());
-const filterState = useAdminFilters({
-  form: filters,
-  defaults: createCareFilters,
-  snapshot: (draft: CareFilterDraft): CareRequestFilters =>
-    careFilterSnapshot(draft),
-  searchKeys: ["query"]
-});
-const appliedFilters = filterState.applied;
+const {
+  filterState,
+  filters,
+  initialError,
+  pages,
+  refreshError,
+  requests,
+  requestsQuery
+} = useCareListQuery();
 const selectedRequest = ref<CareRequestAdmin | null>(null);
 const form = reactive(createCareRequestEditorForm());
 const followUpForm = reactive(createCareFollowUpEditorForm());
@@ -85,15 +79,6 @@ type CareFollowUpIntent = {
   payload: CareFollowUpCreateRequest;
 };
 
-const {
-  query: requestsQuery,
-  rows: requests,
-  pages
-} = usePagedListQuery({
-  queryKey: () => ["care-requests", appliedFilters.value] as const,
-  readPage: ([, filterSnapshot], cursor) =>
-    listCareRequests({ ...filterSnapshot, cursor })
-});
 const assigneesQuery = useQuery({
   queryKey: ["care-assignees"],
   queryFn: listCareAssignees
@@ -149,8 +134,12 @@ const followUpMutation = useMutation({
     if (!context || !isCurrentCareContext(context)) {
       return;
     }
-    const current = await getCareRequest(context.requestId);
-    if (isCurrentCareContext(context)) {
+    // The follow-up is saved even when this read fails; the reloaded list may
+    // still hold the request.
+    const current =
+      (await getCareRequest(context.requestId).catch(() => null)) ??
+      requests.value.find((request) => request.id === context.requestId);
+    if (current && isCurrentCareContext(context)) {
       selectedRequest.value = current;
       editor.refill("request", () => loadCareRequestEditorForm(form, current));
     }
@@ -199,9 +188,10 @@ const followUpCheck = useFormCheck(() => ({
 }));
 const followUpErrors = followUpCheck.errors;
 const listErrorMessage = computed(() =>
-  requestsQuery.error.value
-    ? formatApiErrorMessage(requestsQuery.error.value, t)
-    : ""
+  formatApiErrorMessage(initialError.value, t)
+);
+const listRefreshErrorMessage = computed(() =>
+  formatApiErrorMessage(refreshError.value, t)
 );
 const assigneesErrorMessage = computed(() =>
   assigneesQuery.error.value
@@ -209,7 +199,12 @@ const assigneesErrorMessage = computed(() =>
     : ""
 );
 const followUpsErrorMessage = computed(() =>
-  followUpsQuery.error.value
+  followUpsQuery.data.value === undefined
+    ? formatApiErrorMessage(followUpsQuery.error.value, t)
+    : ""
+);
+const followUpsRefreshErrorMessage = computed(() =>
+  followUpsQuery.data.value !== undefined
     ? formatApiErrorMessage(followUpsQuery.error.value, t)
     : ""
 );
@@ -325,6 +320,7 @@ function addCareFollowUp() {
         :pages="pages"
         :pending="requestsQuery.isPending.value"
         :error-message="listErrorMessage"
+        :refresh-error-message="listRefreshErrorMessage"
         @open="openRequest"
         @retry="requestsQuery.refetch()"
       />
@@ -346,6 +342,7 @@ function addCareFollowUp() {
       :assignees-error-message="assigneesErrorMessage"
       :follow-ups-loading="followUpsQuery.isPending.value"
       :follow-ups-error-message="followUpsErrorMessage"
+      :follow-ups-refresh-error-message="followUpsRefreshErrorMessage"
       :update-error-message="updateErrorMessage"
       :follow-up-error-message="followUpErrorMessage"
       @save="saveCareRequest"

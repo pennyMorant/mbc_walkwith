@@ -14,8 +14,10 @@ export type ListPages = {
  * A list read a page at a time: `rows` holds every page loaded so far, and
  * `pages` loads the next one. The key names the list and its filters, so a
  * changed filter starts again at the first page; a refresh reads the loaded
- * pages again. A row that changed while the list was read may come on two
- * pages; it shows once, where it came first.
+ * pages again. While it does, `pages` is loading: reading a further page would
+ * cancel the refresh and keep the rows it was to replace. A row that changed
+ * while the list was read may come on two pages; it shows once, where it came
+ * first.
  */
 export function usePagedListQuery<
   Page extends AdminListPage<{ id: string }>,
@@ -41,9 +43,9 @@ export function usePagedListQuery<
   );
   const pages = reactive({
     more: query.hasNextPage,
-    loading: query.isFetchingNextPage,
+    loading: query.isFetching,
     load() {
-      if (query.hasNextPage.value && !query.isFetchingNextPage.value) {
+      if (query.hasNextPage.value && !query.isFetching.value) {
         void query.fetchNextPage();
       }
     }

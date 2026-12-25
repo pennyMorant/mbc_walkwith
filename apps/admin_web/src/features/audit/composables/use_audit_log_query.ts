@@ -50,10 +50,11 @@ export function useAuditLogQuery(queryClient: AuditQueryClient) {
     });
   }
 
+  /** Waits for a running refresh, which reading a further page would cancel. */
   function loadMore() {
     if (
       logsQuery.hasNextPage.value &&
-      !logsQuery.isFetchingNextPage.value
+      !logsQuery.isFetching.value
     ) {
       return logsQuery.fetchNextPage();
     }

@@ -1,4 +1,4 @@
-import { usePageHarness } from "./support/page_harness";
+import { FailedAnswer, usePageHarness } from "./support/page_harness";
 
 import { describe, expect, test } from "bun:test";
 import { h, nextTick, reactive, ref, type Component } from "vue";
@@ -64,6 +64,25 @@ describe("admin pages ask before unsaved edits are lost", () => {
     expect(drawer.props.followUpForm.note).toBe("");
     expect(drawer.props.form).toMatchObject({ internalNote: "Prefers mornings", status: "in_progress" });
     await expectGuarded(guard, router);
+  });
+
+  test("a saved care follow-up counts as saved when reading its request fails; the list still tells the new status", async () => {
+    let listed = request;
+    api.on("GET /care-requests", () => ({ items: [listed], nextCursor: null }));
+    api.on("GET /care-requests/care-1", () => {
+      throw new FailedAnswer(503, "unavailable");
+    });
+    api.on("POST /care-requests/care-1/follow-ups", ({ body }) => {
+      listed = { ...request, status: "in_progress" };
+      return { ...(body as object), id: "f", careRequestId: "care-1", ...times };
+    });
+    const { child } = await open("care/pages/CarePage.vue", "CareRequestResults", "open", request);
+    const drawer = child("CareRequestDrawer");
+    drawer.props.followUpForm.note = "Called";
+    drawer.emit("addFollowUp");
+    await api.settle(40);
+    expect(drawer.props.followUpForm.note).toBe("");
+    expect(drawer.props.form.status).toBe("in_progress");
   });
 
   test("an account's details and new password are saved apart", async () => {

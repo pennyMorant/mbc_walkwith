@@ -10,6 +10,7 @@ import AdminFilterText from "@/core/ui/AdminFilterText.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
+import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
@@ -47,6 +48,7 @@ defineProps<{
 const emit = defineEmits<{
   loadMore: [];
   open: [sermon: Sermon];
+  retry: [];
 }>();
 
 const { locale, t } = useI18n();
@@ -102,12 +104,20 @@ function sermonDate(value: string) {
       </AdminFilterBar>
       <v-divider />
 
+      <AdminRefreshAlert
+        class="ma-4 mb-0"
+        :message="sermons.length > 0 && error ? formatApiErrorMessage(error, t) : ''"
+        :retry-label="t('common.refresh')"
+        @retry="emit('retry')"
+      />
       <AdminDataState
         :pending="pending"
-        :error-message="error ? formatApiErrorMessage(error, t) : ''"
+        :error-message="sermons.length === 0 && error ? formatApiErrorMessage(error, t) : ''"
         :empty="sermons.length === 0"
         :empty-title="t('sermons.noResults')"
         empty-icon="mdi-microphone-off"
+        :retry-label="t('common.refresh')"
+        @retry="emit('retry')"
       >
         <AdminResponsiveTable>
           <template #desktop>

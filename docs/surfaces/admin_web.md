@@ -187,7 +187,13 @@ Surface rule:
 - A list says how many rows it shows with `AdminShownCount` ("50 shown", and
   "more below" when the list has another page). The list APIs return a page at
   a time and no totals, so pages never tally loaded rows into status cards or
-  charts that read like church-wide totals.
+  charts that read like church-wide totals. "Load more" reads as loading while
+  the list refreshes, because reading a further page would cancel the refresh
+  and keep the old rows. A refresh or further page that fails keeps the loaded
+  rows and shows a retry above them; only a failed first read takes the list's
+  place.
+- A drawer the admin closed while its save ran stays closed, and a late answer
+  never replaces a form opened since; the list still reloads.
 - Destructive and state-changing confirmation prompts use the shared Admin
   confirmation dialog for responsive layout, visual tone, and pending-state
   protection. Features retain permission checks, confirmation copy, target

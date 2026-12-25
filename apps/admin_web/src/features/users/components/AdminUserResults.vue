@@ -4,6 +4,7 @@ import type { AdminUser } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
+import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
@@ -18,6 +19,7 @@ defineProps<{
   users: AdminUser[];
   pending: boolean;
   errorMessage: string;
+  refreshErrorMessage: string;
 }>();
 defineEmits<{ open: [user: AdminUser]; retry: [] }>();
 
@@ -25,6 +27,12 @@ const { t } = useI18n();
 </script>
 
 <template>
+  <AdminRefreshAlert
+    class="ma-4 mb-0"
+    :message="refreshErrorMessage"
+    :retry-label="t('Retry')"
+    @retry="$emit('retry')"
+  />
   <AdminDataState
     :pending="pending"
     :error-message="errorMessage"

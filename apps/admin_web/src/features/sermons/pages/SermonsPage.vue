@@ -160,6 +160,7 @@ useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
       :topics-loading="facetsQuery.isPending.value"
       :filter-state="filterState"
       @load-more="loadMore"
+      @retry="sermonsQuery.refetch()"
       @open="openSermon"
     />
 

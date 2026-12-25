@@ -7,6 +7,7 @@ import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
+import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
@@ -23,6 +24,7 @@ defineProps<{
   pages: ListPages;
   pending: boolean;
   errorMessage: string;
+  refreshErrorMessage: string;
 }>();
 defineEmits<{ open: [request: CareRequestAdmin]; retry: [] }>();
 
@@ -30,6 +32,12 @@ const { locale, t } = useI18n();
 </script>
 
 <template>
+  <AdminRefreshAlert
+    class="ma-4 mb-0"
+    :message="refreshErrorMessage"
+    :retry-label="t('common.refresh')"
+    @retry="$emit('retry')"
+  />
   <AdminDataState
     :pending="pending"
     :error-message="errorMessage"

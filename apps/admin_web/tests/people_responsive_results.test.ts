@@ -155,8 +155,7 @@ describe("people workspace responsive results", () => {
       ).text()
     ]);
 
-    expect(page).toContain("appliedFilters");
-    expect(page).toContain("careFilterSnapshot(draft)");
+    expect(page).toContain("useCareListQuery()");
     expect(page).toContain("<AdminFilterBar");
     expect(page).toContain(':state="filterState"');
     expect(page).toContain("careContextVersion");
@@ -166,7 +165,7 @@ describe("people workspace responsive results", () => {
     expect(page).toContain('@retry-assignees="assigneesQuery.refetch()"');
     expect(page).toContain('@retry-follow-ups="followUpsQuery.refetch()"');
     expect(page).toContain("<CareRequestDrawer");
-    expect(drawer).toContain("AdminDataState");
+    expect(drawer).toContain("<CareFollowUpList");
     expect(drawer).not.toContain("@/core/api");
     expect(drawer).not.toContain("auth_store");
     // Add follow-up stays pressable; a press marks the missing fields.

@@ -7,7 +7,6 @@ import type {
 import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
@@ -17,8 +16,6 @@ import type { FormErrors } from "@/core/ui/use_form_check";
 
 import {
   careFollowUpStatusItems,
-  careFollowUpStatusLabel,
-  careFollowUpStatusTone,
   carePrivacyItems,
   carePrivacyLabel,
   carePrivacyTone,
@@ -28,6 +25,7 @@ import type {
   CareFollowUpEditorForm,
   CareRequestEditorForm
 } from "../care_workspace_models";
+import CareFollowUpList from "./CareFollowUpList.vue";
 
 const drawer = defineModel<boolean>({ required: true });
 const props = defineProps<{
@@ -45,6 +43,7 @@ const props = defineProps<{
   assigneesErrorMessage: string;
   followUpsLoading: boolean;
   followUpsErrorMessage: string;
+  followUpsRefreshErrorMessage: string;
   updateErrorMessage: string;
   followUpErrorMessage: string;
 }>();
@@ -209,29 +208,13 @@ const followUpDisabled = computed(() => !props.canManage || props.followUpSaving
             </v-btn>
           </v-form>
 
-          <AdminDataState
-            class="mt-4"
+          <CareFollowUpList
+            :follow-ups="followUps"
             :pending="followUpsLoading"
             :error-message="followUpsErrorMessage"
-            :empty="followUps.length === 0"
-            :empty-title="t('No follow-ups recorded.')"
-            empty-icon="mdi-calendar-check-outline"
-            :retry-label="t('common.refresh')"
+            :refresh-error-message="followUpsRefreshErrorMessage"
             @retry="emit('retryFollowUps')"
-          >
-            <ul class="care-follow-ups">
-              <li v-for="followUp in followUps" :key="followUp.id" class="care-follow-ups__row">
-                <div class="care-follow-ups__head">
-                  <span class="font-weight-medium">{{ followUp.authorName || t("Admin") }}</span>
-                  <AdminStatusBadge
-                    :label="careFollowUpStatusLabel(t, followUp.status)"
-                    :tone="careFollowUpStatusTone(followUp.status)"
-                  />
-                </div>
-                <p class="care-follow-ups__note">{{ followUp.note }}</p>
-              </li>
-            </ul>
-          </AdminDataState>
+          />
         </AdminSection>
       </div>
 
@@ -262,39 +245,5 @@ const followUpDisabled = computed(() => !props.canManage || props.followUpSaving
 
 .care-body {
   white-space: pre-wrap;
-}
-
-.care-follow-ups {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.care-follow-ups__row {
-  padding-block: var(--mbc-space-md);
-  border-top: 1px solid var(--mbc-line);
-}
-
-.care-follow-ups__row:first-child {
-  border-top: 0;
-}
-
-.care-follow-ups__head {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mbc-space-md);
-  font-size: var(--mbc-size-table);
-  line-height: var(--mbc-leading-table);
-}
-
-.care-follow-ups__note {
-  margin: var(--mbc-space-xs) 0 0;
-  color: var(--mbc-text-2);
-  font-size: var(--mbc-size-table);
-  line-height: var(--mbc-leading-table);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 </style>

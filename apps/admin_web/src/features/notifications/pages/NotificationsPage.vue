@@ -281,7 +281,7 @@ watch(drawer, (open) => {
       >
         <v-btn
           variant="outlined"
-          :loading="deliveriesQuery.isFetchingNextPage.value"
+          :loading="deliveriesQuery.isFetching.value"
           @click="loadMore"
         >
           {{ t("Load more") }}

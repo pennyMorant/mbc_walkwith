@@ -128,7 +128,7 @@ function openLog(log: AuditLog) {
       <div v-if="logsQuery.hasNextPage.value" class="pa-4 text-center">
         <v-btn
           variant="outlined"
-          :loading="logsQuery.isFetchingNextPage.value"
+          :loading="logsQuery.isFetching.value"
           @click="loadMore"
         >
           {{ t("Load more") }}

@@ -68,10 +68,11 @@ export function useSermonLibraryQuery(queryClient: QueryClientLike) {
     });
   }
 
+  /** Waits for a running refresh, which reading a further page would cancel. */
   function loadMore() {
     if (
       sermonsQuery.hasNextPage.value &&
-      !sermonsQuery.isFetchingNextPage.value
+      !sermonsQuery.isFetching.value
     ) {
       void sermonsQuery.fetchNextPage();
     }
