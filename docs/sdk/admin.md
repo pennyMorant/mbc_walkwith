@@ -34,13 +34,14 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
   rate-limited (`429`) or server-failed refresh keeps the session and surfaces
   a structured `ApiRequestError` so the administrator can retry.
 - A successful refresh updates one validated local session snapshot, notifies the
-  canonical Pinia auth store, and clears role-scoped query cache through the store
-  subscription. Auth storage changes from another browser tab follow the same
+  canonical Pinia auth store, and keeps the query cache: the account is the same.
+  Auth storage changes from another browser tab follow the same
   Core-owned synchronization path. Pages and Feature API helpers must not own
   refresh or cross-tab listeners.
-- Query cache scope includes the access token, authenticated user id, and normalized
-  permission set. A role or permission change clears cached projections even when
-  the backend keeps the current access token valid.
+- Query cache scope includes the authenticated user id, role, and normalized
+  permission set, not the access token. The auth store subscription clears the
+  cache on sign-out, for another account, and on a role or permission change, even
+  when the backend keeps the current access token valid.
 - Feature pages must never parse response envelopes or own contract fallback
   logic.
 - List/filter input types should derive from `packages/api_contracts` query

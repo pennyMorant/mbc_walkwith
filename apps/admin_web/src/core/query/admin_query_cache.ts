@@ -1,11 +1,16 @@
-import type { AdminPermission } from "@mbc/api-contracts";
+import type { AdminPermission, AdminRole } from "@mbc/api-contracts";
 
 type AdminQueryCacheSession = {
-  accessToken: string | null;
-  user: { id: string } | null;
+  user: { id: string; role: AdminRole } | null;
   permissions: readonly AdminPermission[];
 };
 
+/**
+ * Clears the cache when another account signs in, the account signs out, or
+ * its role or permissions change. A renewed access token is the same account:
+ * its mounted pages keep their queries, which clearing would detach from
+ * every later refresh.
+ */
 export function createAdminQueryCacheGuard(
   initialSession: AdminQueryCacheSession,
   clear: () => void
@@ -22,8 +27,8 @@ export function createAdminQueryCacheGuard(
 
 function adminQueryCacheScope(session: AdminQueryCacheSession) {
   return JSON.stringify([
-    session.accessToken,
     session.user?.id ?? null,
+    session.user?.role ?? null,
     [...new Set(session.permissions)].sort()
   ]);
 }

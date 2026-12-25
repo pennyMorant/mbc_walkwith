@@ -351,7 +351,9 @@ Surface rule:
   they invoke the same page-owned detail or hide command used by desktop views.
 - Admin authentication changes clear the shared query cache before another session
   or permission scope can render role-scoped results. The cache identity includes
-  token, administrator id, and normalized permissions. Concurrent expired requests
+  the administrator id, role, and normalized permissions, not the access token: a
+  renewed token of the same account keeps every mounted query attached and running,
+  while signing out or another account clears everything. Concurrent expired requests
   share one Core-owned refresh operation so refresh-token rotation cannot incorrectly
   end the session. Tabs share the refresh cookie: a tab uses the session another tab
   has already stored, and when the backend answers `admin_refresh_token_superseded` it
