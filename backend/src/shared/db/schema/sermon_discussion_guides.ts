@@ -38,6 +38,10 @@ export const sermonDiscussionGuides = pgTable(
     actionSteps: jsonb("action_steps").notNull().default([]),
     prayerPrompts: jsonb("prayer_prompts").notNull().default([]),
     generatedMetadata: jsonb("generated_metadata").notNull().default({}),
+    // The clientRequestId of the admin request that created this guide, and
+    // a hash of what it asked for (client_request.ts).
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -49,6 +53,9 @@ export const sermonDiscussionGuides = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_sermon_discussion_guides_client_request").on(
+      table.clientRequestId
+    ),
     sermonIdx: index("idx_sermon_discussion_guides_sermon").on(table.sermonId),
     publicPublishedIdx: uniqueIndex(
       "uq_sermon_discussion_guides_public_published"

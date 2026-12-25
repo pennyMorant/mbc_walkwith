@@ -36,6 +36,10 @@ export const mediaAssets = pgTable(
     altText: text("alt_text").notNull().default(""),
     caption: text("caption").notNull().default(""),
     copyrightSource: text("copyright_source"),
+    // The clientRequestId of the admin upload that created this asset, and
+    // a hash of what it asked for (client_request.ts).
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     // Whole milliseconds, the precision of the list cursor that names a row
     // by this time and its id.
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
@@ -46,6 +50,9 @@ export const mediaAssets = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_media_assets_client_request").on(
+      table.clientRequestId
+    ),
     storageKeyIdx: uniqueIndex("idx_media_assets_storage_key").on(
       table.storageKey
     ),

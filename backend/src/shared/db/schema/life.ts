@@ -51,11 +51,18 @@ export const publicPosts = pgTable(
       .notNull()
       .default(1),
     status: text("status", { enum: lifePostStatuses }).notNull().default("draft"),
+    // The clientRequestId of the admin request that created this post, and
+    // a hash of what it asked for (client_request.ts).
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_public_posts_client_request").on(
+      table.clientRequestId
+    ),
     typeCheck: check(
       "public_posts_type_check",
       sql`${table.type} in ('weekly_bulletin', 'sunday', 'announcement', 'event', 'fellowship', 'group', 'course', 'serving', 'prayer', 'care', 'giving')`

@@ -26,6 +26,10 @@ export const readingPlans = pgTable(
       .default("public"),
     locale: text("locale").notNull().default("zh-Hans"),
     durationDays: integer("duration_days").notNull().default(1),
+    // The clientRequestId of the admin request that created this plan, and
+    // a hash of what it asked for (client_request.ts).
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -36,6 +40,9 @@ export const readingPlans = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_reading_plans_client_request").on(
+      table.clientRequestId
+    ),
     statusIdx: index("idx_reading_plans_status").on(table.status),
     visibilityIdx: index("idx_reading_plans_visibility").on(table.visibility),
     localeIdx: index("idx_reading_plans_locale").on(table.locale)
