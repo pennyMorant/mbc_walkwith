@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createManagedDb } from "../src/shared/db/client.js";
 import { adminUsers } from "../src/shared/db/schema/admin.js";
 import { givingFunds } from "../src/shared/db/schema/giving.js";
+import { publicPosts } from "../src/shared/db/schema/life.js";
 import { users } from "../src/shared/db/schema/members.js";
 import { buildTestApp, login } from "./route_test_harness.js";
 
@@ -29,6 +30,7 @@ describe.each(modes)("audit row detail $mode", ({ mode, config }) => {
   const adminIds: string[] = [];
   const fundIds: string[] = [];
   const memberIds: string[] = [];
+  const postIds: string[] = [];
 
   beforeAll(async () => {
     harness = await buildTestApp({
@@ -49,6 +51,7 @@ describe.each(modes)("audit row detail $mode", ({ mode, config }) => {
       const { db, close } = createManagedDb(testDatabaseUrl);
       await db.delete(adminUsers).where(inArray(adminUsers.id, adminIds));
       await db.delete(givingFunds).where(inArray(givingFunds.id, fundIds));
+      await db.delete(publicPosts).where(inArray(publicPosts.id, postIds));
       await db.delete(users).where(inArray(users.id, memberIds));
       await close();
     }
@@ -157,6 +160,37 @@ describe.each(modes)("audit row detail $mode", ({ mode, config }) => {
       beforeJson: null,
       afterJson: null
     });
+  });
+
+  it("names an offline attendee by the registration's id only", async () => {
+    const post = await call("owner", "POST", "/v1/admin/life-posts", {
+      clientRequestId: randomUUID(),
+      type: "event",
+      title: "Synthetic event",
+      body: "Synthetic details.",
+      startsAt: "2099-05-01T10:00:00.000Z",
+      registrationEnabled: true
+    });
+    postIds.push(post.id);
+    const published = await harness.app.inject({
+      method: "POST",
+      url: `/v1/admin/life-posts/${post.id}/publish`,
+      headers: {
+        authorization: `Bearer ${tokens.owner}`,
+        "x-life-post-revision": String(post.revision)
+      },
+      payload: { visibility: "public" }
+    });
+    expect(published.statusCode, published.body).toBe(200);
+    const registrations = `/v1/admin/life-posts/${post.id}/registrations`;
+    await call("owner", "POST", registrations, {
+      clientRequestId: randomUUID(),
+      attendeeName: "Synthetic Attendee",
+      partySize: 1
+    });
+    const { items } = await call("owner", "GET", registrations);
+    const row = await latestRow("owner", `resourceId=${items[0].id}`);
+    expect(row.afterJson).toEqual({ lifePostId: post.id, partySize: 1 });
   });
 
   it("takes the action filter's characters literally", async () => {
