@@ -96,6 +96,11 @@ App 自己生成的类别（后端从不发出）：没有后端错误体时，
 - 路由用 `parseRequest`（`backend/src/shared/http/request_validation.ts`）校验
   请求的 body、query、path params 和 header。失败返回 `400 validation_failed`，
   `sourceLayer: surface`，`details` 带字段错误。
+- 数据库拒收请求里的值（不是 UUID 的 id、超出列范围的数字、NUL 字符，见
+  `backend/src/shared/db/invalid_input.ts`）同样是请求的错误：`400
+  validation_failed`，`details` 为空，日志只记警告、不记原值。核对引用是否存在
+  时（小组材料、成长路径的任务和来源），这样的 id 按“不存在”处理，仍返回该功能
+  自己的错误码。
 - 服务端加载或构造的数据用普通 `schema.parse` 检查。失败说明存储数据偏离
   契约，是服务端故障：写入错误日志，返回 `500 internal_error`，`details` 为空。
 - 5xx 的 `message` 一律是 `Internal server error.`，`details` 一律为空；

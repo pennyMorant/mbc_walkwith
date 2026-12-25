@@ -107,7 +107,8 @@ describeIfDatabase("a retry whose references are gone, in Postgres", () => {
   const references: [what: string, request: Json][] = [
     ["a discipleship task", { referenceType: "sermon", referenceId: "gone" }],
     ["a discipleship assignment", {}],
-    ["a group material", { materialType: "course", materialId: "gone" }]
+    ["a group material", { materialType: "course", materialId: "gone" }],
+    ["a serving assignment", {}]
   ];
 
   it.each(references)("gets %s again", (what, reference) =>
@@ -124,7 +125,7 @@ describeIfDatabase("a retry whose references are gone, in Postgres", () => {
       await expect(submit(create, request)).resolves.toEqual(first);
       await expect(
         submit(create, { ...request, clientRequestId: randomUUID() })
-      ).rejects.toMatchObject({ code: expect.stringMatching(/reference|source/) });
+      ).rejects.toMatchObject({ code: expect.stringMatching(/reference|source|member/) });
       expect((await created(create)).ids).toEqual([first.id]);
     })
   );
@@ -253,6 +254,7 @@ async function withPeople(run: (test: Test) => Promise<void>) {
       parents,
       forgetReferences: () => {
         exist = false;
+        vi.spyOn(members, "getById").mockResolvedValue(null);
       },
       submit: (create, request) => {
         requestIds.push(request.clientRequestId as string);

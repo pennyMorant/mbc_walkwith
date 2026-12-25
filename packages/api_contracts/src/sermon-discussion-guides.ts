@@ -148,7 +148,7 @@ export const sermonDiscussionGuideListQuerySchema = z.object({
   sermonId: z.string().optional(),
   status: sermonDiscussionGuideStatusSchema.optional(),
   audienceType: sermonDiscussionAudienceTypeSchema.optional(),
-  query: z.string().optional()
+  query: z.string().trim().optional()
 });
 
 export const sermonDiscussionResponseListQuerySchema = z.object({

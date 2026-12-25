@@ -1,5 +1,7 @@
 import { visibilityLevels } from "@mbc/shared-types";
 import { z } from "zod";
+
+import { capacityInputSchema } from "./capacity.js";
 import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
 import { positionValueSchema } from "./position.js";
 
@@ -103,7 +105,7 @@ export const courseUpsertRequestSchema = z.object({
   scheduleText: z.string().trim().max(240).default(""),
   visibility: z.enum(visibilityLevels).default("members"),
   status: courseStatusSchema.default("draft"),
-  capacity: z.number().int().positive().nullable().optional()
+  capacity: capacityInputSchema.nullable().optional()
 });
 
 /**

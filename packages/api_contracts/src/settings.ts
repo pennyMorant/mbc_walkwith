@@ -13,7 +13,7 @@ export const appSettingSchema = z.object({
 
 export const appSettingListQuerySchema = z.object({
   category: z.string().optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   limit: z.coerce.number().int().positive().max(200).default(100)
 });
 

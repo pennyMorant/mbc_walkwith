@@ -3,8 +3,9 @@ import type {
   AppSettingListQuery,
   AppSettingUpdateRequest
 } from "@mbc/api-contracts";
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { appSettings } from "../../shared/db/schema/settings.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -24,10 +25,10 @@ export class PostgresSettingsRepository implements SettingsRepository {
       query.category ? eq(appSettings.category, query.category) : undefined,
       query.query
         ? or(
-            ilike(appSettings.key, `%${query.query}%`),
-            ilike(appSettings.category, `%${query.query}%`),
-            ilike(appSettings.label, `%${query.query}%`),
-            ilike(appSettings.description, `%${query.query}%`)
+            containsText(appSettings.key, query.query),
+            containsText(appSettings.category, query.query),
+            containsText(appSettings.label, query.query),
+            containsText(appSettings.description, query.query)
           )
         : undefined
     ].filter((filter) => filter !== undefined);

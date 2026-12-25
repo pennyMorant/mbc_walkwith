@@ -8,8 +8,9 @@ import type {
   CourseListQuery,
   CourseUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type {
   AppDb,
   AppDbOrTransaction
@@ -321,10 +322,10 @@ export class PostgresCourseRepository implements CourseRepository {
           : undefined,
       query.query
         ? or(
-            ilike(courses.title, `%${query.query}%`),
-            ilike(courses.description, `%${query.query}%`),
-            ilike(courses.teacherName, `%${query.query}%`),
-            ilike(courses.location, `%${query.query}%`)
+            containsText(courses.title, query.query),
+            containsText(courses.description, query.query),
+            containsText(courses.teacherName, query.query),
+            containsText(courses.location, query.query)
           )
         : undefined,
       afterListCursor(

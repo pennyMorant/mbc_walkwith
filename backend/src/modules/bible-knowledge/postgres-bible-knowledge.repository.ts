@@ -5,8 +5,9 @@ import type {
   BibleKnowledgeUpdateRequest,
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import {
   afterTextListCursor,
@@ -43,11 +44,11 @@ export class PostgresBibleKnowledgeRepository
       query.status ? eq(bibleKnowledgeEntities.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(bibleKnowledgeEntities.id, `%${query.query}%`),
-            ilike(bibleKnowledgeEntities.name, `%${query.query}%`),
-            ilike(bibleKnowledgeEntities.category, `%${query.query}%`),
-            ilike(bibleKnowledgeEntities.summary, `%${query.query}%`),
-            ilike(bibleKnowledgeEntities.description, `%${query.query}%`)
+            containsText(bibleKnowledgeEntities.id, query.query),
+            containsText(bibleKnowledgeEntities.name, query.query),
+            containsText(bibleKnowledgeEntities.category, query.query),
+            containsText(bibleKnowledgeEntities.summary, query.query),
+            containsText(bibleKnowledgeEntities.description, query.query)
           )
         : undefined,
       afterTextListCursor(

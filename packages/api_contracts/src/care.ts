@@ -117,7 +117,7 @@ export const careFollowUpCreateRequestSchema = z
 export const careRequestListQuerySchema = z.object({
   status: careRequestStatusSchema.optional(),
   userId: z.string().optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
   cursor: uuidListCursorSchema.optional()
 });

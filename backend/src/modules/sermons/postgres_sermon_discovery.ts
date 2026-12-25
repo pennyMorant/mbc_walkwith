@@ -10,7 +10,6 @@ import {
   eq,
   exists,
   gte,
-  ilike,
   inArray,
   isNotNull,
   like,
@@ -19,6 +18,7 @@ import {
   sql
 } from "drizzle-orm";
 
+import { containsText, escapeLikePattern } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
@@ -50,7 +50,6 @@ export async function listSermonDiscoveryRows(
     return { rows: [], nextCursor: null };
   }
 
-  const searchPattern = query.query ? containsPattern(query.query) : undefined;
   const filters = [
     query.status ? eq(sermons.status, query.status) : undefined,
     afterListCursor(
@@ -64,7 +63,7 @@ export async function listSermonDiscoveryRows(
     query.series ? eq(sermons.series, query.series) : undefined,
     bookSermonIds ? inArray(sermons.id, bookSermonIds) : undefined,
     topicSermonIds ? inArray(sermons.id, topicSermonIds) : undefined,
-    searchPattern ? sermonSearchFilter(db, searchPattern) : undefined
+    query.query ? sermonSearchFilter(db, query.query) : undefined
   ].filter((filter) => filter !== undefined);
 
   const rows = await db
@@ -134,13 +133,13 @@ export async function readSermonDiscoveryFacets(
   };
 }
 
-function sermonSearchFilter(db: AppDb, searchPattern: string) {
+function sermonSearchFilter(db: AppDb, text: string) {
   return or(
-    ilike(sermons.title, searchPattern),
-    ilike(sermons.speaker, searchPattern),
-    ilike(sermons.series, searchPattern),
-    ilike(sermons.primaryReference, searchPattern),
-    ilike(sermons.summary, searchPattern),
+    containsText(sermons.title, text),
+    containsText(sermons.speaker, text),
+    containsText(sermons.series, text),
+    containsText(sermons.primaryReference, text),
+    containsText(sermons.summary, text),
     exists(
       db
         .select({ sermonId: sermonTranscripts.sermonId })
@@ -148,7 +147,7 @@ function sermonSearchFilter(db: AppDb, searchPattern: string) {
         .where(
           and(
             eq(sermonTranscripts.sermonId, sermons.id),
-            ilike(sermonTranscripts.text, searchPattern)
+            containsText(sermonTranscripts.text, text)
           )
         )
     ),
@@ -159,7 +158,7 @@ function sermonSearchFilter(db: AppDb, searchPattern: string) {
         .where(
           and(
             eq(sermonTopics.sermonId, sermons.id),
-            ilike(sermonTopics.topic, searchPattern)
+            containsText(sermonTopics.topic, text)
           )
         )
     ),
@@ -171,8 +170,8 @@ function sermonSearchFilter(db: AppDb, searchPattern: string) {
           and(
             eq(sermonReferences.sermonId, sermons.id),
             or(
-              ilike(sermonReferences.referenceText, searchPattern),
-              ilike(sermonReferences.note, searchPattern)
+              containsText(sermonReferences.referenceText, text),
+              containsText(sermonReferences.note, text)
             )
           )
         )
@@ -222,14 +221,6 @@ function recommendationScoreExpression(query: SermonRecommendationQuery) {
   return sql<number>`40`;
 }
 
-function containsPattern(value: string): string {
-  return `%${escapeLikePattern(value.trim())}%`;
-}
-
 function prefixPattern(value: string): string {
   return `${escapeLikePattern(value)}.%`;
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
 }

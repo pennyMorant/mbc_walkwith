@@ -17,13 +17,13 @@ import {
   eq,
   gt,
   gte,
-  ilike,
   isNull,
   lt,
   or,
   sql
 } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { publicPosts } from "../../shared/db/schema/life.js";
@@ -98,9 +98,9 @@ export class PostgresLifePostRepository implements LifePostRepository {
         : undefined,
       query.query
         ? or(
-            ilike(publicPosts.type, `%${query.query}%`),
-            ilike(publicPosts.title, `%${query.query}%`),
-            ilike(publicPosts.body, `%${query.query}%`)
+            containsText(publicPosts.type, query.query),
+            containsText(publicPosts.title, query.query),
+            containsText(publicPosts.body, query.query)
           )
         : undefined
     ].filter((filter) => filter !== undefined);

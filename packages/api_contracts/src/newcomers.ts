@@ -106,7 +106,7 @@ export const newcomerListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(500).default(100),
   status: newcomerStatusSchema.optional(),
   assigneeAdminUserId: z.string().uuid().optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   cursor: uuidListCursorSchema.optional()
 });
 

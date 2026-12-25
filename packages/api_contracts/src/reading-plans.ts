@@ -160,7 +160,7 @@ export const readingPlanListQuerySchema = z.object({
   status: readingPlanStatusSchema.optional(),
   visibility: readingPlanVisibilitySchema.optional(),
   locale: z.string().optional(),
-  query: z.string().optional()
+  query: z.string().trim().optional()
 });
 
 export const readingPlanAssignmentListQuerySchema = z.object({

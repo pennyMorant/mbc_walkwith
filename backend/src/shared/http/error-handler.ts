@@ -7,7 +7,8 @@ import {
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 
-import { isAppError, nextActionForStatus } from "./app-error.js";
+import { isInvalidDatabaseInput } from "../db/invalid_input.js";
+import { appError, isAppError, nextActionForStatus } from "./app-error.js";
 import { pathWithoutQuery } from "./request_logging.js";
 
 export function registerErrorHandler(app: FastifyInstance) {
@@ -40,10 +41,15 @@ function handleRouteNotFound(request: FastifyRequest, reply: FastifyReply) {
 }
 
 function handleError(
-  error: FastifyError | ZodError,
+  thrown: FastifyError | ZodError,
   request: FastifyRequest,
   reply: FastifyReply
 ) {
+  const error = isInvalidDatabaseInput(thrown) ? invalidInput() : thrown;
+  if (error !== thrown) {
+    // Without the driver's message, which quotes what was sent.
+    request.log.warn("request holds a value the database cannot store");
+  }
   const requestId = request.id;
   // Request input is parsed with `parseRequest`, which throws a 400 AppError.
   // A ZodError that gets here came from data the server loaded or built, so
@@ -84,6 +90,23 @@ function handleError(
     },
     requestId
   } satisfies ApiErrorEnvelope);
+}
+
+/**
+ * The schemas check a value's shape, not every limit of the column it ends
+ * up in; a value the database cannot hold is the request's fault as well.
+ */
+function invalidInput() {
+  return appError({
+    code: genericApiErrorCodes.validationFailed,
+    category: "validation_error",
+    sourceLayer: "surface",
+    statusCode: 400,
+    message: "Request validation failed.",
+    recoverable: true,
+    retryable: false,
+    nextAction: "review_request"
+  });
 }
 
 // Only the contract's generic codes: the App hides their developer text.

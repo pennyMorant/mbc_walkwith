@@ -1,6 +1,7 @@
 import { visibilityLevels } from "@mbc/shared-types";
 import { z } from "zod";
 
+import { capacityInputSchema } from "./capacity.js";
 import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
 
 export const ministryGroupStatusSchema = z.enum([
@@ -111,7 +112,7 @@ export const ministryGroupUpsertRequestSchema = z.object({
   leaderName: z.string().trim().max(160).default(""),
   visibility: z.enum(visibilityLevels).default("members"),
   status: ministryGroupStatusSchema.default("draft"),
-  capacity: z.number().int().positive().nullable().optional()
+  capacity: capacityInputSchema.nullable().optional()
 });
 
 /**

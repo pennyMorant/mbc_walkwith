@@ -225,7 +225,8 @@ Rules:
 
 - `message` must be safe for end-user display unless the endpoint is explicitly internal.
 - `details` may include structured validation info but must not leak secrets.
-  `validation_failed` carries the request's field errors there. When data the
+  `validation_failed` carries the request's field errors there, or none when
+  the database refused the value. When data the
   server loaded or built fails its own schema, the answer is `500
   internal_error` with empty `details`; the schema error goes to the server
   log only. Every 5xx answer has empty `details`: an `AppError`'s details,

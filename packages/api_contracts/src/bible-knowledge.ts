@@ -32,7 +32,7 @@ export const bibleKnowledgeEntitySchema = z.object({
 export const bibleKnowledgeListQuerySchema = z.object({
   translationId: bibleTranslationIdSchema.default("web"),
   locale: z.string().default("en"),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   type: bibleKnowledgeEntityTypeSchema.optional(),
   status: bibleKnowledgeStatusSchema.optional(),
   cursor: textListCursorSchema.optional(),

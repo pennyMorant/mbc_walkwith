@@ -8,8 +8,9 @@ import {
   type MemberUpdateRequest
 } from "@mbc/api-contracts";
 import { supportedLocales, type SupportedLocale } from "@mbc/shared-types";
-import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type {
   AppDbOrTransaction,
   AppTransaction
@@ -49,9 +50,9 @@ export class PostgresMemberRepository implements MemberRepository {
         : undefined,
       query.query
         ? or(
-            ilike(users.email, `%${query.query}%`),
-            ilike(users.displayName, `%${query.query}%`),
-            ilike(users.phone, `%${query.query}%`)
+            containsText(users.email, query.query),
+            containsText(users.displayName, query.query),
+            containsText(users.phone, query.query)
           )
         : undefined,
       afterListCursor(

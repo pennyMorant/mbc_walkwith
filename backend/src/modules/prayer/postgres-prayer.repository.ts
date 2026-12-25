@@ -13,12 +13,12 @@ import {
   count,
   desc,
   eq,
-  ilike,
   isNull,
   or,
   type SQL
 } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
@@ -105,11 +105,11 @@ export class PostgresPrayerRepository implements PrayerRepository {
       query.groupId ? eq(prayerRequests.groupId, query.groupId) : undefined,
       query.query
         ? or(
-            ilike(prayerRequests.title, `%${query.query}%`),
-            ilike(prayerRequests.body, `%${query.query}%`),
-            ilike(prayerRequests.submitterName, `%${query.query}%`),
-            ilike(prayerRequests.submitterEmail, `%${query.query}%`),
-            ilike(prayerRequests.moderationNote, `%${query.query}%`)
+            containsText(prayerRequests.title, query.query),
+            containsText(prayerRequests.body, query.query),
+            containsText(prayerRequests.submitterName, query.query),
+            containsText(prayerRequests.submitterEmail, query.query),
+            containsText(prayerRequests.moderationNote, query.query)
           )
         : undefined
     ].filter((filter) => filter !== undefined);

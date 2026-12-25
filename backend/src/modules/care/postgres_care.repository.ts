@@ -9,13 +9,13 @@ import {
   and,
   desc,
   eq,
-  ilike,
   inArray,
   or,
   sql,
   type SQL
 } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
@@ -280,10 +280,10 @@ export class PostgresCareRepository implements CareRepository {
       query.userId ? eq(careRequests.userId, query.userId) : undefined,
       query.query
         ? or(
-            ilike(careRequests.title, `%${query.query}%`),
-            ilike(careRequests.memberDisplayName, `%${query.query}%`),
-            ilike(careRequests.memberEmail, `%${query.query}%`),
-            ilike(careRequests.assigneeName, `%${query.query}%`)
+            containsText(careRequests.title, query.query),
+            containsText(careRequests.memberDisplayName, query.query),
+            containsText(careRequests.memberEmail, query.query),
+            containsText(careRequests.assigneeName, query.query)
           )
         : undefined,
       afterListCursor(

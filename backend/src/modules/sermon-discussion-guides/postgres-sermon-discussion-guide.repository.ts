@@ -7,8 +7,9 @@ import type {
   SermonDiscussionResponseCreateRequest,
   SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
@@ -57,8 +58,8 @@ export class PostgresSermonDiscussionGuideRepository
         : undefined,
       query.query
         ? or(
-            ilike(sermonDiscussionGuides.title, `%${query.query}%`),
-            ilike(sermonDiscussionGuides.summary, `%${query.query}%`)
+            containsText(sermonDiscussionGuides.title, query.query),
+            containsText(sermonDiscussionGuides.summary, query.query)
           )
         : undefined,
       afterListCursor(

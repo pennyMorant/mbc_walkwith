@@ -6,8 +6,9 @@ import type {
   LifePost,
   MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
-import { and, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -62,9 +63,9 @@ class PostgresEventRegistrationStore implements EventRegistrationStore {
       query.status ? eq(eventRegistrations.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(eventRegistrations.attendeeName, `%${query.query}%`),
-            ilike(eventRegistrations.attendeeEmail, `%${query.query}%`),
-            ilike(eventRegistrations.note, `%${query.query}%`)
+            containsText(eventRegistrations.attendeeName, query.query),
+            containsText(eventRegistrations.attendeeEmail, query.query),
+            containsText(eventRegistrations.note, query.query)
           )
         : undefined
     ].filter((filter) => filter !== undefined);

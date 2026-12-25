@@ -61,7 +61,7 @@ export const adminPrayerRequestListQuerySchema = z.object({
   status: prayerStatusSchema.optional(),
   visibility: prayerVisibilitySchema.optional(),
   groupId: z.string().optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   cursor: listCursorSchema.optional()
 });
 

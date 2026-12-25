@@ -167,7 +167,7 @@ export const givingTransactionListQuerySchema = z.object({
   status: givingTransactionStatusSchema.optional(),
   category: z.string().optional(),
   fundId: z.string().optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   cursor: listCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
@@ -187,7 +187,7 @@ export const memberGivingTransactionListQuerySchema = z.object({
 export const givingStatementListQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   status: givingStatementStatusSchema.optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
@@ -195,7 +195,7 @@ export const givingStatementListQuerySchema = z.object({
 export const paymentProviderEventListQuerySchema = z.object({
   provider: z.string().trim().optional(),
   status: paymentProviderEventStatusSchema.optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
@@ -209,7 +209,7 @@ export const givingReconciliationQuerySchema = z.object({
 
 export const givingFundListQuerySchema = z.object({
   status: givingFundStatusSchema.optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
 

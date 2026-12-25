@@ -1,6 +1,7 @@
 import type { LifePostStatus } from "@mbc/api-contracts";
-import { asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { asc, count, desc, eq, or, sql } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import {
   eventRegistrations,
@@ -32,9 +33,9 @@ export class PostgresLifePostSummaryQueries {
       .from(publicPosts)
       .where(
         or(
-          ilike(publicPosts.type, `%${query}%`),
-          ilike(publicPosts.title, `%${query}%`),
-          ilike(publicPosts.body, `%${query}%`)
+          containsText(publicPosts.type, query),
+          containsText(publicPosts.title, query),
+          containsText(publicPosts.body, query)
         )
       )
       .orderBy(desc(publicPosts.updatedAt), asc(publicPosts.id))

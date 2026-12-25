@@ -5,8 +5,9 @@ import type {
   BibleVerseNoteListQuery,
   BibleVerseNoteUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, ne, or } from "drizzle-orm";
+import { and, desc, eq, ne, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { bibleVerseNotes } from "../../shared/db/schema/bible_verse_notes.js";
@@ -62,11 +63,11 @@ export class PostgresBibleVerseNoteRepository
       query.verseId ? eq(bibleVerseNotes.verseId, query.verseId) : undefined,
       query.query
         ? or(
-            ilike(bibleVerseNotes.verseId, `%${query.query}%`),
-            ilike(bibleVerseNotes.content, `%${query.query}%`),
-            ilike(bibleVerseNotes.externalDisplayName, `%${query.query}%`),
-            ilike(bibleVerseNotes.externalUserId, `%${query.query}%`),
-            ilike(bibleVerseNotes.hiddenReason, `%${query.query}%`)
+            containsText(bibleVerseNotes.verseId, query.query),
+            containsText(bibleVerseNotes.content, query.query),
+            containsText(bibleVerseNotes.externalDisplayName, query.query),
+            containsText(bibleVerseNotes.externalUserId, query.query),
+            containsText(bibleVerseNotes.hiddenReason, query.query)
           )
         : undefined,
       afterNoteCursor(query.cursor)

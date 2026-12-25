@@ -7,8 +7,9 @@ import type {
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery
 } from "@mbc/api-contracts";
-import { and, eq, gte, ilike, lt, or } from "drizzle-orm";
+import { and, eq, gte, lt, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import {
   annualStatements,
   givingFunds,
@@ -22,9 +23,9 @@ export function fundWhere(query: GivingFundListQuery) {
     query.status ? eq(givingFunds.status, query.status) : undefined,
     query.query
       ? or(
-          ilike(givingFunds.code, `%${query.query}%`),
-          ilike(givingFunds.name, `%${query.query}%`),
-          ilike(givingFunds.description, `%${query.query}%`)
+          containsText(givingFunds.code, query.query),
+          containsText(givingFunds.name, query.query),
+          containsText(givingFunds.description, query.query)
         )
       : undefined
   ].filter((filter) => filter !== undefined);
@@ -58,10 +59,10 @@ export function transactionWhere(
       : undefined,
     "query" in query && query.query
       ? or(
-          ilike(givingTransactions.donorName, `%${query.query}%`),
-          ilike(givingTransactions.donorEmail, `%${query.query}%`),
-          ilike(givingTransactions.category, `%${query.query}%`),
-          ilike(givingTransactions.providerTransactionId, `%${query.query}%`)
+          containsText(givingTransactions.donorName, query.query),
+          containsText(givingTransactions.donorEmail, query.query),
+          containsText(givingTransactions.category, query.query),
+          containsText(givingTransactions.providerTransactionId, query.query)
         )
       : undefined
   ].filter((filter) => filter !== undefined);
@@ -126,9 +127,9 @@ export function statementWhere(
     query.status ? eq(annualStatements.status, query.status) : undefined,
     "query" in query && query.query
       ? or(
-          ilike(annualStatements.donorName, `%${query.query}%`),
-          ilike(annualStatements.donorEmail, `%${query.query}%`),
-          ilike(annualStatements.userId, `%${query.query}%`)
+          containsText(annualStatements.donorName, query.query),
+          containsText(annualStatements.donorEmail, query.query),
+          containsText(annualStatements.userId, query.query)
         )
       : undefined
   ].filter((filter) => filter !== undefined);
@@ -141,9 +142,9 @@ export function providerEventWhere(query: PaymentProviderEventListQuery) {
     query.status ? eq(paymentProviderEvents.status, query.status) : undefined,
     query.query
       ? or(
-          ilike(paymentProviderEvents.providerEventId, `%${query.query}%`),
-          ilike(paymentProviderEvents.eventType, `%${query.query}%`),
-          ilike(paymentProviderEvents.errorMessage, `%${query.query}%`)
+          containsText(paymentProviderEvents.providerEventId, query.query),
+          containsText(paymentProviderEvents.eventType, query.query),
+          containsText(paymentProviderEvents.errorMessage, query.query)
         )
       : undefined
   ].filter((filter) => filter !== undefined);

@@ -11,8 +11,9 @@ import type {
   ReadingPlanMyAssignmentListQuery,
   ReadingPlanUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type {
   AppDb,
   AppDbOrTransaction,
@@ -65,8 +66,8 @@ export class PostgresReadingPlanRepository
       query.locale ? eq(readingPlans.locale, query.locale) : undefined,
       query.query
         ? or(
-            ilike(readingPlans.title, `%${query.query}%`),
-            ilike(readingPlans.description, `%${query.query}%`)
+            containsText(readingPlans.title, query.query),
+            containsText(readingPlans.description, query.query)
           )
         : undefined,
       afterListCursor(

@@ -4,8 +4,9 @@ import type {
   NewcomerProfile,
   NewcomerUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { createForClientRequest } from "../../shared/db/client_request_create.js";
@@ -45,12 +46,12 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
         : undefined,
       query.query
         ? or(
-            ilike(newcomerProfiles.displayName, `%${query.query}%`),
-            ilike(newcomerProfiles.email, `%${query.query}%`),
-            ilike(newcomerProfiles.phone, `%${query.query}%`),
-            ilike(newcomerProfiles.source, `%${query.query}%`),
-            ilike(newcomerProfiles.interest, `%${query.query}%`),
-            ilike(newcomerProfiles.assigneeName, `%${query.query}%`)
+            containsText(newcomerProfiles.displayName, query.query),
+            containsText(newcomerProfiles.email, query.query),
+            containsText(newcomerProfiles.phone, query.query),
+            containsText(newcomerProfiles.source, query.query),
+            containsText(newcomerProfiles.interest, query.query),
+            containsText(newcomerProfiles.assigneeName, query.query)
           )
         : undefined,
       afterListCursor(

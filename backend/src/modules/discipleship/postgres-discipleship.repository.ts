@@ -9,8 +9,9 @@ import type {
   DiscipleshipTaskProgress,
   DiscipleshipTaskProgressUpdateRequest
 } from "@mbc/api-contracts";
-import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
 import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
@@ -50,8 +51,8 @@ export class PostgresDiscipleshipRepository
       query.status ? eq(discipleshipJourneys.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(discipleshipJourneys.title, `%${query.query}%`),
-            ilike(discipleshipJourneys.description, `%${query.query}%`)
+            containsText(discipleshipJourneys.title, query.query),
+            containsText(discipleshipJourneys.description, query.query)
           )
         : undefined,
       afterListCursor(

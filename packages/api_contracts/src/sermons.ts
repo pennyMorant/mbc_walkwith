@@ -103,7 +103,7 @@ export const sermonListQuerySchema = z.object({
   series: z.string().optional(),
   topic: z.string().trim().min(1).max(80).optional(),
   bookId: z.string().optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   status: sermonStatusSchema.optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional()

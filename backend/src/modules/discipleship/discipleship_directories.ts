@@ -3,6 +3,8 @@ import type {
   DiscipleshipTaskReferenceType
 } from "@mbc/api-contracts";
 
+import { recordExists } from "../../shared/db/invalid_input.js";
+
 export interface DiscipleshipReferenceDirectory {
   exists(type: DiscipleshipTaskReferenceType, id: string): Promise<boolean>;
 }
@@ -66,29 +68,29 @@ export class RepositoryDiscipleshipReferenceDirectory
       case "manual_review":
         return true;
       case "reading_plan":
-        return (await this.readingPlans.getPlanById(id)) !== null;
+        return recordExists(this.readingPlans.getPlanById(id));
       case "sermon":
-        return (await this.sermons.getById(id)) !== null;
+        return recordExists(this.sermons.getById(id));
       case "sermon_discussion_guide":
-        return (await this.sermonGuides.getGuideById(id)) !== null;
+        return recordExists(this.sermonGuides.getGuideById(id));
       case "course":
-        return (await this.courses.getById(id)) !== null;
+        return recordExists(this.courses.getById(id));
       case "group_application": {
         const parts = id.split(":");
         return (
           parts.length === 2 &&
           parts.every(Boolean) &&
-          (await this.groups.getApplicationById(parts[0]!, parts[1]!)) !== null
+          (await recordExists(this.groups.getApplicationById(parts[0]!, parts[1]!)))
         );
       }
       case "serving_assignment":
-        return (await this.serving.getAssignmentById(id)) !== null;
+        return recordExists(this.serving.getAssignmentById(id));
       case "event_registration":
         return compositeReferenceExists(id, (lifePostId, registrationId) =>
           this.registrations.getRegistrationById(lifePostId, registrationId)
         );
       case "care_request":
-        return (await this.care.getById(id)) !== null;
+        return recordExists(this.care.getById(id));
     }
   }
 }
@@ -101,7 +103,7 @@ async function compositeReferenceExists(
   return (
     parts.length === 2 &&
     parts.every(Boolean) &&
-    (await lookup(parts[0]!, parts[1]!)) !== null
+    (await recordExists(lookup(parts[0]!, parts[1]!)))
   );
 }
 
@@ -116,11 +118,11 @@ export class RepositoryDiscipleshipSourceDirectory
   async exists(input: DiscipleshipAssignmentSource) {
     if (input.sourceType === "member") {
       return (
-        !input.sourceId && (await this.members.getById(input.userId)) !== null
+        !input.sourceId && (await recordExists(this.members.getById(input.userId)))
       );
     }
     return Boolean(
-      input.sourceId && (await this.newcomers.getById(input.sourceId)) !== null
+      input.sourceId && (await recordExists(this.newcomers.getById(input.sourceId)))
     );
   }
 }

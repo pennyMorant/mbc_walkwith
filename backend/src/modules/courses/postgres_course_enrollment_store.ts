@@ -3,8 +3,9 @@ import type {
   CourseEnrollmentListQuery,
   CourseEnrollmentUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
@@ -40,9 +41,9 @@ export class PostgresCourseEnrollmentStore {
       query.status ? eq(courseEnrollments.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(courseEnrollments.memberDisplayName, `%${query.query}%`),
-            ilike(courseEnrollments.memberEmail, `%${query.query}%`),
-            ilike(courseEnrollments.note, `%${query.query}%`)
+            containsText(courseEnrollments.memberDisplayName, query.query),
+            containsText(courseEnrollments.memberEmail, query.query),
+            containsText(courseEnrollments.note, query.query)
           )
         : undefined,
       afterListCursor(

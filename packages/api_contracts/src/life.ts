@@ -4,6 +4,8 @@ import {
   visibilityLevels
 } from "@mbc/shared-types";
 import { z } from "zod";
+
+import { capacityInputSchema } from "./capacity.js";
 import { contentLocaleSchema } from "./content_localization.js";
 import { uuidListCursorSchema } from "./list_cursor.js";
 import { sortValueSchema } from "./sort.js";
@@ -91,7 +93,7 @@ export const lifePostListQuerySchema = z
     offset: z.coerce.number().int().nonnegative().default(0),
     visibility: lifePostVisibilitySchema.optional(),
     status: lifePostStatusSchema.optional(),
-    query: z.string().optional(),
+    query: z.string().trim().optional(),
     type: lifePostTypeSchema.optional(),
     sort: lifePostSortSchema.optional(),
     from: z.string().datetime().optional(),
@@ -133,7 +135,7 @@ export const lifePostUpsertRequestSchema = z.object({
   ctaLabel: z.string().trim().nullable().optional(),
   ctaUrl: z.string().trim().url().nullable().optional(),
   registrationEnabled: z.boolean().default(false),
-  registrationCapacity: z.number().int().positive().nullable().optional(),
+  registrationCapacity: capacityInputSchema.nullable().optional(),
   registrationDeadline: z.string().datetime().nullable().optional(),
   registrationAllowCancellation: z.boolean().default(true),
   registrationMaxPartySize: z.number().int().min(1).max(20).default(1),

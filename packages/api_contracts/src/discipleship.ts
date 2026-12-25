@@ -184,7 +184,7 @@ export const discipleshipTaskProgressUpdateRequestSchema = z.object({
 export const discipleshipJourneyListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(500).default(100),
   status: discipleshipJourneyStatusSchema.optional(),
-  query: z.string().optional(),
+  query: z.string().trim().optional(),
   cursor: uuidListCursorSchema.optional()
 });
 
