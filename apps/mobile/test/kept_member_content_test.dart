@@ -168,7 +168,7 @@ final _screens = [
       translation: testWebTranslation,
       // Not the loading skeleton, which keeps animating.
       progressAsync: AsyncValue.error(StateError('none'), StackTrace.empty),
-      onOpenReader: (_, _, {restoreScrollOffset = false}) {},
+      onOpenReader: (_, _, {bool restoreScrollOffset = false, int? verse}) {},
       onOpenSearch: () {},
       onOpenReadingPlans: () {},
     ),
