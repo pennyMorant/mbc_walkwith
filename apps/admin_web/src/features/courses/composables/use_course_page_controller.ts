@@ -23,6 +23,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   buildCourseLessonPayload,
@@ -58,6 +59,11 @@ export function useCoursePageController() {
   } = useCourseCatalogQuery(queryClient);
   const form = reactive<CourseUpsertRequest>(emptyCourseForm());
   const lessonForm = reactive(emptyLessonForm());
+  const editor = useDrawerDirtyGuard({ drawer, forms: { course: () => form } });
+  // The lesson form stays on the page, under the chosen course.
+  const lessonEditor = useDrawerDirtyGuard({
+    forms: { lesson: () => lessonForm }
+  });
   const selectedCourseId = computed(() => selectedCourse.value?.id ?? null);
   const {
     enrollmentFilterState,
@@ -237,21 +243,37 @@ export function useCoursePageController() {
       status: course.status,
       capacity: course.capacity
     });
+    editor.markClean();
     drawer.value = true;
   }
 
   function newCourse() {
+    lessonEditor.requestLeave(startCourse);
+  }
+
+  function startCourse() {
     resetWorkspaceInputs();
     mutationFeedback.reset();
     selectedCourse.value = null;
     courseCheck.reset();
     Object.assign(form, emptyCourseForm());
+    editor.markClean();
     drawer.value = true;
   }
 
   function selectCourse(course: Course) {
-    openCourse(course);
-    drawer.value = false;
+    if (course.id === selectedCourse.value?.id) {
+      selectedCourse.value = course;
+      return;
+    }
+    lessonEditor.requestLeave(() => {
+      openCourse(course);
+      drawer.value = false;
+    });
+  }
+
+  function editCourse() {
+    if (selectedCourse.value) openCourse(selectedCourse.value);
   }
 
   function syncSelectedCourseFromCatalog(courseId: string) {
@@ -265,6 +287,7 @@ export function useCoursePageController() {
 
   function resetLessonForm(position = 0) {
     Object.assign(lessonForm, emptyLessonForm(position));
+    lessonEditor.markClean();
     lessonCheck.reset();
   }
 
@@ -380,7 +403,9 @@ export function useCoursePageController() {
     courses,
     coursesQuery,
     createLesson,
-    drawer,
+    drawer: editor.drawer,
+    editCourse,
+    editor,
     enrollmentFilterState,
     enrollmentFilters,
     enrollmentMutationErrorMessage,
@@ -394,6 +419,7 @@ export function useCoursePageController() {
     enrollmentsRefreshErrorMessage,
     filters,
     form,
+    lessonEditor,
     lessonErrors: lessonCheck.errors,
     lessonForm,
     lessonMutationErrorMessage,

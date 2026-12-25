@@ -5054,7 +5054,7 @@ Object.assign(messages.en, {
     "action.saved": "Changes saved.",
     "action.exported": "Export ready.",
     "action.unsavedTitle": "Discard unsaved changes?",
-    "action.unsavedMessage": "You have unsaved edits in this drawer. Closing now will discard them.",
+    "action.unsavedMessage": "You have unsaved edits here. If you leave now, they will be lost.",
     "action.discard": "Discard",
     "action.keepEditing": "Keep editing",
   "table.densityCompact": "Compact"
@@ -5073,7 +5073,7 @@ Object.assign(messages["zh-Hans"], {
     "action.saved": "更改已保存。",
     "action.exported": "导出已生成。",
     "action.unsavedTitle": "放弃未保存的更改？",
-    "action.unsavedMessage": "当前抽屉有未保存的修改，立即关闭将丢失这些更改。",
+    "action.unsavedMessage": "这里有未保存的修改，现在离开将丢失这些修改。",
     "action.discard": "放弃更改",
     "action.keepEditing": "继续编辑",
   "table.densityCompact": "紧凑"
@@ -5092,7 +5092,7 @@ Object.assign(messages.es, {
     "action.saved": "Cambios guardados.",
     "action.exported": "Exportación lista.",
     "action.unsavedTitle": "¿Descartar cambios sin guardar?",
-    "action.unsavedMessage": "Tienes cambios sin guardar en este panel. Si lo cierras ahora, se perderán.",
+    "action.unsavedMessage": "Hay cambios sin guardar aquí. Si sale ahora, se perderán.",
     "action.discard": "Descartar",
     "action.keepEditing": "Seguir editando",
   "table.densityCompact": "Compacta"
@@ -5111,7 +5111,7 @@ Object.assign(messages["zh-Hant"], {
     "action.saved": "變更已儲存。",
     "action.exported": "匯出已產生。",
     "action.unsavedTitle": "放棄未儲存的變更？",
-    "action.unsavedMessage": "目前抽屜有未儲存的修改，立即關閉將遺失這些變更。",
+    "action.unsavedMessage": "這裡有未儲存的修改，現在離開將遺失這些修改。",
     "action.discard": "放棄變更",
     "action.keepEditing": "繼續編輯",
   "table.densityCompact": "緊湊"

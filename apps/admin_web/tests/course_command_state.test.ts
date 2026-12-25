@@ -19,7 +19,7 @@ const editor = source(
 describe("course command and query state", () => {
   test("keeps existing courses editable and course errors in the editor", () => {
     expect(workspace).toContain("mdi-pencil-outline");
-    expect(page).toContain('@edit="drawer = true"');
+    expect(page).toContain('@edit="editCourse"');
     expect(editor).toContain("errorMessage");
     expect(page).toContain(':error-message="courseMutationErrorMessage"');
   });

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, watch } from "vue";
-
 import { useI18n } from "@/core/i18n/i18n";
-import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
@@ -12,7 +9,7 @@ import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import NewcomerFiltersCard from "../components/NewcomerFiltersCard.vue";
 import NewcomerResults from "../components/NewcomerResults.vue";
@@ -35,6 +32,7 @@ const {
   canPickMember,
   canSave,
   drawer,
+  editor,
   filterState,
   filters,
   followUpErrors,
@@ -56,37 +54,6 @@ const {
   selectedNewcomer,
   updateMutation
 } = useNewcomerPage();
-const dirtyGuard = useDrawerDirtyGuard(() => ({
-  profile: form,
-  followUpNote: followUpForm.note
-}));
-watch(
-  [drawer, () => selectedNewcomer.value?.id],
-  async ([open]) => {
-    if (open) {
-      await nextTick();
-      dirtyGuard.markClean();
-    }
-  }
-);
-watch(
-  [() => updateMutation.isPending.value, () => followUpMutation.isPending.value],
-  async ([uPending, fPending], [prevUPending, prevFPending]) => {
-    if (((prevUPending && !uPending) || (prevFPending && !fPending)) && !mutationErrorMessage.value && drawer.value) {
-      await nextTick();
-      dirtyGuard.markClean();
-    }
-  }
-);
-function handleDrawerUpdate(open: boolean) {
-  if (!open) {
-    dirtyGuard.requestClose(() => {
-      drawer.value = false;
-    });
-    return;
-  }
-  drawer.value = true;
-}
 </script>
 
 <template>
@@ -120,14 +87,14 @@ function handleDrawerUpdate(open: boolean) {
       />
     </v-card>
 
-    <AdminResponsiveDrawer :model-value="drawer" :desktop-width="640" @update:model-value="handleDrawerUpdate">
+    <AdminResponsiveDrawer v-model="drawer" :desktop-width="640">
       <div v-if="selectedNewcomer" class="newcomer-drawer d-flex flex-column pa-6">
         <div class="flex-grow-1">
           <AdminDrawerHeader
             :title="selectedNewcomer.displayName"
             :subtitle="newcomerContactLine(selectedNewcomer) || t('common.notSet')"
             :close-label="t('common.close')"
-            @close="handleDrawerUpdate(false)"
+            @close="drawer = false"
           >
             <template #meta>
               <div class="d-flex align-center ga-1">
@@ -164,7 +131,7 @@ function handleDrawerUpdate(open: boolean) {
                   v-model="form.status"
                   :label="t('Status')"
                   :items="newcomerStatusItems(t)"
-                  :disabled="!canManage"
+                  :disabled="!canManage || updateMutation.isPending.value"
                   density="comfortable"
                   variant="outlined"
                 />
@@ -174,7 +141,7 @@ function handleDrawerUpdate(open: boolean) {
                   v-model="form.conversionStatus"
                   :label="t('Conversion')"
                   :items="newcomerConversionItems(t)"
-                  :disabled="!canManage"
+                  :disabled="!canManage || updateMutation.isPending.value"
                   density="comfortable"
                   variant="outlined"
                 />
@@ -185,7 +152,7 @@ function handleDrawerUpdate(open: boolean) {
                 <v-text-field
                   v-model="form.assigneeName"
                   :label="t('Assignee')"
-                  :disabled="!canManage"
+                  :disabled="!canManage || updateMutation.isPending.value"
                   density="comfortable"
                   variant="outlined"
                 />
@@ -195,7 +162,7 @@ function handleDrawerUpdate(open: boolean) {
                   v-model="form.nextFollowUpAt"
                   :label="t('Next follow-up')"
                   type="datetime-local"
-                  :disabled="!canManage"
+                  :disabled="!canManage || updateMutation.isPending.value"
                   density="comfortable"
                   variant="outlined"
                 />
@@ -206,7 +173,7 @@ function handleDrawerUpdate(open: boolean) {
                 <v-text-field
                   v-model="form.preferredLanguage"
                   :label="t('Preferred language')"
-                  :disabled="!canManage"
+                  :disabled="!canManage || updateMutation.isPending.value"
                   density="comfortable"
                   variant="outlined"
                 />
@@ -216,7 +183,7 @@ function handleDrawerUpdate(open: boolean) {
                   v-model="form.linkedMemberUserId"
                   :enabled="canPickMember"
                   :label="t('newcomers.linkedMember')"
-                  :disabled="!canManage"
+                  :disabled="!canManage || updateMutation.isPending.value"
                   density="comfortable"
                   explain-when-hidden
                 />
@@ -225,7 +192,7 @@ function handleDrawerUpdate(open: boolean) {
             <v-textarea
               v-model="form.interest"
               :label="t('Interest')"
-              :disabled="!canManage"
+              :disabled="!canManage || updateMutation.isPending.value"
               rows="4"
               density="comfortable"
               variant="outlined"
@@ -240,7 +207,7 @@ function handleDrawerUpdate(open: boolean) {
                     v-model="followUpForm.status"
                     :label="t('Status')"
                     :items="newcomerFollowUpStatusItems(t)"
-                    :disabled="!canManage"
+                    :disabled="!canManage || followUpMutation.isPending.value"
                     density="comfortable"
                     variant="outlined"
                   />
@@ -250,7 +217,7 @@ function handleDrawerUpdate(open: boolean) {
                     v-model="followUpForm.plannedAt"
                     :label="t('Planned time')"
                     type="datetime-local"
-                    :disabled="!canManage"
+                    :disabled="!canManage || followUpMutation.isPending.value"
                     :error-messages="followUpErrors.plannedAt"
                     density="comfortable"
                     variant="outlined"
@@ -260,7 +227,7 @@ function handleDrawerUpdate(open: boolean) {
               <v-textarea
                 v-model="followUpForm.note"
                 :label="t('Follow-up note')"
-                :disabled="!canManage"
+                :disabled="!canManage || followUpMutation.isPending.value"
                 :error-messages="followUpErrors.note"
                 rows="3"
                 density="comfortable"
@@ -321,7 +288,7 @@ function handleDrawerUpdate(open: boolean) {
         </div>
 
         <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
-          <v-btn variant="text" @click="handleDrawerUpdate(false)">
+          <v-btn variant="text" @click="drawer = false">
             {{ t("common.cancel") }}
           </v-btn>
           <v-btn
@@ -336,16 +303,7 @@ function handleDrawerUpdate(open: boolean) {
         </div>
       </div>
     </AdminResponsiveDrawer>
-    <AdminConfirmDialog
-      v-model="dirtyGuard.confirmOpen.value"
-      :title="t('action.unsavedTitle')"
-      :message="t('action.unsavedMessage')"
-      :confirm-label="t('action.discard')"
-      :cancel-label="t('action.keepEditing')"
-      confirm-color="warning"
-      @confirm="dirtyGuard.confirmDiscard"
-      @cancel="dirtyGuard.cancelDiscard"
-    />
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>
 

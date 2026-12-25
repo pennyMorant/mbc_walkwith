@@ -6,6 +6,7 @@ import {
   sermonDiscussionResponseUserTypeOptions
 } from "@/core/api/sermon_discussion_guides";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 import { guideSermonName } from "../sermon_discussion_guide_presenters";
@@ -26,6 +27,7 @@ const {
   canManage,
   canPickSermon,
   canUseAi,
+  editor,
   filters,
   guideContentLocked,
   guideFilterState,
@@ -185,6 +187,7 @@ const {
         </div>
       </v-card>
     </div>
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>
 

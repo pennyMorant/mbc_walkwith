@@ -38,6 +38,8 @@ type Input = {
   can: (permission: AdminPermission) => boolean;
   t: (key: string) => string;
   openPost: (post: LifePost) => void;
+  /** The post after a command that saved none of the form. */
+  applyStatusChange: (post: LifePost) => void;
   afterDelete: () => void;
   showToast: (message: string, color?: string) => void;
   editorSessionId: Ref<number>;
@@ -212,7 +214,8 @@ export function useLifePostMutations(input: Input) {
       mutationFn: (
         intent: LifePostCommandIntent & { postId: string; revision: number }
       ) => mutation(intent.postId, intent.revision),
-      onSuccess: (post, intent) => mutationSucceeded(post, intent, successKey),
+      onSuccess: (post, intent) =>
+        mutationSucceeded(post, intent, successKey, input.applyStatusChange),
       onError: captureCommandError
     });
   }
@@ -238,10 +241,11 @@ export function useLifePostMutations(input: Input) {
   async function mutationSucceeded(
     post: LifePost,
     intent: LifePostCommandIntent,
-    successKey: string
+    successKey: string,
+    apply = input.openPost
   ) {
     if (isCurrentIntent(intent)) {
-      input.openPost(post);
+      apply(post);
       input.showToast(input.t(successKey));
     }
     await invalidatePosts();

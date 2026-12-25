@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
@@ -43,6 +44,7 @@ const {
   daysErrorMessage,
   daysQuery,
   daysRefreshErrorMessage,
+  editor,
   filters,
   localeItems,
   newPlan,
@@ -198,6 +200,7 @@ const {
         </div>
       </v-card>
     </div>
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>
 

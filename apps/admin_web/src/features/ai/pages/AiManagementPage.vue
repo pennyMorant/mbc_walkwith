@@ -3,6 +3,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminStatGroup from "@/core/ui/AdminStatGroup.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
@@ -19,6 +20,7 @@ const {
   budgetForm,
   budgetPending,
   canManage,
+  editor,
   initialQueryErrorMessage,
   isManagementCommandBusy,
   managementQuery,
@@ -130,5 +132,6 @@ const {
         </v-window>
       </AdminDataState>
     </div>
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>

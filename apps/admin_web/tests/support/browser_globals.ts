@@ -25,5 +25,15 @@ if (typeof globalThis.document === "undefined") {
   });
 }
 
+// vue-router sees a document, takes this for a browser and reads the history
+// state on every navigation, also with a memory history.
+if (typeof globalThis.history === "undefined") {
+  Object.defineProperty(globalThis, "history", {
+    configurable: true,
+    writable: true,
+    value: { state: {} }
+  });
+}
+
 // Admin copy in tests reads in English unless a test picks another locale.
 globalThis.localStorage.setItem("mbc_admin_locale", "en");

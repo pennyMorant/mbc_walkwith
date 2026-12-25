@@ -2,6 +2,7 @@
 import { ministryGroupStatusSchema } from "@mbc/api-contracts";
 
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import GroupCatalogCard from "../components/GroupCatalogCard.vue";
 import GroupEditorDrawer from "../components/GroupEditorDrawer.vue";
@@ -30,7 +31,9 @@ const {
   canManage,
   groupErrors,
   groupFilterState,
+  activityEditor,
   drawer,
+  editor,
   editorCommandErrorMessage,
   editGroup,
   filters,
@@ -182,6 +185,8 @@ const {
       :command-error-message="editorCommandErrorMessage"
       @save="saveGroup"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
+    <AdminUnsavedChangesDialog :guard="activityEditor" />
 
     <v-snackbar v-model="successVisible" color="success" timeout="2600">
       {{ successMessage }}

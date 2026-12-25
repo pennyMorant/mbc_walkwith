@@ -15,6 +15,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
@@ -61,6 +62,7 @@ export function useBibleKnowledgePage() {
   const selectedEntity = ref<BibleKnowledgeEntity | null>(null);
   const commandErrorMessage = ref("");
   const form = reactive(createBibleKnowledgeEditorForm());
+  const editor = useDrawerDirtyGuard({ drawer, forms: { entity: () => form } });
   const query = useBibleKnowledgeQuery();
   const canManage = computed(() => authStore.can("bible_knowledge:update"));
   const commandPending = computed(
@@ -152,6 +154,7 @@ export function useBibleKnowledgePage() {
     selectedEntity.value = entity;
     entityCheck.reset();
     fillBibleKnowledgeEditorForm(form, entity);
+    editor.markClean();
     drawer.value = true;
   }
 
@@ -159,6 +162,7 @@ export function useBibleKnowledgePage() {
     commandErrorMessage.value = "";
     selectedEntity.value = null;
     resetBibleKnowledgeEditorForm(form);
+    editor.markClean();
     entityCheck.reset();
     drawer.value = true;
   }
@@ -215,7 +219,8 @@ export function useBibleKnowledgePage() {
     commandErrorMessage,
     deleteCurrentEntity,
     deleteMutation,
-    drawer,
+    drawer: editor.drawer,
+    editor,
     entities: query.entities,
     entitiesQuery: query.entitiesQuery,
     entityErrors: entityCheck.errors,

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import type { GivingFund } from "@mbc/api-contracts";
-import { computed, nextTick, watch } from "vue";
+import { computed } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import type { FormErrors } from "@/core/ui/use_form_check";
 
 import { givingLabel } from "../giving_presenters";
@@ -33,38 +31,6 @@ const props = defineProps<{
 const drawer = defineModel<boolean>({ required: true });
 const { t } = useI18n();
 
-const dirtyGuard = useDrawerDirtyGuard(() => props.form);
-
-watch(
-  [drawer, () => props.fund?.id],
-  async ([open]) => {
-    if (open) {
-      await nextTick();
-      dirtyGuard.markClean();
-    }
-  }
-);
-
-watch(
-  () => props.isSaving,
-  async (saving, prevSaving) => {
-    if (prevSaving && !saving && !props.error && drawer.value) {
-      await nextTick();
-      dirtyGuard.markClean();
-    }
-  }
-);
-
-function handleDrawerUpdate(open: boolean) {
-  if (!open) {
-    dirtyGuard.requestClose(() => {
-      drawer.value = false;
-    });
-    return;
-  }
-  drawer.value = true;
-}
-
 const statusItems = computed(() =>
   ["draft", "active", "paused", "archived"].map((status) => ({
     title: givingLabel(t, "fundStatus", status),
@@ -74,7 +40,7 @@ const statusItems = computed(() =>
 </script>
 
 <template>
-  <AdminResponsiveDrawer :model-value="drawer" :desktop-width="560" @update:model-value="handleDrawerUpdate">
+  <AdminResponsiveDrawer v-model="drawer" :desktop-width="560">
     <v-form class="giving-fund-drawer" @submit.prevent="save">
       <div class="giving-fund-drawer__body pa-4 pa-sm-5">
         <AdminDrawerHeader
@@ -85,7 +51,7 @@ const statusItems = computed(() =>
               : t('givingDrawer.fund.newSubtitle')
           "
           :close-label="t('common.close')"
-          @close="handleDrawerUpdate(false)"
+          @close="drawer = false"
         />
 
         <dl v-if="fund" class="giving-fund-drawer__figures">
@@ -175,7 +141,7 @@ const statusItems = computed(() =>
       </div>
 
       <div class="admin-drawer-footer giving-fund-drawer__footer px-4 px-sm-5 pb-4">
-        <v-btn variant="text" :disabled="isSaving" @click="handleDrawerUpdate(false)">
+        <v-btn variant="text" :disabled="isSaving" @click="drawer = false">
           {{ t("common.cancel") }}
         </v-btn>
         <v-btn
@@ -190,16 +156,6 @@ const statusItems = computed(() =>
       </div>
     </v-form>
   </AdminResponsiveDrawer>
-  <AdminConfirmDialog
-    v-model="dirtyGuard.confirmOpen.value"
-    :title="t('action.unsavedTitle')"
-    :message="t('action.unsavedMessage')"
-    :confirm-label="t('action.discard')"
-    :cancel-label="t('action.keepEditing')"
-    confirm-color="warning"
-    @confirm="dirtyGuard.confirmDiscard"
-    @cancel="dirtyGuard.cancelDiscard"
-  />
 </template>
 
 <style scoped>

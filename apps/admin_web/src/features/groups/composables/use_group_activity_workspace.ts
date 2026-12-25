@@ -20,6 +20,7 @@ import {
   upsertGroupAttendance
 } from "@/core/api/group_activity";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   currentGroupDateTimeInput,
@@ -75,6 +76,9 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
     memberUserId: "",
     status: "present",
     note: ""
+  });
+  const editor = useDrawerDirtyGuard({
+    forms: { material: () => materialForm, attendance: () => attendanceForm }
   });
   const selectedGroupId = computed(() => input.selectedGroup.value?.id ?? null);
 
@@ -132,6 +136,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
         materialForm.materialId = "";
         materialForm.title = "";
         materialForm.dueAt = "";
+        editor.markClean("material");
         materialCheck.reset();
       }
       input.feedback.succeed(context, input.t("Material assigned."));
@@ -178,6 +183,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
         sameGroupIntent(currentPayload, intent.payload)
       ) {
         attendanceForm.note = "";
+        editor.markClean("attendance");
         attendanceCheck.reset();
       }
       input.feedback.succeed(context, input.t("Attendance saved."));
@@ -278,6 +284,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
 
   function resetForGroupChange() {
     resetGroupActivityForms(materialForm, attendanceForm);
+    editor.markClean();
     materialCheck.reset();
     attendanceCheck.reset();
   }
@@ -294,6 +301,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
     attendanceQuery,
     attendanceRefreshError,
     createMaterial,
+    editor,
     materialErrors: materialCheck.errors,
     materialFilters,
     materialForm,

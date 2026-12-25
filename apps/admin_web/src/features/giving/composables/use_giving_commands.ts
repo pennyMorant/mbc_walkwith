@@ -19,6 +19,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   createGivingFundForm,
@@ -57,6 +58,10 @@ export function useGivingCommands(options: GivingCommandOptions) {
   );
   const fundForm = reactive(createGivingFundForm());
   const fundCheck = useFormCheck(() => givingFundFormProblems(fundForm, t));
+  const fundEditor = useDrawerDirtyGuard({
+    drawer: fundDrawer,
+    forms: { fund: () => fundForm }
+  });
 
   // The year of the last generate sent, which a lost answer may have saved.
   let lastSentYear: number | null = null;
@@ -142,6 +147,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
       selectedFund.value = fund;
       fundCheck.reset();
       fillGivingFundForm(fundForm, fund);
+      fundEditor.markClean();
       await options.queryClient.invalidateQueries({
         queryKey: ["giving-funds"]
       });
@@ -209,6 +215,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     selectedFund.value = null;
     fundCheck.reset();
     resetGivingFundForm(fundForm);
+    fundEditor.markClean();
     fundDrawer.value = true;
   }
 
@@ -217,6 +224,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     selectedFund.value = fund;
     fundCheck.reset();
     fillGivingFundForm(fundForm, fund);
+    fundEditor.markClean();
     fundDrawer.value = true;
   }
 
@@ -263,7 +271,8 @@ export function useGivingCommands(options: GivingCommandOptions) {
     exportedFilename,
     exportTransactions,
     exportTransactionsError: exportTransactionsMutation.error,
-    fundDrawer,
+    fundDrawer: fundEditor.drawer,
+    fundEditor,
     fundErrors: fundCheck.errors,
     fundForm,
     fundSaveError: saveFundMutation.error,

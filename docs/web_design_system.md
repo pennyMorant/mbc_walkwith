@@ -145,6 +145,11 @@ its own beyond layout.
   in titled groups; short fields two to a row; Cancel and the primary action
   fixed at the bottom. Fields keep Vuetify's outlined floating label, which
   sits in the border once the field has a value, so a drawer stays compact.
+- **Unsaved edits** (`useDrawerDirtyGuard`, `AdminUnsavedChangesDialog`):
+  every editor of a record asks once before edits are lost, whether by
+  closing, choosing another record or leaving the page; an untouched or just
+  saved form never asks. Forms saved by their own buttons are tracked apart,
+  and a command that does not save a form never empties it.
 - **Dialog** (`AdminConfirmDialog`, `AdminDialogHeader`,
   `AdminDialogActions`): confirmations and small focused tasks. A dialog
   opens on its title (18 / 600, no icon tile) with the close button at the

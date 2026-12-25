@@ -9,9 +9,11 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
 import SettingsCompletenessPanel from "../components/SettingsCompletenessPanel.vue";
@@ -54,6 +56,18 @@ const valueNumber = ref<number | null>(null);
 const structuredValue = ref<unknown>(null);
 const parseError = ref("");
 const editorCommandError = ref("");
+const editor = useDrawerDirtyGuard({
+  drawer,
+  forms: {
+    value: () => [
+      valueText.value,
+      valueBoolean.value,
+      valueNumber.value,
+      structuredValue.value
+    ]
+  }
+});
+const editorDrawer = editor.drawer;
 let editorContextVersion = 0;
 
 const {
@@ -215,6 +229,7 @@ function syncSettingEditor(setting: AppSetting) {
   structuredValue.value = isPublicLandingStructuredSetting(setting.key)
     ? cloneLandingSettingValue(setting.value)
     : null;
+  editor.markClean();
 }
 
 function saveSetting() {
@@ -362,7 +377,7 @@ watch(drawer, (open) => {
     </AdminDataState>
 
     <SettingsEditorDrawer
-      v-model="drawer"
+      v-model="editorDrawer"
       v-model:value-text="valueText"
       v-model:value-boolean="valueBoolean"
       v-model:value-number="valueNumber"
@@ -379,5 +394,6 @@ watch(drawer, (open) => {
       :category-title="(category) => categoryTitle(category, t)"
       @save="saveSetting"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>

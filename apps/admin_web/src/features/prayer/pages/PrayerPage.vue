@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import PrayerModerationDrawer from "../components/PrayerModerationDrawer.vue";
 import PrayerRequestsTable from "../components/PrayerRequestsTable.vue";
@@ -17,6 +18,7 @@ const {
   deleteMutation,
   deleteSelected,
   drawer,
+  editor,
   filterState,
   filters,
   form,
@@ -85,6 +87,7 @@ const {
       @archive="archive"
       @delete="deleteSelected"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
 
     <v-snackbar v-model="successVisible" color="success" timeout="2600">
       {{ successMessage }}

@@ -23,6 +23,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
@@ -90,8 +91,17 @@ export function useReadingPlansPage() {
     dayCheck,
     dayForm,
     resetForNewPlan: resetDayFormForNewPlan,
-    resetForPlan: resetDayFormForPlan
+    resetForPlan: resetDayFormForPlan,
+    syncForPlan: syncDayFormForPlan
   } = useReadingPlanDayForm(selectedPlan, queries.daysQuery.data, t);
+  const editor = useDrawerDirtyGuard({
+    forms: {
+      plan: () => planForm,
+      // The page itself fills in the next free day number.
+      day: () => ({ ...dayForm, dayNumber: null }),
+      assignment: () => assignmentForm
+    }
+  });
 
   const canManage = computed(() => authStore.can("reading_plans:manage"));
   const planCheck = useFormCheck(() => ({
@@ -199,7 +209,10 @@ export function useReadingPlansPage() {
       upsertReadingPlanDay(intent.planId, intent.payload),
     onSuccess: async (_day, intent) => {
       toast.success(t("action.saved"));
-      if (selectedPlan.value?.id === intent.planId) clearTextAfterSave();
+      if (selectedPlan.value?.id === intent.planId) {
+        clearTextAfterSave();
+        editor.markClean("day");
+      }
       await queryClient.invalidateQueries({
         queryKey: ["reading-plan-days", intent.planId]
       });
@@ -219,6 +232,7 @@ export function useReadingPlansPage() {
       toast.success(t("action.saved"));
       if (selectedPlan.value?.id === intent.planId) {
         resetReadingPlanAssignmentTarget(assignmentForm, intent.planId);
+        editor.markClean("assignment");
         assignmentCheck.reset();
       }
       await queryClient.invalidateQueries({
@@ -248,12 +262,20 @@ export function useReadingPlansPage() {
 
   function selectPlan(plan: ReadingPlan) {
     clearCommandErrors();
+    const planChanged = selectedPlan.value?.id !== plan.id;
     selectedPlan.value = plan;
     fillReadingPlanForm(planForm, plan);
     planCheck.reset();
+    editor.markClean("plan");
+    // Saving the plan leaves a day or assignment being filled in alone.
+    if (!planChanged) {
+      syncDayFormForPlan(plan);
+      return;
+    }
     resetReadingPlanAssignmentTarget(assignmentForm, plan.id);
     assignmentCheck.reset();
     resetDayFormForPlan(plan);
+    editor.markClean();
   }
 
   function newPlan() {
@@ -265,6 +287,7 @@ export function useReadingPlansPage() {
     resetReadingPlanAssignmentTarget(assignmentForm, "");
     assignmentCheck.reset();
     resetDayFormForNewPlan();
+    editor.markClean();
   }
 
   function savePlan() {
@@ -369,9 +392,10 @@ export function useReadingPlansPage() {
     daysErrorMessage,
     daysQuery: queries.daysQuery,
     daysRefreshErrorMessage,
+    editor,
     filters: queries.filters,
     localeItems,
-    newPlan,
+    newPlan: () => editor.requestLeave(newPlan),
     planAssignable,
     planContentLocked,
     planErrorMessage,
@@ -388,7 +412,11 @@ export function useReadingPlansPage() {
     savePlan,
     savePlanMutation,
     selectedPlan,
-    selectPlan,
+    selectPlan: (plan: ReadingPlan) =>
+      editor.requestLeave(
+        () => selectPlan(plan),
+        plan.id === selectedPlan.value?.id ? ["plan"] : undefined
+      ),
     t,
     upsertDayMutation
   };

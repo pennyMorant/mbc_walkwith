@@ -18,6 +18,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import type { AdminStatItem } from "@/core/ui/AdminStatGroup.vue";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
@@ -52,6 +53,21 @@ export function useAiManagementController() {
   const budgetForm = reactive<AiBudgetPolicy>({
     monthlyTokenLimit: null,
     dailyTokenLimit: null
+  });
+  // Policies are saved one at a time, each against its own saved state.
+  const savedPolicies = ref<AiModelPolicy[]>([]);
+  const editor = useDrawerDirtyGuard({
+    forms: {
+      provider: () => providerForm,
+      policies: () =>
+        policyForms.value.filter((policy) => {
+          const saved = savedPolicies.value.find(
+            (item) => item.capability === policy.capability
+          );
+          return !saved || !policyMatchesIntent(policy, policySaveIntent(saved));
+        }),
+      budget: () => budgetForm
+    }
   });
   let providersHydrated = false;
   let policiesHydrated = false;
@@ -118,6 +134,9 @@ export function useAiManagementController() {
       if (current && policyMatchesIntent(current, intent)) {
         Object.assign(current, policy);
       }
+      savedPolicies.value = savedPolicies.value.map((item) =>
+        item.capability === policy.capability ? { ...item, ...policy } : item
+      );
       await refreshManagement();
     }
   });
@@ -132,6 +151,7 @@ export function useAiManagementController() {
       toast.success(t("action.saved"));
       if (budgetMatchesIntent(budgetForm, intent)) {
         Object.assign(budgetForm, budget);
+        editor.markClean("budget");
       }
       await refreshManagement();
     }
@@ -149,10 +169,13 @@ export function useAiManagementController() {
       if (!policiesHydrated) {
         policiesHydrated = true;
         policyForms.value = overview.policies.map((policy) => ({ ...policy }));
+        savedPolicies.value = overview.policies.map((policy) => ({ ...policy }));
+        editor.markClean("policies");
       }
       if (!budgetHydrated) {
         budgetHydrated = true;
         Object.assign(budgetForm, overview.budget);
+        editor.markClean("budget");
       }
     },
     { immediate: true }
@@ -228,12 +251,14 @@ export function useAiManagementController() {
       apiKey: "",
       defaultModel: provider.defaultModel
     });
+    editor.markClean("provider");
   }
 
   function newProvider() {
     providerEditorSession.value += 1;
     selectedProviderId.value = "";
     Object.assign(providerForm, emptyProviderForm(`provider_${Date.now()}`));
+    editor.markClean("provider");
     providerCheck.reset();
   }
 
@@ -286,6 +311,7 @@ export function useAiManagementController() {
     budgetErrorMessage,
     budgetPending: budgetMutation.isPending,
     canManage,
+    editor,
     isManagementCommandBusy,
     initialQueryErrorMessage,
     managementQuery,
@@ -302,12 +328,13 @@ export function useAiManagementController() {
     refreshErrorMessage,
     selectedProviderId,
     visibleProviderTestResult,
-    newProvider,
+    newProvider: () => editor.requestLeave(newProvider, ["provider"]),
     refreshManagement,
     saveBudget,
     savePolicy,
     saveProvider,
-    selectProvider,
+    selectProvider: (id: string) =>
+      editor.requestLeave(() => selectProvider(id), ["provider"]),
     testSelectedProvider
   };
 }

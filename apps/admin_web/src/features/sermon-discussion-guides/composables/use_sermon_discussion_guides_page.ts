@@ -16,6 +16,7 @@ import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
@@ -60,6 +61,7 @@ export function useSermonDiscussionGuidesPage() {
   const hideResponseErrorMessage = ref("");
   const nextLocalId = createSermonDiscussionLocalIdFactory();
   const guideForm = reactive(createSermonDiscussionGuideForm());
+  const editor = useDrawerDirtyGuard({ forms: { guide: () => guideForm } });
   const queries = useSermonDiscussionGuideQueries(selectedGuide);
   const canManage = computed(() => authStore.can("sermon_guides:manage"));
   const canPickSermon = computed(() => authStore.can("sermons:read"));
@@ -166,6 +168,7 @@ export function useSermonDiscussionGuidesPage() {
     selectedGuide.value = guide;
     guideCheck.reset();
     fillSermonDiscussionGuideForm(guideForm, guide);
+    editor.markClean();
   }
 
   function newGuide() {
@@ -174,6 +177,7 @@ export function useSermonDiscussionGuidesPage() {
     activePanel.value = "guide";
     guideCheck.reset();
     resetSermonDiscussionGuideForm(guideForm);
+    editor.markClean();
   }
 
   function saveGuide() {
@@ -246,6 +250,7 @@ export function useSermonDiscussionGuidesPage() {
     availableGuideStatusOptions,
     canManage,
     canUseAi,
+    editor,
     filters: queries.filters,
     guideFilterState: queries.guideFilterState,
     canPickSermon,
@@ -260,7 +265,7 @@ export function useSermonDiscussionGuidesPage() {
     hideResponse,
     hideResponseErrorMessage,
     hidingResponseId,
-    newGuide,
+    newGuide: () => editor.requestLeave(newGuide),
     optionItems,
     removeActionStep: (index: number) => guideForm.actionSteps.splice(index, 1),
     removePrayerPrompt: (index: number) =>
@@ -276,7 +281,8 @@ export function useSermonDiscussionGuidesPage() {
     saveGuide,
     saveGuideMutation,
     selectedGuide,
-    selectGuide,
+    selectGuide: (guide: SermonDiscussionGuide) =>
+      editor.requestLeave(() => selectGuide(guide)),
     t
   };
 }

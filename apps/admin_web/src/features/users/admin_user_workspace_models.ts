@@ -66,6 +66,7 @@ export function createAdminUserEditForm(): AdminUserEditForm {
   };
 }
 
+/** Fills the account details; a new password being typed is saved on its own. */
 export function loadAdminUserEditForm(
   form: AdminUserEditForm,
   user: AdminUser
@@ -73,9 +74,7 @@ export function loadAdminUserEditForm(
   Object.assign(form, {
     name: user.name,
     role: user.role,
-    status: user.status,
-    password: "",
-    confirmPassword: ""
+    status: user.status
   });
 }
 

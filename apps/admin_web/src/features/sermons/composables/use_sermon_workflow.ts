@@ -5,12 +5,12 @@ import { getAdminSermon } from "@/core/api/sermons";
 
 type UseSermonWorkflowInput = {
   selectedSermon: Ref<Sermon | null>;
-  activeDetailTab: Ref<string>;
-  applySermonToDetail: (sermon: Sermon) => void;
+  /** Shows the sermon's new state without dropping unsaved edits. */
+  refillEditor: (sermon: Sermon) => void;
 };
 
 export function useSermonWorkflow(input: UseSermonWorkflowInput) {
-  const { selectedSermon, activeDetailTab, applySermonToDetail } = input;
+  const { selectedSermon, refillEditor } = input;
   const sermonWorkflowRefreshing = ref(false);
 
   async function refreshSelectedSermonWorkflow() {
@@ -22,9 +22,7 @@ export function useSermonWorkflow(input: UseSermonWorkflowInput) {
     try {
       const sermon = await getAdminSermon(sermonId);
       if (selectedSermon.value?.id === sermonId) {
-        const currentTab = activeDetailTab.value;
-        applySermonToDetail(sermon);
-        activeDetailTab.value = currentTab;
+        refillEditor(sermon);
       }
     } finally {
       sermonWorkflowRefreshing.value = false;

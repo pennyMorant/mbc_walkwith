@@ -53,14 +53,14 @@ const { t } = useI18n();
             v-model="form.name"
             :label="t('Name')"
             :error-messages="errors.name"
-            :disabled="!canManage"
+            :disabled="!canManage || saveLoading"
             variant="outlined"
             density="comfortable"
           />
           <v-textarea
             v-model="form.description"
             :label="t('Description')"
-            :disabled="!canManage"
+            :disabled="!canManage || saveLoading"
             variant="outlined"
             density="comfortable"
             rows="3"
@@ -70,7 +70,7 @@ const { t } = useI18n();
               <v-text-field
                 v-model="form.meetingTime"
                 :label="t('Meeting time')"
-                :disabled="!canManage"
+                :disabled="!canManage || saveLoading"
                 variant="outlined"
                 density="comfortable"
               />
@@ -79,7 +79,7 @@ const { t } = useI18n();
               <v-text-field
                 v-model="form.location"
                 :label="t('Location')"
-                :disabled="!canManage"
+                :disabled="!canManage || saveLoading"
                 variant="outlined"
                 density="comfortable"
               />
@@ -88,7 +88,7 @@ const { t } = useI18n();
               <v-text-field
                 v-model="form.leaderName"
                 :label="t('Leader')"
-                :disabled="!canManage"
+                :disabled="!canManage || saveLoading"
                 variant="outlined"
                 density="comfortable"
               />
@@ -99,7 +99,7 @@ const { t } = useI18n();
                 :label="t('Capacity')"
                 type="number"
                 min="1"
-                :disabled="!canManage"
+                :disabled="!canManage || saveLoading"
                 variant="outlined"
                 density="comfortable"
               />
@@ -109,7 +109,7 @@ const { t } = useI18n();
                 v-model="form.status"
                 :label="t('Status')"
                 :items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options)"
-                :disabled="!canManage"
+                :disabled="!canManage || saveLoading"
                 variant="outlined"
                 density="comfortable"
               />
@@ -119,7 +119,7 @@ const { t } = useI18n();
                 v-model="form.visibility"
                 :label="t('Visibility')"
                 :items="groupVisibilityItems(t)"
-                :disabled="!canManage"
+                :disabled="!canManage || saveLoading"
                 variant="outlined"
                 density="comfortable"
               />

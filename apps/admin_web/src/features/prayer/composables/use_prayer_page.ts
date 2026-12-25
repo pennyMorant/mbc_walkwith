@@ -18,6 +18,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   createPrayerModerationForm,
@@ -56,6 +57,10 @@ export function usePrayerPage() {
     }
   });
   const form = reactive(createPrayerModerationForm());
+  const editor = useDrawerDirtyGuard({
+    drawer,
+    forms: { moderation: () => form }
+  });
   const listQuery = usePrayerListQuery(queryClient);
   const { filterState, filters, refreshList, requests, requestsQuery } = listQuery;
   const canReadGroups = computed(() => authStore.can("groups:read"));
@@ -99,7 +104,8 @@ export function usePrayerPage() {
   async function completeCommand(
     request: AdminPrayerRequest,
     commandRequestId: string,
-    message: string
+    message: string,
+    savedForm: boolean
   ) {
     if (
       request.id === commandRequestId &&
@@ -110,7 +116,13 @@ export function usePrayerPage() {
       )
     ) {
       selectedRequest.value = request;
-      fillPrayerModerationForm(form, request);
+      const fill = () => fillPrayerModerationForm(form, request);
+      if (savedForm) {
+        fill();
+        editor.markClean();
+      } else {
+        editor.refill("moderation", fill);
+      }
     }
     successMessage.value = message;
     await queryClient.invalidateQueries({ queryKey: ["prayer-requests"] });
@@ -124,7 +136,8 @@ export function usePrayerPage() {
       completeCommand(
         request,
         intent.requestId,
-        t("Prayer moderation saved.")
+        t("Prayer moderation saved."),
+        true
       ),
     onError: (error, intent) => captureMutationError(error, intent.requestId)
   });
@@ -133,7 +146,7 @@ export function usePrayerPage() {
     mutationFn: (intent: PrayerApproveIntent) =>
       approvePrayerRequest(intent.requestId, intent.payload),
     onSuccess: (request, intent) =>
-      completeCommand(request, intent.requestId, t("Prayer approved.")),
+      completeCommand(request, intent.requestId, t("Prayer approved."), true),
     onError: (error, intent) => captureMutationError(error, intent.requestId)
   });
   const hideMutation = useMutation({
@@ -141,7 +154,7 @@ export function usePrayerPage() {
     mutationFn: (intent: PrayerNoteIntent) =>
       hidePrayerRequest(intent.requestId, intent.moderationNote),
     onSuccess: (request, intent) =>
-      completeCommand(request, intent.requestId, t("Prayer hidden.")),
+      completeCommand(request, intent.requestId, t("Prayer hidden."), false),
     onError: (error, intent) => captureMutationError(error, intent.requestId)
   });
   const archiveMutation = useMutation({
@@ -149,7 +162,7 @@ export function usePrayerPage() {
     mutationFn: (intent: PrayerRequestIntent) =>
       archivePrayerRequest(intent.requestId),
     onSuccess: (request, intent) =>
-      completeCommand(request, intent.requestId, t("Prayer archived.")),
+      completeCommand(request, intent.requestId, t("Prayer archived."), false),
     onError: (error, intent) => captureMutationError(error, intent.requestId)
   });
   const deleteMutation = useMutation({
@@ -177,6 +190,7 @@ export function usePrayerPage() {
     clearMutationError();
     selectedRequest.value = request;
     fillPrayerModerationForm(form, request);
+    editor.markClean();
     moderationCheck.reset();
     drawer.value = true;
   }
@@ -255,7 +269,8 @@ export function usePrayerPage() {
     commandPending,
     deleteMutation,
     deleteSelected,
-    drawer,
+    drawer: editor.drawer,
+    editor,
     filterState,
     filters,
     form,

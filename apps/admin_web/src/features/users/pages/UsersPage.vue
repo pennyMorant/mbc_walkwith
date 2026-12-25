@@ -22,7 +22,9 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
@@ -71,6 +73,21 @@ const selectedUser = ref<AdminUser | null>(null);
 const drawer = ref(false);
 const createForm = reactive(createAdminUserCreateForm());
 const editForm = reactive(createAdminUserEditForm());
+const editor = useDrawerDirtyGuard({
+  drawer,
+  forms: {
+    details: () => ({
+      name: editForm.name,
+      role: editForm.role,
+      status: editForm.status
+    }),
+    password: () => ({
+      password: editForm.password,
+      confirmPassword: editForm.confirmPassword
+    })
+  }
+});
+const editorDrawer = editor.drawer;
 const createErrorMessage = ref("");
 const updateErrorMessage = ref("");
 const resetErrorMessage = ref("");
@@ -116,7 +133,7 @@ const updateMutation = useMutation({
     if (isCurrentEditorContext(context)) {
       selectedUser.value = user;
       loadAdminUserEditForm(editForm, user);
-      resetCheck.reset();
+      editor.markClean("details");
       showSuccess(t("users.userUpdated"));
     }
     void syncCurrentAdminSession(user);
@@ -140,6 +157,7 @@ const resetPasswordMutation = useMutation({
     if (isCurrentEditorContext(context)) {
       selectedUser.value = user;
       resetAdminUserPasswordForm(editForm);
+      editor.markClean("password");
       resetCheck.reset();
       showSuccess(t("users.passwordResetSuccess"));
     }
@@ -199,6 +217,8 @@ function openUser(user: AdminUser) {
   beginEditorContext();
   selectedUser.value = user;
   loadAdminUserEditForm(editForm, user);
+  resetAdminUserPasswordForm(editForm);
+  editor.markClean();
   drawer.value = true;
 }
 
@@ -374,7 +394,7 @@ watch(drawer, (open) => {
     </div>
 
     <AdminUserEditorDrawer
-      v-model="drawer"
+      v-model="editorDrawer"
       v-model:reset-confirm="resetConfirmOpen"
       :user="selectedUser"
       :form="editForm"
@@ -391,6 +411,7 @@ watch(drawer, (open) => {
       @request-reset-password="requestPasswordReset"
       @reset-password="resetUserPassword"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
 
     <v-snackbar v-model="successVisible" color="success" timeout="2600">
       {{ successMessage }}

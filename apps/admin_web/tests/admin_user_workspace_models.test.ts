@@ -52,8 +52,8 @@ describe("admin user workspace models", () => {
       role: "pastor",
       status: "active"
     });
-    expect(form.password).toBe("");
-    expect(form.confirmPassword).toBe("");
+    // A password being typed is saved by its own button.
+    expect(form.password).toBe("stale-password");
   });
 
   test("keeps reset payload focused and resets the reactive form", () => {

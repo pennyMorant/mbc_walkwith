@@ -2,6 +2,7 @@
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
 import BibleKnowledgeEntityEditor from "../components/BibleKnowledgeEntityEditor.vue";
@@ -16,6 +17,7 @@ const {
   deleteCurrentEntity,
   deleteMutation,
   drawer,
+  editor,
   entities,
   entitiesQuery,
   entityErrors,
@@ -89,5 +91,6 @@ const {
         />
       </div>
     </AdminResponsiveDrawer>
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>

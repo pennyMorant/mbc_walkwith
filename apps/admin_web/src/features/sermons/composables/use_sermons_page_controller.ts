@@ -10,6 +10,7 @@ import {
 import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import type { SermonPipelineAction } from "../sermon_pipeline";
 import {
   finishManualSermonCreate,
@@ -74,14 +75,22 @@ export function useSermonsPageController() {
     addReference,
     removeReference
   } = useSermonEditorForms({ selectedSermon, t });
+  const editor = useDrawerDirtyGuard({
+    drawer: detailDrawer,
+    forms: { sermon: () => editForm }
+  });
+  function fillEditor(sermon: Sermon) {
+    applySermonToDetail(sermon);
+    editor.markClean();
+  }
 
   const {
     sermonWorkflowRefreshing,
     refreshSelectedSermonWorkflow
   } = useSermonWorkflow({
     selectedSermon,
-    activeDetailTab,
-    applySermonToDetail
+    refillEditor: (sermon) =>
+      editor.refill("sermon", () => applySermonToDetail(sermon))
   });
 
   const {
@@ -100,9 +109,7 @@ export function useSermonsPageController() {
       return false;
     }
     if (replaceEditor) {
-      const currentTab = activeDetailTab.value;
-      applySermonToDetail(sermon);
-      activeDetailTab.value = currentTab;
+      fillEditor(sermon);
     } else {
       selectedSermon.value = sermon;
     }
@@ -279,7 +286,7 @@ export function useSermonsPageController() {
   function openSermon(sermon: Sermon) {
     createDrawer.value = false;
     clearAudioPreviewForOtherSermon(sermon.id);
-    applySermonToDetail(sermon);
+    fillEditor(sermon);
     activeDetailTab.value = "pipeline";
     detailDrawer.value = true;
   }
@@ -334,9 +341,11 @@ export function useSermonsPageController() {
     if (!authStore.can("sermons:create")) {
       return;
     }
-    detailDrawer.value = false;
-    manualSermonCheck.reset();
-    createDrawer.value = true;
+    editor.requestLeave(() => {
+      detailDrawer.value = false;
+      manualSermonCheck.reset();
+      createDrawer.value = true;
+    });
   }
 
   /** Cancel clears the draft; closing the drawer otherwise keeps it. */
@@ -524,8 +533,9 @@ export function useSermonsPageController() {
     deleteCurrentSermon,
     deleteAudioMutation,
     deleteMutation,
-    detailDrawer,
+    detailDrawer: editor.drawer,
     editForm,
+    editor,
     filters,
     importManualManuscriptFile,
     importTranscriptFile,

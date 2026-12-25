@@ -7,7 +7,7 @@ import type {
   NewcomerUpdateRequest
 } from "@mbc/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, ref } from "vue";
 
 import { requireSelected } from "@/core/actions/action_guard";
 import { formatApiErrorMessage } from "@/core/api/api_errors";
@@ -20,6 +20,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   dateTimeInputToIso,
@@ -95,6 +96,8 @@ export function useNewcomerPage() {
         )
       ) {
         selectedNewcomer.value = newcomer;
+        fillProfileForm(newcomer);
+        editor.markClean("profile");
       }
       await queryClient.invalidateQueries({ queryKey: ["newcomers"] });
       toast.success(t("action.saved"));
@@ -122,34 +125,27 @@ export function useNewcomerPage() {
       return createNewcomerFollowUp(newcomer.id, buildFollowUpPayload());
     },
     onSuccess: async (followUp, _variables, context) => {
-      try {
-        if (
-          context?.newcomerId === followUp.newcomerId &&
-          newcomerResultTargetsSelection(
-            selectedNewcomer.value?.id ?? null,
-            followUp.newcomerId
-          )
-        ) {
-          const refreshed = await getNewcomer(followUp.newcomerId);
-          if (
-            newcomerResultTargetsSelection(
-              selectedNewcomer.value?.id ?? null,
-              refreshed.id
-            )
-          ) {
-            selectedNewcomer.value = refreshed;
-          }
-        }
-        if (context?.newcomerId === selectedNewcomer.value?.id) {
-          resetFollowUpForm();
-        }
-      } finally {
-        await queryClient.invalidateQueries({ queryKey: ["newcomers"] });
-        await queryClient.invalidateQueries({
-          queryKey: ["newcomer-follow-ups"]
-        });
-      }
       toast.success(t("action.saved"));
+      const isSelected = () =>
+        context?.newcomerId === followUp.newcomerId &&
+        newcomerResultTargetsSelection(
+          selectedNewcomer.value?.id ?? null,
+          followUp.newcomerId
+        );
+      // The follow-up exists now, whatever the refreshes below do: an emptied
+      // form cannot add it a second time.
+      if (isSelected()) resetFollowUpForm();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["newcomers"] }),
+        queryClient.invalidateQueries({ queryKey: ["newcomer-follow-ups"] })
+      ]);
+      // It can move the newcomer's status on. When this read fails the lists
+      // above report it; the follow-up itself did not fail.
+      const refreshed = await getNewcomer(followUp.newcomerId).catch(() => null);
+      if (refreshed && isSelected()) {
+        selectedNewcomer.value = refreshed;
+        editor.refill("profile", () => fillProfileForm(refreshed));
+      }
     },
     onError: (error, _variables, context) => {
       if (context?.newcomerId === (selectedNewcomer.value?.id ?? null)) {
@@ -170,6 +166,10 @@ export function useNewcomerPage() {
         selectedNewcomer.value = null;
       }
     }
+  });
+  const editor = useDrawerDirtyGuard({
+    drawer,
+    forms: { profile: () => form, followUp: () => followUpForm }
   });
   const canSave = computed(
     () => Boolean(selectedNewcomer.value && canManage.value)
@@ -205,8 +205,7 @@ export function useNewcomerPage() {
       : ""
   );
 
-  watch(selectedNewcomer, (newcomer) => {
-    if (!newcomer) return;
+  function fillProfileForm(newcomer: NewcomerProfile) {
     form.status = newcomer.status;
     form.assigneeName = newcomer.assigneeName;
     form.preferredLanguage = newcomer.preferredLanguage;
@@ -214,12 +213,14 @@ export function useNewcomerPage() {
     form.nextFollowUpAt = isoToDateTimeInput(newcomer.nextFollowUpAt);
     form.conversionStatus = newcomer.conversionStatus;
     form.linkedMemberUserId = newcomer.linkedMemberUserId ?? "";
-  });
+  }
 
   function openNewcomer(newcomer: NewcomerProfile) {
     clearMutationError();
     resetFollowUpForm();
     selectedNewcomer.value = newcomer;
+    fillProfileForm(newcomer);
+    editor.markClean("profile");
   }
 
   function buildNewcomerPayload(): NewcomerUpdateRequest {
@@ -265,6 +266,7 @@ export function useNewcomerPage() {
     followUpForm.status = "completed";
     followUpForm.plannedAt = "";
     followUpCheck.reset();
+    editor.markClean("followUp");
   }
 
   function clearMutationError() {
@@ -280,7 +282,8 @@ export function useNewcomerPage() {
     canManage,
     canPickMember,
     canSave,
-    drawer,
+    drawer: editor.drawer,
+    editor,
     filterState,
     filters,
     followUpErrors: followUpCheck.errors,

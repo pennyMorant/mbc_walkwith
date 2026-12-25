@@ -11,6 +11,7 @@ import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
 import AdminAiDraftPanel from "../../ai/components/AdminAiDraftPanel.vue";
@@ -81,6 +82,7 @@ const {
   t,
   selectedPost,
   drawer,
+  editor,
   snackbar,
   confirmDialog,
   lifePostTypes,
@@ -163,7 +165,9 @@ const {
   requestDelete,
   confirmPendingAction
 } = useLifePostsPageController();
-const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
+const deepLink = useAdminResourceDeepLink(getLifePost, (post) =>
+  editor.requestLeave(() => openPost(post))
+);
 useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
 </script>
 
@@ -350,6 +354,7 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
         </v-form>
       </div>
     </AdminResponsiveDrawer>
+    <AdminUnsavedChangesDialog :guard="editor" />
 
     <AdminConfirmDialog
       v-model="confirmDialog.show"

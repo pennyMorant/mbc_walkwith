@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 import { useDiscipleshipPageController } from "../composables/use_discipleship_page_controller";
@@ -29,6 +30,7 @@ const {
   canPickMember,
   canPickNewcomer,
   assigneeOptions,
+  editor,
   filters,
   hasSelectedJourney,
   journeyActive,
@@ -188,6 +190,7 @@ const {
         </div>
       </v-card>
     </div>
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>
 

@@ -7,6 +7,7 @@ import { computed, reactive, ref, watch } from "vue";
 
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import {
   formatLifeDateTime,
   formatLifePostWhen,
@@ -54,6 +55,7 @@ export function useLifePostsPageController() {
   } = useLifePostLibraryQuery(queryClient);
   
   const form = reactive(createLifePostEditorForm());
+  const editor = useDrawerDirtyGuard({ drawer, forms: { post: () => form } });
   
   const {
     registrationFilters,
@@ -163,6 +165,7 @@ export function useLifePostsPageController() {
     can: (permission) => authStore.can(permission),
     t,
     openPost,
+    applyStatusChange,
     afterDelete: () => {
       editorSessionId.value += 1;
       resetCommandFeedback();
@@ -188,6 +191,19 @@ export function useLifePostsPageController() {
     resetRegistrationWorkspace();
     selectedPost.value = post;
     saveCheck.reset();
+    fillForm(post);
+    editor.markClean();
+    drawer.value = true;
+  }
+
+  /** A status command answers with the post; edits it did not save stay. */
+  function applyStatusChange(post: LifePost) {
+    selectedPost.value = post;
+    editor.refill("post", () => fillForm(post));
+    form.status = post.status;
+  }
+
+  function fillForm(post: LifePost) {
     form.sourceLocale = post.sourceLocale;
     form.type = post.type;
     form.title = post.title;
@@ -212,7 +228,6 @@ export function useLifePostsPageController() {
     form.notificationBody = "";
     form.notificationTranslations = createLifePostEditorForm().notificationTranslations;
     form.status = post.status;
-    drawer.value = true;
   }
   
   function newPost() {
@@ -226,6 +241,7 @@ export function useLifePostsPageController() {
   
   function resetForm() {
     Object.assign(form, createLifePostEditorForm());
+    editor.markClean();
     saveCheck.reset();
   }
 
@@ -273,7 +289,8 @@ export function useLifePostsPageController() {
     locale,
     t,
     selectedPost,
-    drawer,
+    drawer: editor.drawer,
+    editor,
     snackbar,
     confirmDialog,
     lifePostTypes,

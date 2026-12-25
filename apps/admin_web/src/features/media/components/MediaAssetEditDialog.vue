@@ -5,12 +5,14 @@ import type {
   MediaAssetUpdateRequest,
   MediaConsentStatus
 } from "@mbc/api-contracts";
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDialogActions from "@/core/ui/AdminDialogActions.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -42,6 +44,14 @@ const form = reactive({
   focalY: 50
 });
 const restrictionConfirmation = ref(false);
+const editor = useDrawerDirtyGuard({
+  drawer: computed({
+    get: () => props.modelValue,
+    set: (open: boolean) => emit("update:modelValue", open)
+  }),
+  forms: { asset: () => form }
+});
+const editorDialog = editor.drawer;
 
 watch(
   [() => props.asset, () => props.modelValue],
@@ -53,13 +63,14 @@ watch(
     form.copyrightSource = asset.copyrightSource ?? "";
     form.focalX = asset.focalX;
     form.focalY = asset.focalY;
+    editor.markClean();
     restrictionConfirmation.value = false;
   },
   { immediate: true }
 );
 
 function close() {
-  if (!props.saving) emit("update:modelValue", false);
+  if (!props.saving) editorDialog.value = false;
 }
 
 function requestSave() {
@@ -89,11 +100,10 @@ function save() {
 
 <template>
   <v-dialog
-    :model-value="modelValue"
+    v-model="editorDialog"
     :aria-label="t('media.editTitle')"
     max-width="720"
     :persistent="saving"
-    @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card v-if="asset">
       <AdminDialogHeader
@@ -245,6 +255,7 @@ function save() {
     :max-width="520"
     @confirm="save"
   />
+  <AdminUnsavedChangesDialog :guard="editor" />
 </template>
 
 <style scoped>

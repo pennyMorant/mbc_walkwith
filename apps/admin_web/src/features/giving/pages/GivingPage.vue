@@ -3,6 +3,7 @@ import { formatApiErrorMessage } from "@/core/api/api_errors";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
@@ -36,6 +37,7 @@ const {
   exportTransactionsError,
   filters,
   fundDrawer,
+  fundEditor,
   fundErrors,
   fundDirectoryError,
   fundFilterItems,
@@ -312,5 +314,6 @@ const {
       :is-saving="isSavingFund"
       :save="saveFund"
     />
+    <AdminUnsavedChangesDialog :guard="fundEditor" />
   </div>
 </template>

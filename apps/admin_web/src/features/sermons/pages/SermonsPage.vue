@@ -7,6 +7,7 @@ import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
@@ -49,6 +50,7 @@ const {
   deleteMutation,
   detailDrawer,
   editForm,
+  editor,
   filters,
   facetsQuery,
   importManualManuscriptFile,
@@ -114,7 +116,9 @@ const {
   applySermonSummaryDraft,
   applySermonOutlineDraft
 } = useSermonsPageController();
-const deepLink = useAdminResourceDeepLink(getAdminSermon, openSermon);
+const deepLink = useAdminResourceDeepLink(getAdminSermon, (sermon) =>
+  editor.requestLeave(() => openSermon(sermon))
+);
 useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
 </script>
 
@@ -360,5 +364,6 @@ useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
         </v-form>
       </div>
     </AdminResponsiveDrawer>
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>

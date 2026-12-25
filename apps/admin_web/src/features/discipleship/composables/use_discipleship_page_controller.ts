@@ -29,6 +29,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminAccountNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
 import {
   buildDiscipleshipAssignmentPayload,
@@ -104,6 +105,16 @@ export function useDiscipleshipPageController() {
     t
   );
 
+  const editor = useDrawerDirtyGuard({
+    forms: {
+      journey: () => journeyForm,
+      stage: () => stageForm,
+      // Adding a stage picks it for the next task.
+      task: () => ({ ...taskForm, stageId: null }),
+      assignment: () => assignmentForm
+    }
+  });
+
   const canManage = computed(() => authStore.can("discipleship:manage"));
   const canPickMember = computed(() => authStore.can("users:read"));
   const canPickNewcomer = computed(() => authStore.can("newcomers:read"));
@@ -171,6 +182,7 @@ export function useDiscipleshipPageController() {
         stageForm.description = "";
         stageForm.position += 1;
         checks.stage.reset();
+        editor.markClean("stage");
       }
       await invalidateJourneyQuery("discipleship-stages", intent.journeyId);
     },
@@ -188,6 +200,7 @@ export function useDiscipleshipPageController() {
         taskForm.referenceId = "";
         taskForm.position += 1;
         checks.task.reset();
+        editor.markClean("task");
       }
       await Promise.all([
         invalidateJourneyQuery("discipleship-tasks", intent.journeyId),
@@ -272,6 +285,7 @@ export function useDiscipleshipPageController() {
       description: journey.description,
       status: journey.status
     });
+    editor.markClean("journey");
     if (journeyChanged) {
       resetJourneyWorkForms();
       resetAssignmentForm(journey.id);
@@ -287,6 +301,7 @@ export function useDiscipleshipPageController() {
     resetJourneyWorkForms();
     checks.journey.reset();
     Object.assign(journeyForm, createDiscipleshipJourneyForm());
+    editor.markClean("journey");
     resetAssignmentForm("");
   }
 
@@ -366,11 +381,14 @@ export function useDiscipleshipPageController() {
     resetDiscipleshipWorkForms(stageForm, taskForm);
     checks.stage.reset();
     checks.task.reset();
+    editor.markClean("stage");
+    editor.markClean("task");
   }
 
   function resetAssignmentForm(journeyId: string) {
     resetDiscipleshipAssignmentForm(assignmentForm, journeyId);
     checks.assignment.reset();
+    editor.markClean("assignment");
   }
 
   function clearCommandErrors() {
@@ -406,6 +424,7 @@ export function useDiscipleshipPageController() {
     canPickMember,
     canPickNewcomer,
     assigneeOptions,
+    editor,
     filters: queries.filters,
     hasSelectedJourney,
     journeyActive,
@@ -422,7 +441,7 @@ export function useDiscipleshipPageController() {
     lastCreatedStageId,
     listErrorMessage,
     listRefreshErrorMessage,
-    newJourney,
+    newJourney: () => editor.requestLeave(newJourney),
     progressCommandError,
     progressCommandErrorAssignmentId,
     progressSaving,
@@ -435,7 +454,11 @@ export function useDiscipleshipPageController() {
     savingStage,
     savingTask,
     selectedJourney,
-    selectJourney,
+    selectJourney: (journey: DiscipleshipJourney) =>
+      editor.requestLeave(
+        () => selectJourney(journey),
+        journey.id === selectedJourney.value?.id ? ["journey"] : undefined
+      ),
     stageErrors: checks.stage.errors,
     stageForm,
     stages: queries.stages,

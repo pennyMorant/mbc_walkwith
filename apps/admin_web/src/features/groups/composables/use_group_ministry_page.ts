@@ -24,6 +24,7 @@ import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   groupApplicationFilterSnapshot,
@@ -116,6 +117,7 @@ export function useGroupMinistryPage() {
     status: "draft" as MinistryGroupStatus,
     capacity: null as number | null
   });
+  const editor = useDrawerDirtyGuard({ drawer, forms: { group: () => form } });
   const selectedGroupId = computed(() => selectedGroup.value?.id ?? null);
   const applicationsQuery = useQuery({
     queryKey: computed(() => [
@@ -359,6 +361,12 @@ export function useGroupMinistryPage() {
     selectedGroup.value = group;
   }
 
+  /** Another group's materials and attendance start on empty forms. */
+  function leaveGroupFor(group: MinistryGroup, action: () => void) {
+    if (group.id === selectedGroup.value?.id) action();
+    else activity.editor.requestLeave(action);
+  }
+
   function editGroup(group: MinistryGroup, preserveFeedback = false) {
     selectGroup(group, preserveFeedback);
     groupCheck.reset();
@@ -370,10 +378,15 @@ export function useGroupMinistryPage() {
     form.visibility = group.visibility;
     form.status = group.status;
     form.capacity = group.capacity;
+    editor.markClean();
     drawer.value = true;
   }
 
   function newGroup() {
+    activity.editor.requestLeave(startGroup);
+  }
+
+  function startGroup() {
     activity.resetForGroupChange();
     mutationFeedback.reset();
     selectedGroup.value = null;
@@ -386,6 +399,7 @@ export function useGroupMinistryPage() {
     form.visibility = "members";
     form.status = "draft";
     form.capacity = null;
+    editor.markClean();
     drawer.value = true;
   }
 
@@ -404,9 +418,12 @@ export function useGroupMinistryPage() {
     canManage,
     groupErrors: groupCheck.errors,
     groupFilterState,
-    drawer,
+    drawer: editor.drawer,
+    editor,
+    activityEditor: activity.editor,
     editorCommandErrorMessage,
-    editGroup,
+    editGroup: (group: MinistryGroup) =>
+      leaveGroupFor(group, () => editGroup(group)),
     filters,
     form,
     groups,
@@ -432,7 +449,8 @@ export function useGroupMinistryPage() {
     savePending,
     saveGroup,
     selectedGroup,
-    selectGroup,
+    selectGroup: (group: MinistryGroup) =>
+      leaveGroupFor(group, () => selectGroup(group)),
     successMessage,
     successVisible,
     t,

@@ -53,9 +53,6 @@ describe("newcomer query state", () => {
 
     expect(controller).toContain("followUpsInitialErrorMessage");
     expect(controller).toContain("followUpsRefreshErrorMessage");
-    expect(controller).toContain(
-      "context?.newcomerId === selectedNewcomer.value?.id"
-    );
     expect(page).toContain("<AdminDataState");
     expect(page).toContain(':error-message="followUpsInitialErrorMessage"');
     expect(page).toContain('v-if="followUpsRefreshErrorMessage"');

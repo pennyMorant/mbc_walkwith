@@ -45,6 +45,11 @@ export function useReadingPlanDayForm(
     dayCheck.reset();
   }
 
+  /** The next free day after the plan itself changed, such as its length. */
+  function syncForPlan(plan: ReadingPlan) {
+    syncNextDay(plan, loadedDays.value);
+  }
+
   function clearTextAfterSave() {
     dayForm.title = "";
     dayForm.description = "";
@@ -67,7 +72,8 @@ export function useReadingPlanDayForm(
     dayCheck,
     dayForm,
     resetForNewPlan,
-    resetForPlan
+    resetForPlan,
+    syncForPlan
   };
 }
 

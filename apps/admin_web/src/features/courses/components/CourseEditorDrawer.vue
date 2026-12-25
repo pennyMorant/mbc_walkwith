@@ -61,14 +61,14 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
             v-model="form.title"
             :label="t('Title')"
             :error-messages="errors.title"
-            :disabled="!canManage"
+            :disabled="!canManage || saving"
             variant="outlined"
             density="comfortable"
           />
           <v-textarea
             v-model="form.description"
             :label="t('Description')"
-            :disabled="!canManage"
+            :disabled="!canManage || saving"
             variant="outlined"
             rows="4"
           />
@@ -77,7 +77,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
               <v-text-field
                 v-model="form.teacherName"
                 :label="t('Teacher')"
-                :disabled="!canManage"
+                :disabled="!canManage || saving"
                 variant="outlined"
                 density="comfortable"
               />
@@ -86,7 +86,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
               <v-text-field
                 v-model="form.scheduleText"
                 :label="t('Schedule')"
-                :disabled="!canManage"
+                :disabled="!canManage || saving"
                 variant="outlined"
                 density="comfortable"
               />
@@ -95,7 +95,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
               <v-text-field
                 v-model="form.location"
                 :label="t('Location')"
-                :disabled="!canManage"
+                :disabled="!canManage || saving"
                 variant="outlined"
                 density="comfortable"
               />
@@ -107,7 +107,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
                 type="number"
                 min="1"
                 clearable
-                :disabled="!canManage"
+                :disabled="!canManage || saving"
                 variant="outlined"
                 density="comfortable"
               />
@@ -117,7 +117,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
                 v-model="form.visibility"
                 :label="t('Visibility')"
                 :items="codeLabelItems(t, 'visibilityLabel', visibilityOptions)"
-                :disabled="!canManage"
+                :disabled="!canManage || saving"
                 variant="outlined"
                 density="comfortable"
               />
@@ -127,7 +127,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
                 v-model="form.status"
                 :label="t('Status')"
                 :items="courseLabelItems(t, 'status', statusOptions)"
-                :disabled="!canManage"
+                :disabled="!canManage || saving"
                 variant="outlined"
                 density="comfortable"
               />

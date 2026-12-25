@@ -24,6 +24,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
@@ -31,6 +32,7 @@ import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import CareRequestDrawer from "../components/CareRequestDrawer.vue";
 import CareRequestResults from "../components/CareRequestResults.vue";
@@ -107,6 +109,7 @@ const updateMutation = useMutation({
     if (isCurrentCareContext(context)) {
       selectedRequest.value = request;
       loadCareRequestEditorForm(form, request);
+      editor.markClean("request");
     }
     await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
@@ -129,10 +132,18 @@ const followUpMutation = useMutation({
       toast.success(t("action.saved"));
     if (isCurrentCareContext(context)) {
       resetCareFollowUpEditorForm(followUpForm);
+      editor.markClean("followUp");
       followUpCheck.reset();
     }
     await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
+    // A follow-up can move the request on; saving the request must not
+    // send its earlier status back.
+    const current = requests.value.find((item) => item.id === context?.requestId);
+    if (current && isCurrentCareContext(context)) {
+      selectedRequest.value = current;
+      editor.refill("request", () => loadCareRequestEditorForm(form, current));
+    }
   },
   // The form keeps its submission id, so adding again cannot add a second
   // follow-up. A refusal that says the page is out of date reloads the
@@ -162,6 +173,11 @@ const drawer = computed({
     }
   }
 });
+const editor = useDrawerDirtyGuard({
+  drawer,
+  forms: { request: () => form, followUp: () => followUpForm }
+});
+const editorDrawer = editor.drawer;
 const canSave = computed(() => Boolean(selectedRequest.value && canManage.value));
 // A planned follow-up needs its planned time.
 const followUpCheck = useFormCheck(() => ({
@@ -193,6 +209,7 @@ function openRequest(request: CareRequestAdmin) {
   beginCareContext();
   selectedRequest.value = request;
   loadCareRequestEditorForm(form, request);
+  editor.markClean();
 }
 
 function closeRequest() {
@@ -304,7 +321,7 @@ function addCareFollowUp() {
     </v-card>
 
     <CareRequestDrawer
-      v-model="drawer"
+      v-model="editorDrawer"
       :request="selectedRequest"
       :form="form"
       :follow-up-form="followUpForm"
@@ -326,5 +343,6 @@ function addCareFollowUp() {
       @retry-assignees="assigneesQuery.refetch()"
       @retry-follow-ups="followUpsQuery.refetch()"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>

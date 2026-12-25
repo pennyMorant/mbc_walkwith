@@ -9,6 +9,7 @@ import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
@@ -18,6 +19,7 @@ import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import MemberEditorDrawer from "../components/MemberEditorDrawer.vue";
 import MemberResults from "../components/MemberResults.vue";
@@ -58,6 +60,8 @@ let detailRequestVersion = 0;
 let editorContextVersion = 0;
 
 const form = reactive(createMemberEditorForm());
+const editor = useDrawerDirtyGuard({ drawer, forms: { member: () => form } });
+const editorDrawer = editor.drawer;
 const {
   filters,
   members,
@@ -138,10 +142,12 @@ const detailErrorMessage = computed(() =>
 );
 const saving = computed(() => saveMutation.isPending.value);
 
-const deepLink = useAdminResourceDeepLink(getMember, (member) => {
-  beginEditorContext();
-  applyMember(member);
-});
+const deepLink = useAdminResourceDeepLink(getMember, (member) =>
+  editor.requestLeave(() => {
+    beginEditorContext();
+    applyMember(member);
+  })
+);
 
 async function openMember(member: MemberListItem) {
   detailMemberId.value = member.id;
@@ -163,6 +169,7 @@ async function loadMemberDetail(memberId: string, title: string) {
   detailLoading.value = true;
   beginEditorContext();
   resetMemberEditorForm(form);
+  editor.markClean();
   drawer.value = true;
   try {
     const member = await getMember(memberId);
@@ -187,6 +194,7 @@ function applyMember(member: MemberProfile) {
   drawerTitle.value = member.displayName;
   detailError.value = null;
   loadMemberEditorForm(form, member);
+  editor.markClean();
   drawer.value = true;
 }
 
@@ -199,6 +207,7 @@ function newMember() {
   detailLoading.value = false;
   beginEditorContext();
   resetMemberEditorForm(form);
+  editor.markClean();
   drawer.value = true;
 }
 
@@ -313,7 +322,7 @@ watch(drawer, (open) => {
     </v-card>
 
     <MemberEditorDrawer
-      v-model="drawer"
+      v-model="editorDrawer"
       :title="drawerTitle"
       :member="selectedMember"
       :creating="isCreating"
@@ -328,5 +337,6 @@ watch(drawer, (open) => {
       @retry="retryMemberDetail"
       @save="saveMember"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
   </div>
 </template>

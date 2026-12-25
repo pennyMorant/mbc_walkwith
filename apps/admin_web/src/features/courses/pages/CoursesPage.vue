@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 
 import CourseCatalogCard from "../components/CourseCatalogCard.vue";
 import CourseEditorDrawer from "../components/CourseEditorDrawer.vue";
@@ -19,6 +20,8 @@ const {
   coursesQuery,
   createLesson,
   drawer,
+  editCourse,
+  editor,
   enrollmentFilterState,
   enrollmentFilters,
   refreshEnrollments,
@@ -27,6 +30,7 @@ const {
   pendingEnrollmentId,
   pendingEnrollmentStatus,
   enrollments,
+  lessonEditor,
   lessonErrors,
   enrollmentsErrorMessage,
   enrollmentsQuery,
@@ -117,7 +121,7 @@ const {
           :lesson-mutation-error-message="lessonMutationErrorMessage"
           :enrollment-mutation-error-message="enrollmentMutationErrorMessage"
           @create-lesson="createLesson"
-          @edit="drawer = true"
+          @edit="editCourse"
           @retry-lessons="lessonsQuery.refetch()"
           @update-lesson-status="updateLessonStatus"
           @refresh-enrollments="refreshEnrollments"
@@ -137,6 +141,8 @@ const {
       :error-message="courseMutationErrorMessage"
       @save="saveCourse"
     />
+    <AdminUnsavedChangesDialog :guard="editor" />
+    <AdminUnsavedChangesDialog :guard="lessonEditor" />
   </div>
 </template>
 

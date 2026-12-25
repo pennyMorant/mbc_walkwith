@@ -3,24 +3,22 @@ import type {
   DiscipleshipAssignment,
   DiscipleshipStage,
   DiscipleshipTask,
-  DiscipleshipTaskProgress,
   DiscipleshipTaskStatus
 } from "@mbc/api-contracts";
-import { computed, reactive, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
+import {
+  useDiscipleshipProgressDrafts,
+  type DiscipleshipTaskDraft
+} from "../composables/use_discipleship_progress_drafts";
 import {
   discipleshipLabel,
   discipleshipTaskStatusTone
 } from "../discipleship_presenters";
-
-type TaskDraft = {
-  status: DiscipleshipTaskStatus;
-  note: string;
-};
 
 defineOptions({
   name: "DiscipleshipProgressDrawer"
@@ -50,63 +48,12 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const drafts = reactive<Record<string, TaskDraft>>({});
-
-const taskRows = computed(() =>
-  props.tasks.map((task) => ({
-    task,
-    draft: draftForTask(task.id)
-  }))
-);
-
-watch(
-  () => [
-    props.assignment?.id,
-    props.assignment?.updatedAt,
-    props.tasks.map((task) => task.id).join("|")
-  ],
-  syncDrafts,
-  { immediate: true }
-);
-
-function syncDrafts() {
-  for (const key of Object.keys(drafts)) {
-    delete drafts[key];
-  }
-  for (const task of props.tasks) {
-    const progress = progressForTask(task.id);
-    drafts[task.id] = {
-      status: progress?.status ?? "available",
-      note: progress?.note ?? ""
-    };
-  }
-}
-
-function progressForTask(taskId: string): DiscipleshipTaskProgress | undefined {
-  return props.assignment?.progress.find((item) => item.taskId === taskId);
-}
-
-function draftForTask(taskId: string): TaskDraft {
-  if (!drafts[taskId]) {
-    drafts[taskId] = { status: "available", note: "" };
-  }
-  return drafts[taskId];
-}
-
-function baselineForTask(taskId: string): TaskDraft {
-  const progress = progressForTask(taskId);
-  return {
-    status: progress?.status ?? "available",
-    note: progress?.note.trim() ?? ""
-  };
-}
-
-function isTaskDirty(taskId: string, draft: TaskDraft) {
-  const baseline = baselineForTask(taskId);
-  return (
-    draft.status !== baseline.status || draft.note.trim() !== baseline.note
-  );
-}
+const { editor, isTaskDirty, taskRows } = useDiscipleshipProgressDrafts({
+  drawer,
+  assignment: () => props.assignment,
+  tasks: () => props.tasks
+});
+const editorDrawer = editor.drawer;
 
 function stageTitle(stageId: string | null) {
   if (!stageId) {
@@ -115,7 +62,7 @@ function stageTitle(stageId: string | null) {
   return props.stages.find((stage) => stage.id === stageId)?.title ?? stageId;
 }
 
-function saveTask(task: DiscipleshipTask, draft: TaskDraft) {
+function saveTask(task: DiscipleshipTask, draft: DiscipleshipTaskDraft) {
   if (
     !props.canManage ||
     props.saving ||
@@ -134,13 +81,13 @@ function saveTask(task: DiscipleshipTask, draft: TaskDraft) {
 </script>
 
 <template>
-  <AdminResponsiveDrawer v-model="drawer" :desktop-width="680">
+  <AdminResponsiveDrawer v-model="editorDrawer" :desktop-width="680">
     <div v-if="assignment" class="pa-6">
       <AdminDrawerHeader
         :title="t('Manage progress')"
         :subtitle="assignment.userId"
         :close-label="t('common.close')"
-        @close="drawer = false"
+        @close="editorDrawer = false"
       />
 
       <div class="d-flex flex-wrap ga-2 mt-6">
@@ -241,4 +188,5 @@ function saveTask(task: DiscipleshipTask, draft: TaskDraft) {
       </div>
     </div>
   </AdminResponsiveDrawer>
+  <AdminUnsavedChangesDialog :guard="editor" />
 </template>
