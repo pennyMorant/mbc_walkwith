@@ -14,7 +14,10 @@ import { useFormCheck } from "@/core/ui/use_form_check";
 import { useAdminCreateDeepLink } from "@/core/navigation/use_admin_create_deep_link";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
-import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
+import {
+  refreshAdminNameOptions,
+  useGroupNameOptions
+} from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
@@ -96,6 +99,7 @@ const saveMutation = useMutation({
     if (intent.contextVersion === editorContextVersion) {
       applyMember(member);
     }
+    void refreshAdminNameOptions(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["members"] });
   },
   // A create keeps its submission id, so saving again cannot add a second

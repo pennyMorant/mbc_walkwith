@@ -13,7 +13,7 @@ import {
 } from "@/core/api/sermons";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
-import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
+import { useSermonNames } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
@@ -32,11 +32,6 @@ const retryingTaskId = ref<string | null>(null);
 const canRead = computed(() => authStore.can("sermons:read"));
 const canRetry = computed(() => authStore.can("sermons:update"));
 const statusItems = computed(() => sermonCleanupStatusFilterItems(t));
-// Tasks name their sermon by id; the latest sermons give the titles.
-const sermonNames = useSermonNameOptions(canRead);
-const sermonTitles = computed(
-  () => new Map(sermonNames.options.value.map((option) => [option.value, option.title]))
-);
 
 const cleanupQuery = useQuery({
   queryKey: [...cleanupQueryKey, status],
@@ -56,6 +51,10 @@ const retryMutation = useMutation({
 });
 
 const tasks = computed(() => cleanupQuery.data.value ?? []);
+// Tasks name their sermon only by id.
+const sermonTitles = useSermonNames(canRead, () =>
+  tasks.value.map((task) => task.sermonId)
+);
 const actionError = computed(() =>
   formatApiErrorMessage(retryMutation.error.value, t)
 );

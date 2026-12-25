@@ -23,6 +23,7 @@ import {
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { refreshAdminNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
@@ -226,6 +227,7 @@ export function useGroupMinistryPage() {
           selectedGroup.value = group;
         }
       }
+      void refreshAdminNameOptions(queryClient);
       await queryClient.invalidateQueries({ queryKey: ["groups"] });
     },
     onError: (error, variables, context) =>

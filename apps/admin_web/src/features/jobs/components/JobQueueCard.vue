@@ -6,6 +6,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
@@ -13,7 +14,6 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
-import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { JobQueueFilterForm } from "../composables/use_job_queue_query";
@@ -28,8 +28,8 @@ import {
 
 defineProps<{
   filters: JobQueueFilterForm;
-  /** Sermon titles for the record filter; null when sermons cannot be read. */
-  sermonOptions: AdminNameOption[] | null;
+  /** `sermons:read`: the record filter picks a sermon by title. */
+  canPickSermon: boolean;
   jobStatuses: Array<JobStatus | "">;
   jobTypes: JobType[];
   jobs: Job[];
@@ -66,13 +66,13 @@ const { locale, t } = useI18n();
         :label="t('Type')"
         :items="jobTypeItems(t, jobTypes)"
       />
-      <AdminFilterSelect
-        v-if="sermonOptions"
+      <AdminMemberPicker
         v-model="filters.sermonId"
-        picker
+        filter
+        source="sermons"
+        :enabled="canPickSermon"
         :label="t('jobs.sermonFilter')"
-        :items="[{ title: t('jobs.allSermons'), value: '' }, ...sermonOptions]"
-        :no-data-text="t('filters.noMatches')"
+        :all-title="t('jobs.allSermons')"
       />
       <template #meta>
         <AdminShownCount :count="jobs.length" :more="Boolean(nextCursor)" />

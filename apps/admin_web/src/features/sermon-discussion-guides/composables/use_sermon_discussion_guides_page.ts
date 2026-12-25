@@ -12,7 +12,7 @@ import {
   hideSermonDiscussionResponse,
   updateSermonDiscussionGuide
 } from "@/core/api/sermon_discussion_guides";
-import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
+import { useSermonNames } from "@/core/query/use_admin_name_options";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -65,7 +65,11 @@ export function useSermonDiscussionGuidesPage() {
   const queries = useSermonDiscussionGuideQueries(selectedGuide);
   const canManage = computed(() => authStore.can("sermon_guides:manage"));
   const canPickSermon = computed(() => authStore.can("sermons:read"));
-  const { options: sermonOptions } = useSermonNameOptions(canPickSermon);
+  const sermonNames = useSermonNames(canPickSermon, () =>
+    [...queries.guides.value, selectedGuide.value].flatMap((guide) =>
+      guide ? [guide.sermonId] : []
+    )
+  );
   const canUseAi = computed(() => authStore.can("ai:use"));
 
   const availableGuideStatusOptions = computed(() =>
@@ -254,7 +258,7 @@ export function useSermonDiscussionGuidesPage() {
     filters: queries.filters,
     guideFilterState: queries.guideFilterState,
     canPickSermon,
-    sermonOptions,
+    sermonNames,
     guideContentLocked,
     guideErrorMessage,
     guideErrors: guideCheck.errors,

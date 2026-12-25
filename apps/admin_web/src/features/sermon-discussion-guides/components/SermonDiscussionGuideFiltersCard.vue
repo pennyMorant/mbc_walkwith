@@ -5,9 +5,9 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 type GuideFilters = {
@@ -21,7 +21,6 @@ const filters = defineModel<GuideFilters>({ required: true });
 defineProps<{
   statusItems: unknown[];
   audienceItems: unknown[];
-  sermonOptions: AdminNameOption[];
   canPickSermon: boolean;
   filterState: AdminFilterBarState;
 }>();
@@ -42,13 +41,13 @@ const { t } = useI18n();
         variant="outlined"
       />
     </template>
-    <AdminFilterSelect
-      v-if="canPickSermon"
+    <AdminMemberPicker
       v-model="filters.sermonId"
-      picker
-      :items="[{ title: t('common.all'), value: '' }, ...sermonOptions]"
+      filter
+      source="sermons"
+      :enabled="canPickSermon"
       :label="t('Sermon')"
-      :no-data-text="t('filters.noMatches')"
+      :all-title="t('common.all')"
     />
     <AdminFilterSelect
       v-model="filters.status"

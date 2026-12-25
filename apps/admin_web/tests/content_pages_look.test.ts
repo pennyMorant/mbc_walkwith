@@ -137,7 +137,8 @@ describe("content pages look", () => {
     expect(page).toContain(`v-else-if="activePanel === 'responses'"`);
     const filters = await read("sermon-discussion-guides/components/SermonDiscussionGuideFiltersCard.vue");
     expect(filters).not.toContain("<v-card");
-    expect(filters.match(/<AdminFilterSelect/g)?.length).toBe(3);
+    expect(filters.match(/<AdminFilterSelect/g)?.length).toBe(2);
+    expect(filters).toContain("<AdminMemberPicker");
   });
 
   test("the reading plan list is one card: its filter bar, a hairline, then the rows", async () => {

@@ -13,11 +13,11 @@ import {
 import AdminFilterSelect from "./AdminFilterSelect.vue";
 
 /**
- * Picks a member (or, with `source="newcomers"`, a newcomer) by name or
- * email and holds the person's id, as the group picker holds a group's id.
+ * Picks a member (or, with `source="newcomers"`, a newcomer, or with
+ * `source="sermons"`, a sermon) by name and holds its id, as the group picker holds a group's id.
  * It searches once typing pauses and is offered only to accounts that can
  * read those people: the page passes `enabled` from `users:read` (members)
- * or `newcomers:read`. Without it the picker is not shown, or with
+ * `newcomers:read` or `sermons:read`. Without it the picker is not shown, or with
  * `explainWhenHidden` says why; it never asks for a typed id.
  */
 const model = defineModel<string>({ required: true });
@@ -51,7 +51,14 @@ const props = withDefaults(
   }
 );
 
+const copyKeys = {
+  members: { current: "filters.currentMember", search: "filters.personSearch", needsAccess: "filters.memberNeedsAccess" },
+  newcomers: { current: "filters.currentNewcomer", search: "filters.personSearch", needsAccess: "filters.newcomerNeedsAccess" },
+  sermons: { current: "filters.currentSermon", search: "filters.sermonSearch", needsAccess: "filters.sermonNeedsAccess" }
+} as const;
+
 const { t } = useI18n();
+const copy = computed(() => copyKeys[props.source]);
 const fieldDensity = computed(() => props.density ?? "compact");
 const search = ref("");
 // Names of the people this picker has listed, so a chosen person keeps
@@ -75,7 +82,7 @@ const currentTitle = computed(() => {
   return (
     knownTitle.value ??
     saved.option.value?.title ??
-    t(props.source === "newcomers" ? "filters.currentNewcomer" : "filters.currentMember")
+    t(copy.value.current)
   );
 });
 const serverSearch = computed(() => typedNameSearch(search.value, currentTitle.value));
@@ -138,7 +145,7 @@ const filterValue = computed({
     :label="label"
     :items="items"
     :loading="query.isFetching.value"
-    :placeholder="t('filters.personSearch')"
+    :placeholder="t(copy.search)"
     :no-data-text="t('filters.noMatches')"
     :density="fieldDensity"
     :disabled="disabled === true"
@@ -150,7 +157,7 @@ const filterValue = computed({
     @update:model-value="choose"
   />
   <p v-else-if="explainWhenHidden" class="admin-member-picker__note text-body-2">
-    {{ t(source === "newcomers" ? "filters.newcomerNeedsAccess" : "filters.memberNeedsAccess") }}
+    {{ t(copy.needsAccess) }}
   </p>
 </template>
 

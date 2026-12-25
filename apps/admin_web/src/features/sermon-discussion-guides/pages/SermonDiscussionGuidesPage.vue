@@ -56,7 +56,7 @@ const {
   saveGuideMutation,
   selectedGuide,
   selectGuide,
-  sermonOptions,
+  sermonNames,
   t
 } = useSermonDiscussionGuidesPage();
 </script>
@@ -87,7 +87,6 @@ const {
           class="pa-4"
           :status-items="optionItems(['', ...sermonDiscussionGuideStatusOptions])"
           :audience-items="optionItems(['', ...sermonDiscussionAudienceTypeOptions])"
-          :sermon-options="sermonOptions"
           :can-pick-sermon="canPickSermon"
           :filter-state="guideFilterState"
         />
@@ -99,7 +98,7 @@ const {
           :fetching="guidesQuery.isFetching.value"
           :error-message="guideErrorMessage"
           :refresh-error-message="guideRefreshErrorMessage"
-          :sermon-options="sermonOptions"
+          :sermon-names="sermonNames"
           @retry="guidesQuery.refetch()"
           @select="selectGuide"
         />
@@ -111,7 +110,7 @@ const {
             :title="selectedGuide?.title || t('Discussion guide')"
             :subtitle="
               selectedGuide
-                ? `${t('Sermon')}: ${guideSermonName(selectedGuide.sermonId, sermonOptions)}`
+                ? `${t('Sermon')}: ${guideSermonName(selectedGuide.sermonId, sermonNames)}`
                 : t('Create a guide linked to a sermon record.')
             "
           />

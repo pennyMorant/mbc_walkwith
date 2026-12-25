@@ -145,8 +145,9 @@ Surface rule:
   `core/ui/AdminMemberPicker.vue` searches members by name or email once
   typing pauses (`usePersonNameOptions`), holds the member id the request
   sends, and names a saved id with one lookup (`usePersonName`); with
-  `source="newcomers"` it picks newcomers. It is offered only with
-  `users:read` (members) or `newcomers:read` (newcomers); without it the
+  `source="newcomers"` it picks newcomers and with `source="sermons"` sermons
+  by title. It is offered only with `users:read` (members), `newcomers:read`
+  (newcomers) or `sermons:read` (sermons); without it the
   page hides the picker or, with `explain-when-hidden`, says the access is
   needed. Admin accounts (an assignee) come from `useAdminAccountNameOptions`
   under `users:read`. Lists that hold people only by id name them with

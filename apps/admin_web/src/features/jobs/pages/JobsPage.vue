@@ -33,7 +33,7 @@ const {
   jobsErrorMessage,
   jobsQuery,
   jobTypes,
-  sermonOptions,
+  canPickSermon,
   nextCursor,
   pipelineStatusErrorMessage,
   pipelineStatusQuery,
@@ -91,7 +91,7 @@ const {
       :filters="filters"
       :job-statuses="jobStatuses"
       :job-types="jobTypes"
-      :sermon-options="sermonOptions"
+      :can-pick-sermon="canPickSermon"
       :jobs="jobs"
       :next-cursor="nextCursor"
       :is-pending="jobsQuery.isPending.value"

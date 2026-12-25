@@ -5,6 +5,7 @@ import {
   getSermonDiscoveryFacets,
   listAdminSermons
 } from "@/core/api/sermons";
+import { refreshAdminNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import {
   createSermonLibraryFilterForm,
@@ -58,7 +59,9 @@ export function useSermonLibraryQuery(queryClient: QueryClientLike) {
     () => sermonsQuery.data.value?.pages.at(-1)?.nextCursor ?? null
   );
 
+  /** After any change to a sermon: the library and the pickers' titles. */
   function refreshList() {
+    void refreshAdminNameOptions(queryClient);
     void queryClient.invalidateQueries({
       exact: true,
       queryKey: ["admin-sermons", appliedFilters.value]

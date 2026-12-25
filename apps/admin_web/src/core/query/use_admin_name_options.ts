@@ -13,10 +13,20 @@ import { listAdminUsers } from "@/core/api/admin_users";
 import { listGroups } from "@/core/api/groups";
 import { getMember, listMembers } from "@/core/api/members";
 import { getNewcomer, listNewcomers } from "@/core/api/newcomers";
-import { listAdminSermons } from "@/core/api/sermons";
+import { getAdminSermon, listAdminSermons } from "@/core/api/sermons";
 import { adminFilterSearchDelayMs } from "@/core/ui/use_admin_filters";
 
 export type AdminNameOption = { title: string; value: string };
+
+/**
+ * Pickers keep names for a minute. Saving a group, sermon, member or admin
+ * account calls this, so the next page names it at once.
+ */
+export function refreshAdminNameOptions(queryClient: {
+  invalidateQueries(input: { queryKey: unknown[] }): unknown;
+}) {
+  return queryClient.invalidateQueries({ queryKey: ["admin-name-options"] });
+}
 
 /**
  * Group names for pickers that store a group id (a filter or a field), read
@@ -39,28 +49,41 @@ export function useGroupNameOptions(enabled: MaybeRefOrGetter<boolean>) {
   return { options, query };
 }
 
-/** The latest sermons by title, for pickers that store a sermon id. */
-export function useSermonNameOptions(enabled: MaybeRefOrGetter<boolean>) {
+/**
+ * Sermon titles for the sermons a list holds only by id: the latest ones in
+ * one request, and one lookup for each older sermon the list names.
+ */
+export function useSermonNames(
+  enabled: MaybeRefOrGetter<boolean>,
+  ids: MaybeRefOrGetter<readonly string[]>
+) {
   const query = useQuery({
     queryKey: ["admin-name-options", "sermons"],
     queryFn: () => listAdminSermons({ limit: 100 }),
     enabled: computed(() => toValue(enabled)),
     staleTime: 60_000
   });
-  const options = computed<AdminNameOption[]>(() =>
-    (query.data.value?.items ?? []).map((sermon) => ({
-      title: sermon.title,
-      value: sermon.id
-    }))
+  const latest = computed(
+    () =>
+      new Map(
+        (query.data.value?.items ?? []).map((sermon) => [sermon.id, sermon.title])
+      )
   );
-  return { options, query };
+  const older = usePersonNames("sermons", enabled, () =>
+    query.isPending.value
+      ? []
+      : toValue(ids).filter((id) => !latest.value.has(id))
+  );
+  return computed<ReadonlyMap<string, string>>(
+    () => new Map([...latest.value, ...older.value])
+  );
 }
 
-/** How many people a picker lists for one search. */
+/** How many people, or sermons, a picker lists for one search. */
 export const personPickerLimit = 20;
 
-/** Whose names a person picker searches. */
-export type PersonPickerSource = "members" | "newcomers";
+/** Whose names a picker searches: people by name or email, sermons by title. */
+export type PersonPickerSource = "members" | "newcomers" | "sermons";
 
 type PersonRecord = { id: string; displayName: string; email: string | null };
 
@@ -78,8 +101,19 @@ const personSources: Record<
   newcomers: {
     search: (query) => listNewcomers({ query, limit: personPickerLimit }),
     byId: getNewcomer
+  },
+  sermons: {
+    search: async (query) =>
+      (await listAdminSermons({ query, limit: personPickerLimit })).items.map(
+        sermonRecord
+      ),
+    byId: async (id) => sermonRecord(await getAdminSermon(id))
   }
 };
+
+function sermonRecord(sermon: { id: string; title: string }): PersonRecord {
+  return { id: sermon.id, displayName: sermon.title, email: null };
+}
 
 /**
  * What a picker's text searches for. A focused picker first holds the title
@@ -94,8 +128,8 @@ export function typedNameSearch(text: string, shownTitle: string) {
  * or a field), searched by name or email through that list API once typing
  * pauses. The picker shows "Name · email"; the page still sends the id.
  * `enabled` is false when the account cannot read those people
- * (`users:read` for members, `newcomers:read` for newcomers), so no request
- * is made and the picker is not offered.
+ * (`users:read` for members, `newcomers:read` for newcomers, `sermons:read`
+ * for sermons), so no request is made and the picker is not offered.
  */
 export function usePersonNameOptions(
   source: PersonPickerSource,

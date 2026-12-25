@@ -3,7 +3,6 @@ import type {
   SermonDiscussionResponse
 } from "@mbc/api-contracts";
 
-import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 /** A guide's status badge: published reads as done, review as waiting. */
@@ -34,6 +33,6 @@ export function responseStatusTone(status: SermonDiscussionResponse["status"]): 
  * The sermon a guide belongs to, by title when the admin can read the
  * sermon names; otherwise the record's own reference as before.
  */
-export function guideSermonName(sermonId: string, sermonOptions: readonly AdminNameOption[]) {
-  return sermonOptions.find((option) => option.value === sermonId)?.title ?? sermonId;
+export function guideSermonName(sermonId: string, sermonNames: ReadonlyMap<string, string>) {
+  return sermonNames.get(sermonId) ?? sermonId;
 }

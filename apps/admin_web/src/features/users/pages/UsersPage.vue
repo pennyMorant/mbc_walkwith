@@ -19,6 +19,7 @@ import {
 import { getAdminSession } from "@/core/api/auth";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { refreshAdminNameOptions } from "@/core/query/use_admin_name_options";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
@@ -113,6 +114,7 @@ const createMutation = useMutation({
       createCheck.reset();
       showSuccess(t("users.userCreated"));
     }
+    void refreshAdminNameOptions(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   },
   onError: (error, _variables, context) => {
@@ -137,6 +139,7 @@ const updateMutation = useMutation({
       showSuccess(t("users.userUpdated"));
     }
     void syncCurrentAdminSession(user);
+    void refreshAdminNameOptions(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   },
   onError: (error, _variables, context) => {

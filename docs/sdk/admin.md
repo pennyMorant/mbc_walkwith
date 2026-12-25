@@ -99,7 +99,13 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
     `listMembers({ query, limit: 20 })` and `listNewcomers` once typing pauses,
     name a saved id with `getMember` / `getNewcomer`, and share one cache key
     per person (`["admin-name-options", source, "by-id", id]`). They run only
-    with `users:read` or `newcomers:read`.
+    with `users:read` or `newcomers:read`. Sermon pickers search
+    `listAdminSermons({ query, limit: 20 })` by title the same way, with
+    `sermons:read`; lists that hold only a sermon id name it with
+    `useSermonNames`.
+  - Saving a member, group, sermon or admin account calls
+    `refreshAdminNameOptions`, so pickers on the next page name it at once.
+    The group picker lists the first 100 groups the list API returns.
 - Users and roles: `apps/admin_web/src/core/api/admin_users.ts`
   - `useAdminAccountNameOptions` reads `listAdminUsers()` under `users:read`
     to name assignees and audit actors.

@@ -2,7 +2,6 @@
 import type { SermonDiscussionGuide } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
@@ -16,7 +15,7 @@ defineProps<{
   fetching: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
-  sermonOptions: AdminNameOption[];
+  sermonNames: ReadonlyMap<string, string>;
 }>();
 defineEmits<{ retry: []; select: [guide: SermonDiscussionGuide] }>();
 const { t } = useI18n();
@@ -56,7 +55,7 @@ const { t } = useI18n();
           @click="$emit('select', guide)"
         >
           <span class="guide-list__title">{{ guide.title }}</span>
-          <span class="guide-list__meta">{{ guideSermonName(guide.sermonId, sermonOptions) }}</span>
+          <span class="guide-list__meta">{{ guideSermonName(guide.sermonId, sermonNames) }}</span>
           <span class="guide-list__tags">
             <AdminStatusBadge :label="t(guide.status)" :tone="guideStatusTone(guide.status)" />
             <v-chip size="x-small" variant="tonal">
