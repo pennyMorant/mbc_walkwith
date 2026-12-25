@@ -627,4 +627,39 @@ describe("serving schedule v2 routes", () => {
 
     await harness.close();
   });
+
+  it("records availability only for a member who exists", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const headers = { authorization: `Bearer ${accessToken}` };
+    const userId = "00000000-0000-4000-8000-000000000404";
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/admin/serving/availability",
+      headers,
+      payload: {
+        userId,
+        startsAt: "2026-07-11T15:00:00.000Z",
+        endsAt: "2026-07-11T17:00:00.000Z",
+        status: "available"
+      }
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error.code).toBe("serving_member_not_found");
+
+    const records = expectResponseData(
+      await app.inject({
+        method: "GET",
+        url: "/v1/admin/serving/availability",
+        headers
+      }),
+      servingAvailabilityListResponseSchema,
+      "admin serving availability list"
+    );
+    expect(records.items.some((record) => record.userId === userId)).toBe(false);
+
+    await harness.close();
+  });
 });

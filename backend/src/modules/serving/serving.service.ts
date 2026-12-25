@@ -264,11 +264,12 @@ export class ServingService {
     return this.repository.listAvailability(query);
   }
 
-  createAvailability(
+  async createAvailability(
     userId: string,
     input: ServingAvailabilityUpsertRequest,
     actorUserId: string | null
   ) {
+    await this.requireMember(userId);
     return this.repository.createAvailability(
       userId,
       input,
