@@ -1,0 +1,137 @@
+import {
+  type AdminPermission,
+  createLocalSermonDraftRequestSchema,
+  sermonListQuerySchema,
+  updateSermonRequestSchema
+} from "@mbc/api-contracts";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+
+import { listMeta, ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
+import { roleHasPermission } from "../auth/admin-rbac.js";
+import type { NotificationService } from "../../notifications/notification.service.js";
+import {
+  publishPermissionDenied,
+  sermonNotFound
+} from "../../sermons/sermon-errors.js";
+import type { SermonService } from "../../sermons/sermon.service.js";
+import type { SermonAudioCleanupService } from "../../sermons/sermon_audio_cleanup.service.js";
+import { registerAdminSermonAudioRoutes } from "./admin_sermon_audio.routes.js";
+import {
+  assertCanChangePublishedSermon,
+  notifySermonPublished,
+  registerAdminSermonWorkflowRoutes,
+  sermonMutationContext
+} from "./admin_sermon_workflow.routes.js";
+
+type AdminPreHandler = (
+  request: FastifyRequest,
+  reply: FastifyReply
+) => Promise<void>;
+
+type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
+
+/**
+ * Sermon changes are audited by SermonService and SermonAudioCleanupService
+ * in their transactions, not here. A publish queues its notification in the
+ * same transaction; it is sent here once the change committed.
+ */
+export async function registerAdminSermonRoutes(
+  app: FastifyInstance,
+  service: SermonService,
+  audioCleanupService: SermonAudioCleanupService,
+  notificationService: NotificationService,
+  permissionPreHandler: PermissionPreHandler
+) {
+  await registerAdminSermonAudioRoutes(
+    app,
+    service,
+    audioCleanupService,
+    permissionPreHandler
+  );
+  await registerAdminSermonWorkflowRoutes(
+    app,
+    service,
+    notificationService,
+    permissionPreHandler
+  );
+
+  app.get(
+    "/v1/admin/sermons",
+    { preHandler: permissionPreHandler("sermons:read") },
+    async (request) => {
+      const query = parseRequest(sermonListQuerySchema, request.query);
+      const result = await service.list(query);
+      return ok(
+        { items: result.sermons, nextCursor: result.nextCursor },
+        listMeta(query.limit, result.nextCursor)
+      );
+    }
+  );
+
+  app.get(
+    "/v1/admin/sermons/:sermonId",
+    { preHandler: permissionPreHandler("sermons:read") },
+    async (request) => {
+      const params = parseRequest(
+        z.object({ sermonId: z.string() }),
+        request.params
+      );
+      const sermon = await service.getById(params.sermonId);
+      if (!sermon) {
+        throw sermonNotFound(params.sermonId);
+      }
+      return ok(sermon);
+    }
+  );
+
+  app.post(
+    "/v1/admin/sermons/local-drafts",
+    { preHandler: permissionPreHandler("sermons:create") },
+    async (request) => {
+      const body = parseRequest(
+        createLocalSermonDraftRequestSchema,
+        request.body
+      );
+      const sermon = await service.createDraft(
+        body,
+        request.adminUser?.id ?? null
+      );
+      return ok(sermon);
+    }
+  );
+
+  app.patch(
+    "/v1/admin/sermons/:sermonId",
+    { preHandler: permissionPreHandler("sermons:update") },
+    async (request) => {
+      const params = parseRequest(
+        z.object({ sermonId: z.string() }),
+        request.params
+      );
+      const body = parseRequest(updateSermonRequestSchema, request.body);
+      const before = await service.getById(params.sermonId);
+      if (!before) {
+        throw sermonNotFound(params.sermonId);
+      }
+      assertCanChangePublishedSermon(request, before);
+      if (
+        body.status === "published" &&
+        !roleHasPermission(request.adminUser!.role, "sermons:publish")
+      ) {
+        throw publishPermissionDenied(params.sermonId);
+      }
+      const sermon = await service.update(
+        params.sermonId,
+        body,
+        sermonMutationContext(request)
+      );
+      if (!sermon) {
+        throw sermonNotFound(params.sermonId);
+      }
+      await notifySermonPublished(request, notificationService, sermon);
+      return ok(sermon);
+    }
+  );
+}

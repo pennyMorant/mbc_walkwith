@@ -1,0 +1,5 @@
+# What the Mac application carries: tools/build_mac.sh says how it is locked.
+PyYAML>=6.0.2
+faster-whisper>=1.2.0
+yt-dlp[default]>=2026.12.12
+pyobjc-framework-Vision>=11

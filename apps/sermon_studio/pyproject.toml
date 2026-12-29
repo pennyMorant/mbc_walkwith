@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=80", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sermon-studio"
+version = "0.1.0"
+description = "Offline sermon audio extraction and transcription studio."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "PyYAML>=6.0.2",
+]
+
+[project.optional-dependencies]
+local = [
+  "faster-whisper>=1.2.0",
+  "yt-dlp[default]>=2026.12.12",
+  # Reads the text on a cover.
+  "pyobjc-framework-Vision>=11; sys_platform == 'darwin'",
+]
+# cuBLAS, for an NVIDIA card on Windows or Linux without the CUDA toolkit.
+nvidia = [
+  "nvidia-cublas-cu12>=12.8; sys_platform != 'darwin'",
+]
+build = [
+  "PyInstaller>=6.16.0",
+]
+
+[project.scripts]
+sermon-studio = "sermon_studio.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "."}
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sermon_studio*"]

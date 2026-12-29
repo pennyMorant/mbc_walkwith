@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly check of the encrypted MBC WalkWith backups
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 @TIMEZONE@
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

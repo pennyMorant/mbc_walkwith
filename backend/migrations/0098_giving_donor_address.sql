@@ -1,0 +1,1 @@
+ALTER TABLE "giving_transactions" ADD COLUMN "donor_address" text DEFAULT '' NOT NULL;

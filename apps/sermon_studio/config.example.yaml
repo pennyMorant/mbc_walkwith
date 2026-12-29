@@ -1,0 +1,24 @@
+paths:
+  work_dir: "./work"
+  ffmpeg_bin: "ffmpeg"
+  ffprobe_bin: "ffprobe"
+
+audio:
+  codec: "aac"
+  bitrate: "128k"
+  sample_rate: 44100
+  channels: 2
+
+transcription:
+  provider: "faster-whisper"
+  model: "large-v3-turbo"
+  # "auto" finds the fastest: the graphics chip of an Apple Silicon Mac, an
+  # NVIDIA card, else the processor. compute_type then does not count.
+  device: "auto"
+  compute_type: "int8"
+  language: "zh"
+
+# For sending finished sermons to the church's backend; without it that part of
+# the window stays away.
+church:
+  api_base_url: ""

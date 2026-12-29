@@ -1,0 +1,47 @@
+[package]
+name = "sermon-studio-desktop"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The Sermon Studio window; the work is done by the Python package beside it."
+
+[dependencies]
+anyhow = "1.0"
+async-channel = "2.5"
+clap = { version = "4.6", features = ["derive"] }
+cpal = "0.18"
+gpui-kit = "1.0.0"
+image = { version = "0.25", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSAccessibility",
+    "NSColor",
+    "NSColorSpace",
+    "NSGlassEffectView",
+    "NSGraphics",
+    "NSResponder",
+    "NSView",
+    "NSWorkspace",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSGeometry",
+] }
+raw-window-handle = "0.6"
+
+[dev-dependencies]
+gpui-kit = { version = "1.0.0", features = ["test-support"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# Drawing needs the main thread, which the usual test harness does not give.
+[[test]]
+name = "window"
+harness = false
+
+[profile.release]
+strip = true

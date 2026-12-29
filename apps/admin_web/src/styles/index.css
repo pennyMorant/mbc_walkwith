@@ -1,0 +1,6 @@
+/* Admin Web styles. Values come from packages/ui_tokens as --mbc-* custom
+   properties (docs/web_design_system.md §2); these files only apply them. */
+@import "./base.css";
+@import "./vuetify.css";
+@import "./tables.css";
+@import "./utilities.css";

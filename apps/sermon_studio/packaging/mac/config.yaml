@@ -1,0 +1,17 @@
+# Sermon Studio on this Mac. Changes count from the next start.
+paths:
+  work_dir: "~/Movies/Sermon Studio"
+  ffmpeg_bin: "ffmpeg"
+  ffprobe_bin: "ffprobe"
+
+audio: {}
+
+transcription:
+  provider: "faster-whisper"
+  model: "large-v3-turbo"
+  device: "auto"
+  # Empty: each part is heard in its own language, Chinese and English by turns.
+  language:
+
+church:
+  api_base_url: "@CHURCH_API@"

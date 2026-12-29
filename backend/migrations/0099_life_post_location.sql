@@ -1,0 +1,1 @@
+ALTER TABLE "public_posts" ADD COLUMN "location" text DEFAULT '' NOT NULL;

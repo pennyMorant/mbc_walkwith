@@ -1,0 +1,67 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.history
+.svn/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Build output
+**/build/
+**/coverage/
+
+# Node / Web / Backend
+**/node_modules/
+**/dist/
+**/.vite/
+**/.turbo/
+**/.next/
+**/.vercel/
+*.tsbuildinfo
+uploads/
+uploads-test/
+backend/uploads-smoke/
+backend/uploads-test/
+backend/var/
+var/
+
+# Runtime configuration and secrets
+**/.env
+**/.env.*
+**/*.env
+!**/.env.example
+!**/.env.production.example
+!**/*.env.example
+**/*service-account*.json
+**/*service_account*.json
+**/google-services.json
+**/GoogleService-Info.plist
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pem
+**/*.key
+**/*.mobileprovision
+
+# Private data, database exports, and release artifacts
+**/*.dump
+**/*.backup
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.tar.gz
+backups/
+private/

@@ -1,0 +1,23 @@
+[Unit]
+Description=MBC WalkWith API
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+User=mbcwalkwith
+EnvironmentFile=/etc/mbc_walkwith/backend.env
+ExecStart=/opt/mbc_walkwith/current/mbc_walkwith serve
+# On stop it finishes the open requests, for up to 10 seconds.
+TimeoutStopSec=20
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

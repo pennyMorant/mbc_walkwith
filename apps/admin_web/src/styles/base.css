@@ -1,0 +1,104 @@
+html {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mbc-background);
+  color: var(--mbc-text);
+  font-family: var(--mbc-font-sans);
+  font-size: var(--mbc-size-body);
+  line-height: var(--mbc-leading-body);
+  text-wrap: pretty;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  min-width: 0;
+}
+
+.v-application {
+  background: var(--mbc-background);
+  color: var(--mbc-text);
+  font-family: var(--mbc-font-sans);
+}
+
+/* Taps act at once: no double-tap zoom wait on buttons and links. */
+a,
+button,
+[role="button"],
+.v-btn,
+.v-list-item--link {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+.section-heading {
+  text-wrap: balance;
+}
+
+.section-heading {
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
+}
+
+::selection {
+  background: var(--mbc-accent-soft);
+  color: var(--mbc-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mbc-accent);
+  outline-offset: 2px;
+}
+
+/* Off screen until focused; then the first thing a keyboard reaches. */
+.admin-skip-link {
+  position: fixed;
+  top: var(--mbc-space-sm);
+  left: var(--mbc-space-sm);
+  z-index: 3000;
+  padding: var(--mbc-space-sm) var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-accent);
+  color: var(--mbc-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - 16px));
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.admin-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* A page arrives with a short fade and a 4 px rise; it leaves at once. */
+.admin-page-enter-active {
+  transition:
+    opacity 180ms var(--mbc-ease-standard),
+    transform 180ms var(--mbc-ease-standard);
+}
+
+.admin-page-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,66 @@
+:root {
+  --admin-table-row-height: 48px;
+  --admin-table-cell-py: 10px;
+  --admin-table-font-size: var(--mbc-size-table);
+}
+
+:root[data-table-density="compact"] {
+  --admin-table-row-height: 40px;
+  --admin-table-cell-py: 6px;
+}
+
+.v-table {
+  max-width: 100%;
+  background: transparent;
+}
+
+.v-table__wrapper {
+  overflow-x: auto;
+}
+
+.v-table,
+.v-data-table {
+  --v-table-row-height: var(--admin-table-row-height);
+  --v-table-header-height: 40px;
+}
+
+:is(.v-application, .v-overlay-container) .v-data-table thead th,
+:is(.v-application, .v-overlay-container) .v-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--mbc-text-2);
+  background: var(--mbc-surface);
+  border-bottom: 1px solid var(--mbc-line) !important;
+  font-size: var(--mbc-size-caption);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-data-table tbody td,
+:is(.v-application, .v-overlay-container) .v-table tbody td {
+  border-bottom: 1px solid var(--mbc-line) !important;
+  font-size: var(--admin-table-font-size);
+  line-height: var(--mbc-leading-table);
+}
+
+/* As exact as Vuetify's own rule, which sets the cells no space above and below. */
+:is(.v-application, .v-overlay-container) .v-table > .v-table__wrapper > table > tbody > tr > td {
+  padding-block: var(--admin-table-cell-py);
+}
+
+:is(.v-application, .v-overlay-container) .v-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.v-data-table tbody tr,
+.v-table tbody tr {
+  transition: background-color var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+@media (hover: hover) {
+  .v-data-table tbody tr:hover,
+  .v-table tbody tr:hover {
+    background: var(--mbc-surface-hover);
+  }
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly test restore of the MBC WalkWith backup
+
+[Timer]
+OnCalendar=*-*-01 04:00:00 @TIMEZONE@
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,454 @@
+import type {
+  EventCheckInCode,
+  EventRegistration,
+  EventRegistrationListQuery,
+  EventRegistrationMemberUpdateRequest,
+  LifePost,
+  LifePostStatus,
+  LifePostUpdateRequest,
+  LifePostUpsertRequest,
+  MemberEventRegistrationListQuery
+} from "@mbc/api-contracts";
+
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import { matchesSearch } from "../../shared/text/search_text.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type { InMemoryNotificationOutbox } from "../notifications/in_memory_notification_outbox.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
+import type {
+  ClientRequestRegistration,
+  EventCheckInCodeCreateInput,
+  EventRegistrationAdminUpdateInput,
+  EventRegistrationAttendanceInput,
+  EventRegistrationCreateInput,
+  EventRegistrationLockOperation
+} from "./event_registration.repository.js";
+import { InMemoryEventRegistrationRepository } from "./in_memory_event_registration.repository.js";
+import {
+  cleanNullableString,
+  newInMemoryLifePost
+} from "./in_memory_life_post_draft.js";
+import { seedLifePosts } from "./in_memory_life_post_seed.js";
+import type { LifePostRepository } from "./life-post.repository.js";
+import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
+import type {
+  LifePostListFilter,
+  LifePostSummary,
+  LifePostMutationOptions,
+  LifePostReadState
+} from "./life-post.repository.js";
+import { lifePostRegistrationSummary } from "./life_post_registration_summary.js";
+import { postTouchesRange } from "./in_memory_life_post_range.js";
+import { pageLifePosts } from "./life_post_list_page.js";
+
+export class InMemoryLifePostRepository implements LifePostRepository {
+  private posts = new Map<string, LifePost>(
+    seedLifePosts.map((post) => [post.id, post])
+  );
+  // The unique index on public_posts.client_request_id.
+  private createRequests = new InMemoryClientRequests();
+  private readStates = new Map<string, LifePostReadState>();
+  private readonly eventRegistrations: InMemoryEventRegistrationRepository;
+
+  // The audit writer is where post changes and registration locks commit
+  // their audit rows; notifications is where a publish queues its push.
+  constructor(
+    private readonly audit: AuditLogWriter,
+    private readonly notifications: InMemoryNotificationOutbox
+  ) {
+    this.eventRegistrations = new InMemoryEventRegistrationRepository(
+      (id) => this.getById(id),
+      audit
+    );
+  }
+
+  async list(query: LifePostListFilter): Promise<ListPage<LifePost>> {
+    const visibilities = query.visibility ? [query.visibility].flat() : null;
+    const posts = [...this.posts.values()].filter((post) => {
+      if (visibilities && !visibilities.includes(post.visibility)) {
+        return false;
+      }
+      if (query.status && post.status !== query.status) {
+        return false;
+      }
+      if (query.type && post.type !== query.type) {
+        return false;
+      }
+      if (!postTouchesRange(post, query.from, query.to)) {
+        return false;
+      }
+      return matchesSearch([post.type, post.title, post.body], query.query);
+    });
+    return pageLifePosts(posts, query);
+  }
+
+  async countPosts(): Promise<number> {
+    return this.posts.size;
+  }
+
+  async countByStatus(status: LifePostStatus): Promise<number> {
+    return [...this.posts.values()].filter((post) => post.status === status).length;
+  }
+
+  async searchSummaries(query: string, limit: number): Promise<LifePostSummary[]> {
+    return (await this.list({ query, limit })).items.map(toLifePostSummary);
+  }
+
+  async listRecentlyUpdatedSummaries(limit: number): Promise<LifePostSummary[]> {
+    return [...this.posts.values()]
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, limit)
+      .map(toLifePostSummary);
+  }
+
+  async summarizeEventParticipation() {
+    return this.eventRegistrations.summarizeParticipation();
+  }
+
+  async getById(id: string): Promise<LifePost | null> {
+    return this.posts.get(id) ?? null;
+  }
+
+  async listByImageMediaId(mediaId: string): Promise<LifePost[]> {
+    return [...this.posts.values()].filter(
+      (post) => post.imageMediaId === mediaId
+    );
+  }
+
+  async create(
+    input: LifePostUpsertRequest,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<ClientRequestResult<LifePost>> {
+    const earlier = this.createRequests.earlier(
+      "",
+      clientRequest.id,
+      this.posts
+    );
+    if (earlier) {
+      return earlier;
+    }
+    assertAllowed();
+    const post = newInMemoryLifePost(input);
+    await this.audited(post.id, audit, async () => {
+      this.posts.set(post.id, post);
+      this.createRequests.remember("", clientRequest, post.id);
+      return post;
+    });
+    return { status: "created", value: post };
+  }
+
+  async update(
+    id: string,
+    input: LifePostUpdateRequest,
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>,
+    notify?: NotificationIntentBuilder<LifePost>
+  ): Promise<LifePost | null> {
+    return this.audited(
+      id,
+      audit,
+      async () => this.updateNow(id, input, options),
+      notify
+    );
+  }
+
+  async delete(
+    id: string,
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<boolean> {
+    const deleted = await this.audited(id, audit, async () => {
+      const existing = this.posts.get(id);
+      if (!existing || existing.revision !== options.expectedRevision) {
+        return null;
+      }
+      this.posts.delete(id);
+      return existing;
+    });
+    return deleted !== null;
+  }
+
+  // Like the Postgres transactions: a change's audit row is written only
+  // once the change succeeded, and a failed change or audit puts the post
+  // back and takes back the notification it queued.
+  private audited(
+    id: string,
+    audit: AuditLogBuilder<LifePost>,
+    change: () => Promise<LifePost | null>,
+    notify?: NotificationIntentBuilder<LifePost>
+  ): Promise<LifePost | null> {
+    const outbox = this.notifications.begin();
+    const rollback = rememberEntries(this.posts, (_, key) => key === id);
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const post = await change();
+        const intent = post ? notify?.(post) : null;
+        if (intent) {
+          await outbox.queue(intent);
+        }
+        if (post) {
+          await writer.record(audit(post));
+        }
+        return post;
+      },
+      () => {
+        rollback();
+        outbox.rollback();
+      }
+    );
+  }
+
+  private updateNow(
+    id: string,
+    input: LifePostUpdateRequest,
+    options: LifePostMutationOptions
+  ): LifePost | null {
+    const existing = this.posts.get(id);
+    if (!existing || existing.revision !== options.expectedRevision) {
+      return null;
+    }
+    const updated: LifePost = {
+      ...existing,
+      revision: existing.revision + 1,
+      sourceLocale: input.sourceLocale ?? existing.sourceLocale,
+      type: input.type ?? existing.type,
+      title: input.title ?? existing.title,
+      body: input.body ?? existing.body,
+      meta: input.meta ?? existing.meta,
+      location: input.location ?? existing.location,
+      iconName: input.iconName ?? existing.iconName,
+      startsAt:
+        input.startsAt === undefined ? existing.startsAt : input.startsAt,
+      endsAt: input.endsAt === undefined ? existing.endsAt : input.endsAt,
+      visibility: input.visibility ?? existing.visibility,
+      imageMediaId:
+        input.imageMediaId === undefined
+          ? existing.imageMediaId
+          : input.imageMediaId,
+      imageUrl: null,
+      sort: input.sort ?? existing.sort,
+      ctaLabel:
+        input.ctaLabel === undefined
+          ? existing.ctaLabel
+          : cleanNullableString(input.ctaLabel),
+      ctaUrl:
+        input.ctaUrl === undefined
+          ? existing.ctaUrl
+          : cleanNullableString(input.ctaUrl),
+      registrationEnabled:
+        input.registrationEnabled ?? existing.registrationEnabled,
+      registrationCapacity:
+        input.registrationCapacity === undefined
+          ? existing.registrationCapacity
+          : input.registrationCapacity,
+      registrationDeadline:
+        input.registrationDeadline === undefined
+          ? existing.registrationDeadline
+          : input.registrationDeadline,
+      registrationAllowCancellation:
+        input.registrationAllowCancellation ??
+        existing.registrationAllowCancellation,
+      registrationMaxPartySize:
+        input.registrationMaxPartySize ?? existing.registrationMaxPartySize,
+      registrationSummary: lifePostRegistrationSummary({
+        registrationEnabled:
+          input.registrationEnabled ?? existing.registrationEnabled,
+        registrationCapacity:
+          input.registrationCapacity === undefined
+            ? existing.registrationCapacity
+            : input.registrationCapacity,
+        registrationDeadline:
+          input.registrationDeadline === undefined
+            ? existing.registrationDeadline
+            : input.registrationDeadline,
+        registrationAllowCancellation:
+          input.registrationAllowCancellation ??
+          existing.registrationAllowCancellation,
+        registrationMaxPartySize:
+          input.registrationMaxPartySize ?? existing.registrationMaxPartySize
+      }),
+      status: input.status ?? existing.status,
+      updatedAt: new Date().toISOString()
+    };
+    this.posts.set(id, updated);
+    return updated;
+  }
+
+  async listRegistrations(
+    lifePostId: string,
+    query: EventRegistrationListQuery
+  ) {
+    return this.eventRegistrations.listRegistrations(lifePostId, query);
+  }
+
+  async listAllRegistrations(lifePostId: string): Promise<EventRegistration[]> {
+    return this.eventRegistrations.listAllRegistrations(lifePostId);
+  }
+
+  async getRegistrationById(
+    lifePostId: string,
+    registrationId: string
+  ): Promise<EventRegistration | null> {
+    return this.eventRegistrations.getRegistrationById(
+      lifePostId,
+      registrationId
+    );
+  }
+
+  async getActiveRegistrationForUser(
+    lifePostId: string,
+    userId: string
+  ): Promise<EventRegistration | null> {
+    return this.eventRegistrations.getActiveRegistrationForUser(
+      lifePostId,
+      userId
+    );
+  }
+
+  async listActiveRegistrationsForUser(
+    userId: string,
+    query: MemberEventRegistrationListQuery
+  ): Promise<MemberEventRegistrationPage> {
+    return this.eventRegistrations.listActiveRegistrationsForUser(userId, query);
+  }
+
+  async getRegistrationByClientRequest(
+    lifePostId: string,
+    clientRequestId: string
+  ): Promise<ClientRequestRegistration | null> {
+    return this.eventRegistrations.getRegistrationByClientRequest(
+      lifePostId,
+      clientRequestId
+    );
+  }
+
+  async withEventRegistrationLock<T>(
+    lifePostId: string,
+    operation: EventRegistrationLockOperation<T>
+  ): Promise<T> {
+    return this.eventRegistrations.withEventRegistrationLock(
+      lifePostId,
+      operation
+    );
+  }
+
+  async countActiveRegistrationPartySize(lifePostId: string): Promise<number> {
+    return this.eventRegistrations.countActiveRegistrationPartySize(lifePostId);
+  }
+
+  async createRegistration(
+    input: EventRegistrationCreateInput
+  ): Promise<EventRegistration> {
+    return this.eventRegistrations.createRegistration(input);
+  }
+
+  async cancelRegistration(
+    lifePostId: string,
+    userId: string
+  ): Promise<EventRegistration | null> {
+    return this.eventRegistrations.cancelRegistration(lifePostId, userId);
+  }
+
+  async updateRegistrationForUser(
+    lifePostId: string,
+    userId: string,
+    input: EventRegistrationMemberUpdateRequest
+  ): Promise<EventRegistration | null> {
+    return this.eventRegistrations.updateRegistrationForUser(
+      lifePostId,
+      userId,
+      input
+    );
+  }
+
+  async checkInRegistrationForUser(
+    lifePostId: string,
+    userId: string,
+    input: EventRegistrationAttendanceInput
+  ): Promise<EventRegistration | null> {
+    return this.eventRegistrations.checkInRegistrationForUser(
+      lifePostId,
+      userId,
+      input
+    );
+  }
+
+  async getActiveCheckInCode(
+    lifePostId: string
+  ): Promise<EventCheckInCode | null> {
+    return this.eventRegistrations.getActiveCheckInCode(lifePostId);
+  }
+
+  async createCheckInCode(
+    input: EventCheckInCodeCreateInput
+  ): Promise<EventCheckInCode> {
+    return this.eventRegistrations.createCheckInCode(input);
+  }
+
+  async disableActiveCheckInCodes(lifePostId: string): Promise<void> {
+    return this.eventRegistrations.disableActiveCheckInCodes(lifePostId);
+  }
+
+  async getCheckInCodeByValue(value: string): Promise<EventCheckInCode | null> {
+    return this.eventRegistrations.getCheckInCodeByValue(value);
+  }
+
+  async updateRegistration(
+    lifePostId: string,
+    registrationId: string,
+    input: EventRegistrationAdminUpdateInput
+  ): Promise<EventRegistration | null> {
+    return this.eventRegistrations.updateRegistration(
+      lifePostId,
+      registrationId,
+      input
+    );
+  }
+
+  async listReadStates(
+    userId: string,
+    lifePostIds: readonly string[]
+  ): Promise<LifePostReadState[]> {
+    const requestedIds = new Set(lifePostIds);
+    return [...this.readStates.values()].filter(
+      (state) => state.userId === userId && requestedIds.has(state.lifePostId)
+    );
+  }
+
+  async markRead(
+    lifePostId: string,
+    userId: string
+  ): Promise<LifePostReadState> {
+    const state: LifePostReadState = {
+      lifePostId,
+      userId,
+      readAt: new Date().toISOString()
+    };
+    this.readStates.set(readStateKey(lifePostId, userId), state);
+    return state;
+  }
+}
+
+function toLifePostSummary(post: LifePost): LifePostSummary {
+  const { id, title, type, status, sourceLocale, updatedAt } = post;
+  return { id, title, type, status, sourceLocale, updatedAt };
+}
+
+function readStateKey(lifePostId: string, userId: string) {
+  return `${userId}:${lifePostId}`;
+}

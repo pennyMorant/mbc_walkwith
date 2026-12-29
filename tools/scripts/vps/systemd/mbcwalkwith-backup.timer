@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily MBC WalkWith database backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 @TIMEZONE@
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

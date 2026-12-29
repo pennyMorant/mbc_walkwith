@@ -1,0 +1,317 @@
+<script setup lang="ts">
+import type { NotificationDeliveryTask } from "@mbc/api-contracts";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref, watch } from "vue";
+
+import { formatApiErrorMessage } from "@/core/api/api_errors";
+import {
+  cancelNotificationDelivery,
+  retryNotificationDelivery,
+  retryDueNotificationDeliveries
+} from "@/core/api/notifications";
+import { useAdminAuthStore } from "@/core/auth/auth_store";
+import { useI18n } from "@/core/i18n/i18n";
+import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+
+import NotificationDeliveryDetailDrawer from "../components/NotificationDeliveryDetailDrawer.vue";
+import NotificationDeliveryFiltersCard from "../components/NotificationDeliveryFiltersCard.vue";
+import NotificationDeliveryResults from "../components/NotificationDeliveryResults.vue";
+import { useNotificationDeliveryQuery } from "../composables/use_notification_delivery_query";
+import {
+  canCancelNotificationDelivery,
+  canRetryNotificationDelivery,
+  isCurrentNotificationTaskContext,
+  notificationDeliveryStatuses,
+  notificationDeliveryTypes,
+  type NotificationTaskCommandContext
+} from "../notification_delivery_workspace_models";
+
+type TaskCommandIntent = NotificationTaskCommandContext;
+
+const queryClient = useQueryClient();
+const authStore = useAdminAuthStore();
+const { t } = useI18n();
+const selectedTask = ref<NotificationDeliveryTask | null>(null);
+const drawer = ref(false);
+const taskCommandError = ref("");
+const reportFailure = useCommandFailure(t);
+const retryDueError = ref("");
+const successMessage = ref("");
+const successVisible = ref(false);
+let taskContextVersion = 0;
+
+const {
+  filters,
+  deliveriesQuery,
+  deliveries,
+  filterState,
+  refreshList,
+  restartList,
+  loadMore
+} = useNotificationDeliveryQuery(queryClient);
+
+const retryDueMutation = useMutation({
+  onMutate: () => {
+    retryDueError.value = "";
+  },
+  mutationFn: () => retryDueNotificationDeliveries(20),
+  onSuccess: async (result) => {
+    showSuccess(
+      t("notifications.retryProcessed").replace(
+        "{count}",
+        String(result.processed)
+      )
+    );
+    await restartList();
+  },
+  onError: (error) => {
+    retryDueError.value = formatApiErrorMessage(error, t);
+  }
+});
+
+const retryTaskMutation = useMutation({
+  onMutate: (intent: TaskCommandIntent) => {
+    taskCommandError.value = "";
+    return intent;
+  },
+  mutationFn: (intent: TaskCommandIntent) =>
+    retryNotificationDelivery(intent.taskId),
+  onSuccess: async (_result, _variables, context) => {
+    if (isCurrentTaskContext(context)) {
+      drawer.value = false;
+      showSuccess(t("notifications.retrySuccess"));
+    }
+    await restartList();
+  },
+  onError: (error, _variables, context) => {
+    reportFailure(
+      error,
+      isCurrentTaskContext(context),
+      (message) => (taskCommandError.value = message)
+    );
+  }
+});
+
+const cancelTaskMutation = useMutation({
+  onMutate: (intent: TaskCommandIntent) => {
+    taskCommandError.value = "";
+    return intent;
+  },
+  mutationFn: (intent: TaskCommandIntent) =>
+    cancelNotificationDelivery(intent.taskId),
+  onSuccess: async (result, _variables, context) => {
+    if (isCurrentTaskContext(context)) {
+      selectedTask.value = result.task;
+      showSuccess(t("notifications.cancelSuccess"));
+    }
+    await restartList();
+  },
+  onError: (error, _variables, context) => {
+    reportFailure(
+      error,
+      isCurrentTaskContext(context),
+      (message) => (taskCommandError.value = message)
+    );
+  }
+});
+
+const canManage = computed(() => authStore.can("notifications:manage"));
+const taskCommandPending = computed(
+  () =>
+    retryTaskMutation.isPending.value || cancelTaskMutation.isPending.value
+);
+const anyCommandPending = computed(
+  () => taskCommandPending.value || retryDueMutation.isPending.value
+);
+const canRetrySelectedTask = computed(() => {
+  const task = selectedTask.value;
+  return task ? canRetryNotificationDelivery(task) : false;
+});
+const canCancelSelectedTask = computed(() => {
+  const task = selectedTask.value;
+  return task ? canCancelNotificationDelivery(task) : false;
+});
+const queryErrorMessage = computed(() =>
+  deliveriesQuery.error.value
+    ? formatApiErrorMessage(deliveriesQuery.error.value, t)
+    : ""
+);
+const initialQueryError = computed(() =>
+  deliveries.value.length === 0 ? queryErrorMessage.value : ""
+);
+const backgroundQueryError = computed(() =>
+  deliveries.value.length > 0 ? queryErrorMessage.value : ""
+);
+function openTask(task: NotificationDeliveryTask) {
+  if (anyCommandPending.value) {
+    return;
+  }
+  taskContextVersion += 1;
+  taskCommandError.value = "";
+  retryTaskMutation.reset();
+  cancelTaskMutation.reset();
+  selectedTask.value = task;
+  drawer.value = true;
+}
+
+function isCurrentTaskContext(
+  context: NotificationTaskCommandContext | undefined
+) {
+  return isCurrentNotificationTaskContext(
+    context,
+    selectedTask.value?.id,
+    taskContextVersion
+  );
+}
+
+function retryDueDeliveries() {
+  if (!canManage.value || anyCommandPending.value) {
+    return;
+  }
+  retryDueMutation.mutate();
+}
+
+function retryTask() {
+  const task = selectedTask.value;
+  if (
+    !task ||
+    !canManage.value ||
+    !canRetryNotificationDelivery(task) ||
+    anyCommandPending.value
+  ) {
+    return;
+  }
+  retryTaskMutation.mutate({
+    taskId: task.id,
+    contextVersion: taskContextVersion
+  });
+}
+
+function cancelTask() {
+  const task = selectedTask.value;
+  if (
+    !task ||
+    !canManage.value ||
+    !canCancelNotificationDelivery(task) ||
+    anyCommandPending.value
+  ) {
+    return;
+  }
+  cancelTaskMutation.mutate({
+    taskId: task.id,
+    contextVersion: taskContextVersion
+  });
+}
+
+function showSuccess(message: string) {
+  successMessage.value = message;
+  successVisible.value = true;
+}
+
+watch(drawer, (open) => {
+  if (!open) {
+    taskContextVersion += 1;
+    selectedTask.value = null;
+    taskCommandError.value = "";
+  }
+});
+</script>
+
+<template>
+  <div>
+    <AdminPageHeader
+      :title="t('nav.notifications')"
+      :subtitle="t('notifications.subtitle')"
+    >
+      <template #actions>
+        <AdminRefreshButton
+          :label="t('common.refresh')"
+          :loading="deliveriesQuery.isFetching.value"
+          :disabled="anyCommandPending"
+          @refresh="refreshList"
+        />
+        <v-btn
+          v-if="canManage"
+          variant="outlined"
+          prepend-icon="mdi-reload-alert"
+          :disabled="anyCommandPending"
+          :loading="retryDueMutation.isPending.value"
+          @click="retryDueDeliveries"
+        >
+          {{ t("notifications.retryDue") }}
+        </v-btn>
+      </template>
+    </AdminPageHeader>
+
+    <v-alert
+      v-if="retryDueError"
+      type="error"
+      variant="tonal"
+      class="mt-4"
+    >
+      {{ retryDueError }}
+    </v-alert>
+    <AdminRetryAlert
+      :message="backgroundQueryError ? t('notifications.refreshFailed') : ''"
+      :retry-label="t('Retry')"
+      type="warning"
+      button-color="warning"
+      class="mt-4"
+      @retry="refreshList"
+    />
+
+    <v-card class="mt-6">
+      <NotificationDeliveryFiltersCard
+        :filters="filters"
+        :statuses="notificationDeliveryStatuses"
+        :types="notificationDeliveryTypes"
+        :shown-count="deliveries.length"
+        :has-more="deliveriesQuery.hasNextPage.value"
+        :filter-state="filterState"
+      />
+      <v-divider />
+      <NotificationDeliveryResults
+        :filter-state="filterState"
+        :deliveries="deliveries"
+        :pending="deliveriesQuery.isPending.value"
+        :error-message="initialQueryError"
+        @open="openTask"
+        @retry="refreshList"
+      />
+      <v-divider v-if="deliveriesQuery.hasNextPage.value" />
+      <div
+        v-if="deliveriesQuery.hasNextPage.value"
+        class="pa-4 text-center"
+      >
+        <v-btn
+          variant="outlined"
+          :loading="deliveriesQuery.isFetching.value"
+          @click="loadMore"
+        >
+          {{ t("Load more") }}
+        </v-btn>
+      </div>
+    </v-card>
+
+    <NotificationDeliveryDetailDrawer
+      v-model="drawer"
+      :task="selectedTask"
+      :can-manage="canManage"
+      :can-retry="canRetrySelectedTask"
+      :can-cancel="canCancelSelectedTask"
+      :retry-pending="retryTaskMutation.isPending.value"
+      :cancel-pending="cancelTaskMutation.isPending.value"
+      :commands-disabled="retryDueMutation.isPending.value"
+      :error-message="taskCommandError"
+      @retry="retryTask"
+      @cancel="cancelTask"
+    />
+
+    <v-snackbar v-model="successVisible" color="success" timeout="2800">
+      {{ successMessage }}
+    </v-snackbar>
+  </div>
+</template>

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@mbc/api-contracts": ["../api_contracts/src/index.ts"],
+      "@mbc/shared-types": ["../shared_types/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

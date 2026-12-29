@@ -1,0 +1,7 @@
+#!/bin/sh
+# Starts the Python package inside the application, with what lies beside it.
+resources="$(cd "$(dirname "$0")/.." && pwd)"
+export PATH="$resources/bin:$PATH"
+# -I: nothing of a Python on this computer. -B: a file written into the
+# application would break its signature.
+exec "$resources/python/bin/python3" -I -B -m sermon_studio "$@"

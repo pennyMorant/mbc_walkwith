@@ -1,0 +1,128 @@
+name: Release
+
+# Builds, install-tests and publishes the version of every push to main
+# (docs/vps_deployment.md). Run by hand on another branch it does everything
+# but publish.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The same checks every branch runs (verify.yml): no release is built from
+  # code that fails them.
+  verify:
+    uses: ./.github/workflows/verify.yml
+
+  build:
+    name: Build
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      MBC_WALKWITH_RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build the release
+        run: bun run build:release
+
+      - name: Keep the release for the next jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/release
+          if-no-files-found: error
+          retention-days: 7
+
+  # Installs, updates, rolls back, backs up and uninstalls it on a real server
+  # of each platform. Nothing that fails here is published.
+  install:
+    name: Install on ${{ matrix.runner }}
+    needs: build
+    strategy:
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Get the release
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist/release
+
+      - name: Test the install
+        run: >-
+          sudo MBC_WALKWITH_DISPOSABLE_MACHINE=yes GITHUB_ACTIONS=true
+          bash tools/scripts/vps/tests/install_test.sh dist/release
+
+  publish:
+    name: Publish
+    needs: install
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Get the release
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      # Servers read `latest`, which GitHub serves from the newest release
+      # only once all its files are there.
+      - name: Publish
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          version="$(cat release/latest/download/latest)"
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "${version} is already published."
+            exit 0
+          fi
+          # An older run started again must not become what servers install.
+          newest="$(gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | { grep -E '^[0-9]{8}-[0-9]{4}-[0-9a-f]{7,12}$' || true; } | sort | tail -n 1)"
+          latest="true"
+          [[ -z "$newest" || "$version" > "$newest" ]] || latest="false"
+          gh release create "$version" --target "$GITHUB_SHA" --latest="$latest" \
+            --title "$version" --notes "Built from commit ${GITHUB_SHA}." \
+            "release/download/${version}"/* release/latest/download/*
+
+      # Servers keep the versions they switch back to themselves.
+      - name: Remove all but the newest ten
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | { grep -E '^[0-9]{8}-[0-9]{4}-[0-9a-f]{7,12}$' || true; } \
+            | sort -r | tail -n +11 \
+            | while IFS= read -r old; do
+                gh release delete "$old" --cleanup-tag --yes < /dev/null
+              done

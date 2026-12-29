@@ -1,0 +1,1 @@
+-- The giving transaction unique indexes were normalized in migration 0020.

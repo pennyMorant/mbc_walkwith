@@ -1,0 +1,14 @@
+[Unit]
+Description=Monthly test restore of the MBC WalkWith backup
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/opt/mbc_walkwith/server/backup.sh restore-verify
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/mbc_walkwith /run/lock
+StateDirectory=mbc_walkwith
