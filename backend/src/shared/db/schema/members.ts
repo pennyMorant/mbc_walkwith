@@ -50,7 +50,6 @@ export const users = pgTable(
       table.updatedAt,
       table.id
     ),
-    emailIdx: index("idx_users_email").on(table.email),
     statusIdx: index("idx_users_status").on(table.status),
     clientRequestIdx: uniqueIndex("uq_users_client_request").on(
       table.clientRequestId
@@ -155,7 +154,6 @@ export const memberSessions = pgTable(
   },
   (table) => ({
     userIdx: index("idx_member_sessions_user").on(table.userId),
-    tokenIdx: index("idx_member_sessions_token").on(table.tokenId),
     expiresAtIdx: index("idx_member_sessions_expires_at").on(table.expiresAt)
   })
 );
