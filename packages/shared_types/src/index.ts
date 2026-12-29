@@ -7,8 +7,6 @@ export const contentStatuses = [
   "failed"
 ] as const;
 
-export type ContentStatus = (typeof contentStatuses)[number];
-
 export const lifePostStatuses = [
   "draft",
   "needs_review",
@@ -35,8 +33,6 @@ export const lifePostTypes = [
 export type LifePostType = (typeof lifePostTypes)[number];
 
 export const visibilityLevels = ["public", "members", "group", "private"] as const;
-
-export type VisibilityLevel = (typeof visibilityLevels)[number];
 
 export const supportedLocales = ["en", "es", "zh-Hans", "zh-Hant"] as const;
 
@@ -69,8 +65,6 @@ export function supportedLocaleFromTag(tag: string): SupportedLocale | null {
 }
 
 export const bibleTranslationIds = ["web", "cuvs", "cuvt"] as const;
-
-export type BibleTranslationId = (typeof bibleTranslationIds)[number];
 
 export const adminRoles = [
   "owner",

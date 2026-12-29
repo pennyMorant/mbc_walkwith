@@ -50,7 +50,8 @@ export async function getPublicLandingContent(
   const source = <Id extends PublicLandingSettingId>(id: Id) =>
     landingSetting(settings, publicLandingDefaultLocale, id);
 
-  // What a language leaves empty comes from the default one.
+  // A list or image a language leaves empty comes from the default one; the
+  // service times do not, they are words in that language.
   const service = landingSetting(settings, locale, "service");
   const schedule = withItems(
     landingSetting(settings, locale, "schedule"),

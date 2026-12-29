@@ -14,8 +14,7 @@ export type SermonLabelGroup =
   | "status"
   | "audio"
   | "cleanupStatus"
-  | "cleanupReason"
-  | "transcriptSource";
+  | "cleanupReason";
 
 /**
  * The name for a code the sermon API returns (`sermonLabel.*` in
@@ -102,16 +101,6 @@ export function sermonAudioLine(t: Translate, status: string) {
   return t("sermonPage.library.audioLine").replace(
     "{status}",
     sermonLabel(t, "audio", status)
-  );
-}
-
-/** "Transcript source: Typed in by hand", or nothing when no source is set. */
-export function sermonTranscriptSourceLine(t: Translate, source: string) {
-  const clean = source.trim();
-  if (!clean) return "";
-  return t("sermonPage.transcriptSource").replace(
-    "{source}",
-    sermonLabel(t, "transcriptSource", clean)
   );
 }
 

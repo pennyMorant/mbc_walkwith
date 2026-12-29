@@ -88,13 +88,6 @@ export const deletedResponseSchema = z.object({
   deleted: z.boolean()
 });
 
-export function apiEnvelopeSchema<T extends z.ZodTypeAny>(dataSchema: T) {
-  return z.object({
-    data: dataSchema,
-    meta: responseMetaSchema.default({})
-  });
-}
-
 export type ApiEnvelope<T> = {
   data: T;
   meta: z.infer<typeof responseMetaSchema>;

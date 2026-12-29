@@ -98,10 +98,12 @@ The settings of the `public_landing` category hold no texts:
   are the same in every language.
 - `service` (`imageMediaId`, `facts`), `schedule`, `people` and `gallery`
   (`items`) are written per language: `publicLanding.service`,
-  `publicLanding.en.service`. An empty list or image falls back to `zh-Hans`.
+  `publicLanding.en.service`. An empty list or image falls back to `zh-Hans`;
+  the service times (`facts`) do not.
 
-A stored object with more than these fields loses the rest when it is read; a
-stored `publicLanding.*` row of another name is kept, unlisted and refused with
+A stored object that still has texts loses them when it is read and saved. The
+release before this one needs them, so going back to it after such a save needs
+the values from the audit log. A stored `publicLanding.*` row of another name is kept, unlisted and refused with
 `404`.
 
 The same response projects upcoming public events from canonical Life posts. It

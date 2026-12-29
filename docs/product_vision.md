@@ -2,9 +2,8 @@
 
 Status: draft
 
-This document defines the target product shape for MBC WalkWith. The roadmap
-explains implementation order; this document explains what the product should
-become when the major loops are complete.
+This document defines the target product shape for MBC WalkWith. It explains
+what the product should become when the major loops are complete.
 
 ## Product Identity
 

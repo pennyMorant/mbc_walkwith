@@ -16,8 +16,7 @@ import {
   sermonCleanupSermonName,
   sermonCleanupStatusFilterItems,
   sermonLabel,
-  sermonStatusFilterItems,
-  sermonTranscriptSourceLine
+  sermonStatusFilterItems
 } from "../src/features/sermons/sermon_presenters";
 
 const locales = ["en", "es", "zh-Hans", "zh-Hant"] as const;
@@ -28,8 +27,7 @@ const codes = {
   status: sermonStatusSchema.options,
   audio: sermonAudioStatusSchema.options,
   cleanupStatus: sermonAudioCleanupStatusSchema.options,
-  cleanupReason: sermonAudioCleanupReasonSchema.options,
-  transcriptSource: ["manual", "seed"]
+  cleanupReason: sermonAudioCleanupReasonSchema.options
 } as const;
 
 describe("sermon labels", () => {
@@ -65,17 +63,9 @@ describe("sermon labels", () => {
     }
   });
 
-  test("audio and statuses read as words, a typed transcript source as written", () => {
+  test("audio and statuses read as words", () => {
     expect(sermonLabel(chinese, "audio", "missing")).toBe("未上传");
     expect(sermonLabel(english, "status", "needs_review")).toBe("Needs review");
-    expect(sermonTranscriptSourceLine(chinese, "seed")).toBe("全文来源：示例数据");
-    expect(sermonTranscriptSourceLine(english, "manual")).toBe(
-      "Transcript source: Typed in by hand"
-    );
-    expect(sermonTranscriptSourceLine(english, "easter-notes.md")).toBe(
-      "Transcript source: easter-notes.md"
-    );
-    expect(sermonTranscriptSourceLine(english, "  ")).toBe("");
     expect(sermonAudioLine(chinese, "ready")).toBe("音频：已上传");
   });
 

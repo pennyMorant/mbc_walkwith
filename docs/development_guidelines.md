@@ -18,7 +18,6 @@ and cache boundaries.
 
 Related documents:
 
-- [roadmap.md](roadmap.md): phased implementation plan.
 - [web_design_system.md](web_design_system.md): admin Web look, tokens and components.
 - [database.md](database.md): local and backend database plan.
 - [ai_policy.md](ai_policy.md): AI safety and sourcing policy.

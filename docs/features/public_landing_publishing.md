@@ -30,7 +30,7 @@
 
 ## 5. State Model
 
-聚会时间、固定日程、人员和照片按 locale 独立保存；首屏图片和活动数量各语言共用。目标语言没有填的列表或图片回退简体中文。近期活动只有 Life feature 的草稿、审核、发布、下架和归档状态；Landing 只读取 `published + public` 投影。
+聚会时间、固定日程、人员和照片按 locale 独立保存；首屏图片和活动数量各语言共用。目标语言没有填的列表或图片回退简体中文；聚会时间不回退，每种语言都要填。近期活动只有 Life feature 的草稿、审核、发布、下架和归档状态；Landing 只读取 `published + public` 投影。
 
 ## 6. Capability Contracts
 
