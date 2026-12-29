@@ -125,10 +125,18 @@ with the previous program version** (`agent-workflow/backend_workflow.md`).
 
 ## 5. Publishing
 
-`.github/workflows/release.yml`, on every push to `main`: the full verification,
+A push to `main` is only checked. A release is made by giving a commit of `main`
+a version number:
+
+```sh
+git tag v1.2.0 && git push origin v1.2.0
+```
+
+`.github/workflows/release.yml` then runs the full verification,
 the build (`tools/scripts/release/build_release.sh`), a complete install test on
-an x64 and an ARM64 server, then a GitHub release. The version is the commit's
-time (UTC) and id: `20260101-1200-abc1234`. Ten releases stay published. The
+an x64 and an ARM64 server, then a GitHub release with that number as its
+title. Servers name the version by the commit's time (UTC) and id,
+`20260101-1200-abc1234`, so a newer one sorts after an older one. Ten releases stay published. The
 files are public and contain no secret.
 
 A fork publishes under its own address. To install from another place that has

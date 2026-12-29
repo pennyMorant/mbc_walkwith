@@ -3,12 +3,12 @@ name: Verify
 # Every check a change must pass: the repository check (typecheck, contract
 # and boundary checks, backend tests with the Postgres integration tests),
 # migrations on an empty database and the Web tests.
-# Runs on every branch except main; the release workflow calls it before it
-# builds main, so a release is never built from code that failed it.
+# Runs on every push to a branch; the release workflow calls it too, so a
+# release is never built from code that failed it.
 on:
   push:
-    branches-ignore:
-      - main
+    branches:
+      - "**"
   workflow_dispatch:
   workflow_call:
 

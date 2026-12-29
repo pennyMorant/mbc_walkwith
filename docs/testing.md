@@ -95,8 +95,8 @@ two parallel jobs:
   complete Drizzle migration chain twice on an empty database.
 - **Web tests:** `bun test tests` in `apps/admin_web`.
 
-It runs on a push to any branch except `main`, and by hand. The release
-workflow (`release.yml`) runs it first on every `main` build, so no
+It runs on a push to any branch, and by hand. The release
+workflow (`release.yml`) runs it first for every version tag, so no
 release is built from code that fails it.
 
 For each feature chain, add the closest test to the owner layer:

@@ -128,8 +128,8 @@ the same admin API and permissions as Admin Web, or upload the files by hand.
 Production build/start commands are documented in
 [docs/operations.md](docs/operations.md).
 
-Every push to `main` is tested, built and published by GitHub Actions. A Debian
-or Ubuntu server (x64 or ARM64) installs it with one command and updates with
+GitHub Actions tests every push, and builds and publishes a release when a
+version tag such as `v1.2.0` is pushed. A Debian or Ubuntu server (x64 or ARM64) installs it with one command and updates with
 another; it needs no source, Bun or build tools:
 
 ```sh

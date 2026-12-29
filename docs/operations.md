@@ -59,7 +59,7 @@ Build the release a VPS installs, for x64 and ARM64, into `dist/release`
 bun run build:release
 ```
 
-`.github/workflows/release.yml` does this for every push to `main`: first the
+`.github/workflows/release.yml` does this for every version tag, such as `v1.2.0`: first the
 verification workflow (`.github/workflows/verify.yml`, see
 [testing.md](testing.md) §4 CI), then the build, then a full install test on an
 x64 and an ARM64 server, then the GitHub release. A failure in any of them
