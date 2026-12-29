@@ -71,6 +71,13 @@ SCRIPT
   echo "$version" > "${release}/latest/download/latest"
 }
 
+# Some of GitHub's machines come with a program of their own on this port, and
+# need it. Nothing here is wrong then; the next machine is another one.
+if [[ -n "$(ss -Hltn 'sport = :443')" ]]; then
+  ss -Hltnp 'sport = :443' > "${work}/output"
+  fail "port 443 of this machine is taken before the test begins; run the failed jobs again"
+fi
+
 # No request leaves for Let's Encrypt; the install must go on without it.
 printf '#!/bin/sh\nexit 1\n' > /usr/local/bin/certbot
 chmod 0755 /usr/local/bin/certbot
