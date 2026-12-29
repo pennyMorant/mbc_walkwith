@@ -1,6 +1,6 @@
 # Content Localization
 
-状态：已接入 Life、讲道、讲道讨论包与发布通知；后台已提供四语状态、单语言重试、全语言顺序生成和人工覆盖确认。官网内容继续使用其既有的四语设置配置作为唯一事实来源。
+状态：已接入 Life、讲道、讲道讨论包与发布通知；后台已提供四语状态、单语言重试、全语言顺序生成和人工覆盖确认。官网文案写在官网自己的代码里，会变动的内容按语言存在设置里。
 
 ## Goal
 
@@ -10,7 +10,7 @@
 
 - 原文与 `revision` 属于 Life post 或 sermon 本身；活动回顾用只随文字变化的 `textVersion`（[event_recap.md](event_recap.md)）。
 - 翻译由发布型 Feature 专属拥有：`life_post_translations`、`event_recap_translations`、`sermon_translations`。
-- 通知是投递快照，不是通用内容翻译资源；管理员自定义的通知语言副本随发布请求进入通知服务。官网由四语 `public_landing` settings 专属拥有，不接入通用内容翻译 API。
+- 通知是投递快照，不是通用内容翻译资源；管理员自定义的通知语言副本随发布请求进入通知服务。官网按语言填写的内容由 `public_landing` settings 专属拥有，不接入通用内容翻译 API。
 - 翻译协调服务不拥有原文。每条记录只保存该 Feature 内容的语言投影、源版本、来源、模型、token 使用量和生成时间。
 - 原通用 `content_localizations` 表已移除，不保留开发期兼容路径。
 - App、公开 API 和会友 API 只读取与当前原文 revision 一致的翻译；旧 revision 的翻译不会投影。

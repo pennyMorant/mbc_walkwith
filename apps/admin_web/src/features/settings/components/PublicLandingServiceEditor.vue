@@ -2,12 +2,13 @@
 import type { PublicLandingServiceSetting } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import { useChurchName } from "@/core/query/use_church_name";
 import { createLandingItemId } from "../public_landing_editor";
 import MediaImagePicker from "./MediaImagePicker.vue";
-import PublicLandingSectionFields from "./PublicLandingSectionFields.vue";
 
 const model = defineModel<PublicLandingServiceSetting>({ required: true });
 const { t } = useI18n();
+const churchName = useChurchName();
 
 function addFact() {
   model.value.facts.push({
@@ -20,8 +21,7 @@ function addFact() {
 </script>
 
 <template>
-  <PublicLandingSectionFields v-model="model" />
-  <MediaImagePicker v-model="model.imageMediaId" :alt-text="model.title" />
+  <MediaImagePicker v-model="model.imageMediaId" :alt-text="churchName" />
   <section class="fact-list">
     <div class="editor-heading">
       <strong>{{ t("settings.landing.serviceFacts") }}</strong>

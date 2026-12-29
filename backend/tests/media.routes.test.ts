@@ -206,9 +206,6 @@ describe("media routes", () => {
         headers,
         payload: {
           value: {
-            eyebrow: "Gallery",
-            title: "Church life",
-            body: "Shared moments",
             items: [
               {
                 id: "shared-image",

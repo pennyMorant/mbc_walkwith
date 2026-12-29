@@ -73,11 +73,10 @@ Routes must not treat App success pages, QR payloads, scheduled jobs, analytics
 snapshots, or notification provider callbacks as source of truth. Sermon
 discovery currently queries canonical sermon data directly and has no reindex
 route or index lifecycle.
-Public Web must not hardcode visitor resources such as new-friend actions,
-contact links, recurring schedules, public people profiles, map links, social
-media, or App download URLs. Those values are
-admin-managed settings under the `public_landing` category and are exposed to
-the website through `GET /v1/public/landing?locale=...`.
+The website's words (name, mission, headings, texts) are part of the website.
+What staff keep up to date for it is not: service times, recurring schedules,
+public people profiles, photos, contacts, social media and App downloads are
+settings, exposed through `GET /v1/public/landing?locale=...`.
 The church address, map link, phone and email are not landing settings: they
 live once in the church profile settings (`church.address`, `church.mapUrl`,
 `church.contactPhone`, `church.contactEmail`), which the App's About card also
@@ -91,25 +90,24 @@ Each fact has exactly one field:
   the address) when it is set.
 - `contact.address`: the plain address, or `""`.
 - `contact.links`: the phone (`tel:`) and email (`mailto:`) links, in that
-  order and only those set, followed by the stored contact links (social
-  media, App stores).
+  order and only those set.
 
-Every action stored in a landing setting is a page-section link
-(`kind: "anchor"`, `href` like `#service`) or a web link
-(`kind: "external_link"`, `http(s)://`); the backend refuses map, phone and
-email actions there with `400 setting_value_invalid`, and the service setting
-holds no actions. The Sunday service time is localized copy written per
-language in `publicLanding.<locale>.service.facts`, and only there.
-The same response projects upcoming public events from canonical Life posts;
-Landing settings own only the events section copy and display limit. The
-response includes `timeZone` from `church.timezone`; public event dates must be
-formatted in that timezone. Empty target-locale schedule or people lists fall
-back to the `zh-Hans` source items while retaining localized section copy.
-Every independently sortable repeated Landing resource includes the shared
-non-negative integer `sort`, defaulting to `0`. The backend returns larger
-values first and preserves stored array order for ties. Event `sort` is
-projected from the canonical Life post rather than copied into Landing
-settings.
+The settings of the `public_landing` category hold no texts:
+
+- `publicLanding.hero` (`imageMediaId`) and `publicLanding.events` (`maxItems`)
+  are the same in every language.
+- `service` (`imageMediaId`, `facts`), `schedule`, `people` and `gallery`
+  (`items`) are written per language: `publicLanding.service`,
+  `publicLanding.en.service`. An empty list or image falls back to `zh-Hans`.
+
+A stored object with more than these fields loses the rest when it is read; a
+stored `publicLanding.*` row of another name is kept, unlisted and refused with
+`404`.
+
+The same response projects upcoming public events from canonical Life posts. It
+includes `timeZone` from `church.timezone`; public event dates must be formatted
+in that timezone. Every sortable item has the shared non-negative integer
+`sort`, defaulting to `0`: larger values come first, ties keep the stored order.
 
 Supported locale values across public resources are `en`, `es`, `zh-Hans`, and
 `zh-Hant`, defined once as `supportedLocales` in `@mbc/shared-types`; the

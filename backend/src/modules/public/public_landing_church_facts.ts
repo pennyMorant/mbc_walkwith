@@ -21,7 +21,7 @@ export type ChurchFacts = {
 /**
  * Each fact has one place in the response: the address in contact.address,
  * the map link in service.actions (next to the service time), and the
- * phone and email in contact.links, before the stored social links.
+ * phone and email in contact.links.
  */
 export type LandingChurchFacts = {
   serviceActions: PublicLandingAction[];
@@ -58,8 +58,8 @@ export function landingChurchFacts(
   locale: SupportedLocale
 ): LandingChurchFacts {
   const labels = churchFactLabels[locale];
-  const mapAction = facts.mapUrl
-    ? derivedAction({
+  const mapAction: PublicLandingAction | null = facts.mapUrl
+    ? {
         id: "church-map",
         title: labels.directions,
         subtitle: facts.address || null,
@@ -67,10 +67,10 @@ export function landingChurchFacts(
         iconName: "mdi-map-marker-outline",
         kind: "map",
         target: "new_tab"
-      })
+      }
     : null;
-  const phoneAction = facts.phone
-    ? derivedAction({
+  const phoneAction: PublicLandingAction | null = facts.phone
+    ? {
         id: "church-phone",
         title: facts.phone,
         subtitle: labels.call,
@@ -78,10 +78,10 @@ export function landingChurchFacts(
         iconName: "mdi-phone-outline",
         kind: "phone",
         target: "same_tab"
-      })
+      }
     : null;
-  const emailAction = facts.email
-    ? derivedAction({
+  const emailAction: PublicLandingAction | null = facts.email
+    ? {
         id: "church-email",
         title: facts.email,
         subtitle: labels.email,
@@ -89,22 +89,14 @@ export function landingChurchFacts(
         iconName: "mdi-email-outline",
         kind: "email",
         target: "same_tab"
-      })
+      }
     : null;
 
   return {
     serviceActions: mapAction ? [mapAction] : [],
-    contactLinks: [phoneAction, emailAction].filter(
-      (action): action is PublicLandingAction => action !== null
-    ),
+    contactLinks: [phoneAction, emailAction].filter((action) => action !== null),
     address: facts.address
   };
-}
-
-function derivedAction(
-  action: Omit<PublicLandingAction, "sort">
-): PublicLandingAction {
-  return { ...action, sort: 0 };
 }
 
 function dialablePhone(phone: string) {

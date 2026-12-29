@@ -6566,7 +6566,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/PublicEventListResponse"
+                      "$ref": "#/components/schemas/PublicLandingEventsSection"
                     },
                     "meta": {
                       "type": "object"
@@ -10845,21 +10845,6 @@
         ],
         "additionalProperties": true
       },
-      "PublicEventListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingEvent"
-            }
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "additionalProperties": true
-      },
       "PublicEventRecap": {
         "type": "object",
         "properties": {
@@ -11040,8 +11025,7 @@
             "type": [
               "string",
               "null"
-            ],
-            "default": null
+            ]
           },
           "href": {
             "type": "string"
@@ -11050,99 +11034,35 @@
             "type": "string"
           },
           "kind": {
-            "$ref": "#/components/schemas/PublicLandingActionKind"
+            "type": "string",
+            "enum": [
+              "map",
+              "phone",
+              "email"
+            ]
           },
           "target": {
-            "$ref": "#/components/schemas/PublicLandingActionTarget",
-            "default": "same_tab"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortValue"
+            "type": "string",
+            "enum": [
+              "same_tab",
+              "new_tab"
+            ]
           }
         },
         "required": [
           "id",
           "title",
+          "subtitle",
           "href",
           "iconName",
-          "kind"
-        ],
-        "additionalProperties": true
-      },
-      "PublicLandingActionKind": {
-        "type": "string",
-        "enum": [
-          "anchor",
-          "external_link",
-          "map",
-          "phone",
-          "email"
-        ]
-      },
-      "PublicLandingActionTarget": {
-        "type": "string",
-        "enum": [
-          "same_tab",
-          "new_tab"
-        ]
-      },
-      "PublicLandingAppSection": {
-        "type": "object",
-        "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "previewTitle": {
-            "type": "string"
-          },
-          "previewItems": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "highlights": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingPillar"
-            }
-          },
-          "actions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingAction"
-            }
-          }
-        },
-        "required": [
-          "eyebrow",
-          "title",
-          "body",
-          "previewTitle",
-          "previewItems",
-          "highlights",
-          "actions"
+          "kind",
+          "target"
         ],
         "additionalProperties": true
       },
       "PublicLandingContactSection": {
         "type": "object",
         "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
           "address": {
             "type": "string"
           },
@@ -11151,45 +11071,11 @@
             "items": {
               "$ref": "#/components/schemas/PublicLandingAction"
             }
-          },
-          "copyright": {
-            "type": "string"
           }
         },
         "required": [
-          "eyebrow",
-          "title",
-          "body",
           "address",
-          "links",
-          "copyright"
-        ],
-        "additionalProperties": true
-      },
-      "PublicLandingEntranceSection": {
-        "type": "object",
-        "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "actions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingAction"
-            }
-          }
-        },
-        "required": [
-          "eyebrow",
-          "title",
-          "body",
-          "actions"
+          "links"
         ],
         "additionalProperties": true
       },
@@ -11268,24 +11154,6 @@
       "PublicLandingEventsSection": {
         "type": "object",
         "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "emptyText": {
-            "type": "string"
-          },
-          "maxItems": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 12,
-            "default": 6
-          },
           "items": {
             "type": "array",
             "items": {
@@ -11294,10 +11162,6 @@
           }
         },
         "required": [
-          "eyebrow",
-          "title",
-          "body",
-          "emptyText",
           "items"
         ],
         "additionalProperties": true
@@ -11372,15 +11236,6 @@
       "PublicLandingGallerySection": {
         "type": "object",
         "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
           "items": {
             "type": "array",
             "items": {
@@ -11389,9 +11244,6 @@
           }
         },
         "required": [
-          "eyebrow",
-          "title",
-          "body",
           "items"
         ],
         "additionalProperties": true
@@ -11399,21 +11251,6 @@
       "PublicLandingHero": {
         "type": "object",
         "properties": {
-          "kicker": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "mission": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "imageUrl": {
-            "type": "string"
-          },
           "imageMediaId": {
             "anyOf": [
               {
@@ -11426,94 +11263,18 @@
             ],
             "default": null
           },
-          "primaryActions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingAction"
-            }
-          }
-        },
-        "required": [
-          "kicker",
-          "title",
-          "mission",
-          "body",
-          "imageUrl",
-          "primaryActions"
-        ],
-        "additionalProperties": true
-      },
-      "PublicLandingIdentity": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "englishName": {
-            "type": "string"
-          },
-          "brandMark": {
-            "type": "string"
-          },
-          "logoUrl": {
-            "type": "string"
-          },
-          "mission": {
-            "type": "string"
-          },
-          "welcome": {
+          "imageUrl": {
             "type": "string"
           }
         },
         "required": [
-          "name",
-          "englishName",
-          "brandMark",
-          "logoUrl",
-          "mission",
-          "welcome"
-        ],
-        "additionalProperties": true
-      },
-      "PublicLandingMissionSection": {
-        "type": "object",
-        "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "pillars": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingPillar"
-            }
-          }
-        },
-        "required": [
-          "eyebrow",
-          "title",
-          "body",
-          "pillars"
+          "imageUrl"
         ],
         "additionalProperties": true
       },
       "PublicLandingPeopleSection": {
         "type": "object",
         "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
           "items": {
             "type": "array",
             "items": {
@@ -11522,9 +11283,6 @@
           }
         },
         "required": [
-          "eyebrow",
-          "title",
-          "body",
           "items"
         ],
         "additionalProperties": true
@@ -11575,29 +11333,6 @@
         ],
         "additionalProperties": true
       },
-      "PublicLandingPillar": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "iconName": {
-            "type": "string"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortValue"
-          }
-        },
-        "required": [
-          "title",
-          "body",
-          "iconName"
-        ],
-        "additionalProperties": true
-      },
       "PublicLandingResponse": {
         "type": "object",
         "properties": {
@@ -11608,14 +11343,8 @@
             "type": "string",
             "minLength": 1
           },
-          "identity": {
-            "$ref": "#/components/schemas/PublicLandingIdentity"
-          },
           "hero": {
             "$ref": "#/components/schemas/PublicLandingHero"
-          },
-          "mission": {
-            "$ref": "#/components/schemas/PublicLandingMissionSection"
           },
           "service": {
             "$ref": "#/components/schemas/PublicLandingServiceSection"
@@ -11632,20 +11361,8 @@
           "gallery": {
             "$ref": "#/components/schemas/PublicLandingGallerySection"
           },
-          "entrance": {
-            "$ref": "#/components/schemas/PublicLandingEntranceSection"
-          },
-          "app": {
-            "$ref": "#/components/schemas/PublicLandingAppSection"
-          },
           "contact": {
             "$ref": "#/components/schemas/PublicLandingContactSection"
-          },
-          "footerActions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublicLandingAction"
-            }
           },
           "updatedAt": {
             "type": "string"
@@ -11663,18 +11380,13 @@
         "required": [
           "locale",
           "timeZone",
-          "identity",
           "hero",
-          "mission",
           "service",
           "schedule",
           "people",
           "events",
           "gallery",
-          "entrance",
-          "app",
           "contact",
-          "footerActions",
           "updatedAt",
           "givingOpen",
           "appDownloads",
@@ -11728,15 +11440,6 @@
       "PublicLandingScheduleSection": {
         "type": "object",
         "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
           "items": {
             "type": "array",
             "items": {
@@ -11745,9 +11448,6 @@
           }
         },
         "required": [
-          "eyebrow",
-          "title",
-          "body",
           "items"
         ],
         "additionalProperties": true
@@ -11755,18 +11455,6 @@
       "PublicLandingServiceSection": {
         "type": "object",
         "properties": {
-          "eyebrow": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "imageUrl": {
-            "type": "string"
-          },
           "imageMediaId": {
             "anyOf": [
               {
@@ -11785,6 +11473,9 @@
               "$ref": "#/components/schemas/PublicLandingFact"
             }
           },
+          "imageUrl": {
+            "type": "string"
+          },
           "actions": {
             "type": "array",
             "items": {
@@ -11793,11 +11484,8 @@
           }
         },
         "required": [
-          "eyebrow",
-          "title",
-          "body",
-          "imageUrl",
           "facts",
+          "imageUrl",
           "actions"
         ],
         "additionalProperties": true

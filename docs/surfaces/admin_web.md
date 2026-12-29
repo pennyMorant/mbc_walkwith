@@ -546,14 +546,11 @@ Surface rule:
   使用同一数据源的紧凑信息行，二者必须打开同一条 Feature 深链。首次查询失败使用
   可重试状态；已有快照时刷新失败仍保留上次数据并显示告警，不能退化为空看板。
   趋势和统计导出尚未接入。
-- Public landing settings：Settings 页面维护官网身份、首屏与页脚按钮、“下一步”链接、
-  聚会时间、固定日程、公开人员介绍、社交媒体和 App 下载入口；教会地址、地图链接、
-  电话和邮箱只在“教会资料”中填写一次，App 和官网共用；
-  近期活动由 Life 中已发布的公开活动动态投影，不在 Settings 重复维护。公开官网只
-  读取后端聚合后的 `/v1/public/landing?locale=...`。简体中文保留基础 key，例如
-  `publicLanding.contact`；其他语言使用 locale key，例如
-  `publicLanding.es.contact` 和 `publicLanding.zh-Hant.contact`。
-  固定日程、公开人员和活动区文案使用结构化表单；其他低频配置保留高级 JSON
+- Public landing settings：Settings 页面维护官网的首屏图片、聚会时间、固定日程、公开人员介绍、
+  照片和首页活动数量；官网的文字写在官网自己的代码里。教会地址、地图链接、电话和邮箱只在
+  “教会资料”中填写一次，App 和官网共用；近期活动来自 Life 中已发布的公开活动。简体中文保留基础 key，
+  例如 `publicLanding.service`；其他语言例如 `publicLanding.es.service`。
+  这些设置都使用结构化表单；其他低频配置保留高级 JSON
   编辑器。两种编辑方式都通过同一 Settings API 保存，并由后端契约最终校验。
   重复展示项统一编辑 `sort` 优先级，默认 `0`，数值越大越靠前；固定日程和人员
   直接显示数值字段，其他高级配置在受契约校验的 JSON 编辑器中维护。

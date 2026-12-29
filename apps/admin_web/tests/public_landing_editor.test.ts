@@ -9,9 +9,6 @@ import {
 
 describe("public landing structured editor", () => {
   test("recognizes base and localized structured settings", () => {
-    expect(
-      publicLandingStructuredSection("publicLanding.zh-Hant.footerActions")
-    ).toBe("footerActions");
     expect(publicLandingStructuredSection("publicLanding.hero")).toBe("hero");
     expect(publicLandingStructuredSection("publicLanding.en.service")).toBe(
       "service"
@@ -22,7 +19,7 @@ describe("public landing structured editor", () => {
     expect(publicLandingStructuredSection("publicLanding.es.people")).toBe(
       "people"
     );
-    expect(publicLandingStructuredSection("publicLanding.zh-Hant.events")).toBe(
+    expect(publicLandingStructuredSection("publicLanding.events")).toBe(
       "events"
     );
   });
@@ -34,7 +31,7 @@ describe("public landing structured editor", () => {
     expect(isPublicLandingStructuredSetting("publicLanding.contact")).toBe(
       false
     );
-    expect(isPublicLandingStructuredSetting("other.schedule")).toBe(false);
+    expect(isPublicLandingStructuredSetting("publicLanding.en.hero")).toBe(false);
     expect(isPublicLandingStructuredSetting("church.identity")).toBe(false);
   });
 

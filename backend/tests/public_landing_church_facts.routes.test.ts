@@ -70,7 +70,7 @@ describe("public landing church facts", () => {
       app,
       accessToken,
       "publicLanding.en.service",
-      { ...serviceSetting(empty), facts: [serviceTime] }
+      { imageMediaId: null, facts: [serviceTime] }
     );
     expect(serviceResponse.statusCode).toBe(200);
 
@@ -131,55 +131,23 @@ describe("public landing church facts", () => {
     await harness.close();
   });
 
-  it("puts the church contact links before the stored social links", async () => {
+  it("follows a changed fact, and takes a cleared one off the site", async () => {
     const harness = await buildTestApp();
     const { app } = harness;
     const { accessToken } = await login(app);
     const before = await landing(app, "zh-Hans");
-    const social = {
-      id: "contact-video",
-      title: "Video channel",
-      subtitle: null,
-      href: "https://video.example.org/church",
-      iconName: "mdi-play-circle-outline",
-      kind: "external_link",
-      target: "new_tab",
-      sort: 100
-    };
-    expect(
-      (
-        await patchSetting(app, accessToken, "publicLanding.contact", {
-          ...contactSetting(before),
-          links: [social]
-        })
-      ).statusCode
-    ).toBe(200);
-    expect(
-      (
-        await patchSetting(
-          app,
-          accessToken,
-          "church.contactEmail",
-          facts["church.contactEmail"]
-        )
-      ).statusCode
-    ).toBe(200);
+    const setEmail = async (value: string) =>
+      expect(
+        (await patchSetting(app, accessToken, "church.contactEmail", value)).statusCode
+      ).toBe(200);
 
+    await setEmail(facts["church.contactEmail"]);
     const after = await landing(app, "zh-Hans");
-    expect(after.contact.links.map((link) => link.id)).toEqual([
-      "church-email",
-      "contact-video"
-    ]);
-    expect(Date.parse(after.updatedAt)).toBeGreaterThan(
-      Date.parse(before.updatedAt)
-    );
+    expect(after.contact.links.map((link) => link.id)).toEqual(["church-email"]);
+    expect(Date.parse(after.updatedAt)).toBeGreaterThan(Date.parse(before.updatedAt));
 
-    // Clearing a fact takes it off the site.
-    expect(
-      (await patchSetting(app, accessToken, "church.contactEmail", "")).statusCode
-    ).toBe(200);
-    expect((await landing(app, "zh-Hans")).contact.links.map((link) => link.id))
-      .toEqual(["contact-video"]);
+    await setEmail("");
+    expect((await landing(app, "zh-Hans")).contact.links).toEqual([]);
     await harness.close();
   });
 
@@ -205,70 +173,4 @@ describe("public landing church facts", () => {
     }
     await harness.close();
   });
-
-  it("keeps church facts out of the landing settings", async () => {
-    const harness = await buildTestApp();
-    const { app } = harness;
-    const { accessToken } = await login(app);
-    const current = await landing(app, "zh-Hans");
-    const link = (kind: string, href: string) => ({
-      id: `contact-${kind}`,
-      title: "Contact",
-      subtitle: null,
-      href,
-      iconName: "mdi-link-variant",
-      kind,
-      target: "same_tab",
-      sort: 0
-    });
-
-    for (const [key, value] of [
-      [
-        "publicLanding.contact",
-        { ...contactSetting(current), links: [link("phone", "5550100")] }
-      ],
-      [
-        "publicLanding.es.contact",
-        {
-          ...contactSetting(current),
-          links: [link("external_link", "mailto:office@example.org")]
-        }
-      ],
-      [
-        "publicLanding.service",
-        {
-          ...serviceSetting(current),
-          actions: [link("map", "https://maps.example.org/")]
-        }
-      ],
-      [
-        "publicLanding.entrance",
-        {
-          ...current.entrance,
-          actions: [link("anchor", "javascript:void(0)")]
-        }
-      ]
-    ] as const) {
-      const response = await patchSetting(app, accessToken, key, value);
-      expect(response.statusCode).toBe(400);
-      expect(response.json().error).toMatchObject({
-        code: "setting_value_invalid",
-        evidence: { settingKey: key }
-      });
-    }
-    await harness.close();
-  });
 });
-
-type Landing = Awaited<ReturnType<typeof landing>>;
-
-function serviceSetting(content: Landing) {
-  const { imageUrl: _imageUrl, actions: _actions, ...setting } =
-    content.service;
-  return setting;
-}
-
-function contactSetting(content: Landing) {
-  const { address: _address, ...setting } = content.contact;
-  return setting;
-}

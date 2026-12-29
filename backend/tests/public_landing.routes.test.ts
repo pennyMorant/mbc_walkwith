@@ -1,6 +1,5 @@
 import {
   appSettingListResponseSchema,
-  appSettingSchema,
   lifePostSchema,
   mediaAssetSchema,
   publicLandingResponseSchema
@@ -68,61 +67,65 @@ describe("public landing routes", () => {
       publicLandingResponseSchema,
       "public landing"
     );
-    expect(landing.identity.name).toBe("示例教会");
-    expect(landing.locale).toBe("zh-Hans");
-    expect(landing.identity.logoUrl).toBe("/logo.png");
-    expect(landing.identity.mission).toBe("敬拜神，彼此相爱，服事邻舍");
-    expect(landing.hero.imageUrl).toBe("");
-    expect(landing.service.imageUrl).toBe("");
-    expect(landing.service.facts).toEqual([]);
-    expect(landing.schedule.items).toEqual([]);
-    expect(landing.people.items).toEqual([]);
-    expect(landing.events.items).toEqual([]);
-    expect(landing.gallery.items).toEqual([]);
-    expect(landing.contact.links).toEqual([]);
-    expect(landing.entrance.actions.every((action) => action.kind === "anchor"))
-      .toBe(true);
-    const raw = response.json().data;
-    expect(raw).not.toHaveProperty("navigation");
-    expect(raw).not.toHaveProperty("brandAction");
-    expect(raw.hero).not.toHaveProperty("quickActions");
-    expect(landing.hero.primaryActions.every((action) => action.sort === 0))
-      .toBe(true);
-    expect(landing.footerActions.map((action) => action.href)).toEqual(["#top"]);
+    // Its words are the website's own; these are what staff keep up to date.
+    expect(landing).toEqual({
+      locale: "zh-Hans",
+      timeZone: "America/Los_Angeles",
+      hero: { imageMediaId: null, imageUrl: "" },
+      service: { imageMediaId: null, imageUrl: "", facts: [], actions: [] },
+      schedule: { items: [] },
+      people: { items: [] },
+      events: { items: [] },
+      gallery: { items: [] },
+      contact: { address: "", links: [] },
+      updatedAt: expect.any(String),
+      givingOpen: expect.any(Boolean),
+      appDownloads: { appStoreUrl: null, googlePlayUrl: null, androidTest: null },
+      social: {
+        youtubeUrl: null,
+        facebookUrl: null,
+        instagramUrl: null,
+        wechatId: null
+      }
+    });
     await harness.close();
   });
 
-  it("offers each way in once, none that lead nowhere, in plain words", async () => {
+  it("gives an empty image in a language the default one", async () => {
     const harness = await buildTestApp();
-    for (const locale of ["zh-Hans", "zh-Hant", "en", "es"]) {
-      const landing = expectResponseData(
-        await harness.app.inject({
-          method: "GET",
-          url: `/v1/public/landing?locale=${locale}`
-        }),
-        publicLandingResponseSchema,
-        `public landing ${locale}`
-      );
-      const actions = [
-        ...landing.hero.primaryActions,
-        ...landing.service.actions,
-        ...landing.entrance.actions,
-        ...landing.app.actions,
-        ...landing.footerActions
-      ];
-      const hrefs = actions.map((action) => action.href);
-      // One "I'm new" to the first-visit section and "Back to top": the
-      // default page has no other section worth a button.
-      expect(hrefs, locale).toEqual(["#service", "#top"]);
-      expect(new Set(hrefs).size).toBe(hrefs.length);
-      expect(landing.hero.kicker.trim().toLowerCase(), locale).not.toBe(
-        landing.hero.title.trim().toLowerCase()
-      );
-      const copy = textValues(landing).join("\n");
-      for (const word of [/\bTTS\b/, /entrance/i, /\bentrada/i, /入口/]) {
-        expect(copy, `${locale} ${word}`).not.toMatch(word);
-      }
+    const { accessToken } = await login(harness.app);
+    const headers = { authorization: `Bearer ${accessToken}` };
+    const asset = expectResponseData(
+      await harness.app.inject({
+        method: "POST",
+        url: `/v1/admin/media/images?altText=Hall&clientRequestId=${randomUUID()}`,
+        headers: { ...headers, "content-type": "image/png", "x-file-name": "hall.png" },
+        payload: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "base64"
+        )
+      }),
+      mediaAssetSchema,
+      "landing image"
+    );
+    for (const [id, value] of [
+      ["hero", { imageMediaId: asset.id }],
+      ["service", { imageMediaId: asset.id, facts: [] }]
+    ] as const) {
+      const response = await harness.app.inject({
+        method: "PATCH",
+        url: `/v1/admin/settings/publicLanding.${id}`,
+        headers,
+        payload: { value }
+      });
+      expect(response.statusCode).toBe(200);
     }
+    const landing = expectResponseData(
+      await harness.app.inject("/v1/public/landing?locale=es"),
+      publicLandingResponseSchema
+    );
+    expect(landing.hero.imageUrl).toBe(asset.url);
+    expect(landing.service.imageUrl).toBe(asset.url);
     await harness.close();
   });
 
@@ -156,9 +159,6 @@ describe("public landing routes", () => {
       headers,
       payload: {
         value: {
-          eyebrow: "教会剪影",
-          title: "无效引用",
-          body: "不存在的媒体不能进入官网配置",
           items: [
             {
               id: "missing",
@@ -185,9 +185,6 @@ describe("public landing routes", () => {
       headers,
       payload: {
         value: {
-          eyebrow: "教会剪影",
-          title: "一起同行",
-          body: "真实的教会生活",
           items: [
             {
               id: "fellowship",
@@ -313,42 +310,6 @@ describe("public landing routes", () => {
     await harness.close();
   });
 
-  it("returns localized public landing resources by locale query", async () => {
-    const harness = await buildTestApp();
-    const { app } = harness;
-
-    const spanishResponse = await app.inject({
-      method: "GET",
-      url: "/v1/public/landing?locale=es"
-    });
-    expect(spanishResponse.statusCode).toBe(200);
-    const spanishLanding = expectResponseData(
-      spanishResponse,
-      publicLandingResponseSchema,
-      "spanish public landing"
-    );
-    expect(spanishLanding.locale).toBe("es");
-    expect(spanishLanding.identity.name).toBe(
-      "Iglesia de Ejemplo"
-    );
-    expect(spanishLanding.hero.primaryActions.map((action) => action.title))
-      .toContain("Soy nuevo");
-
-    const traditionalResponse = await app.inject({
-      method: "GET",
-      url: "/v1/public/landing?locale=zh-Hant"
-    });
-    expect(traditionalResponse.statusCode).toBe(200);
-    const traditionalLanding = expectResponseData(
-      traditionalResponse,
-      publicLandingResponseSchema,
-      "traditional public landing"
-    );
-    expect(traditionalLanding.locale).toBe("zh-Hant");
-    expect(traditionalLanding.identity.name).toBe("示例教會");
-    await harness.close();
-  });
-
   it("uses church timezone and falls back to source items", async () => {
     const harness = await buildTestApp();
     const { app } = harness;
@@ -368,9 +329,6 @@ describe("public landing routes", () => {
       headers,
       payload: {
         value: {
-          eyebrow: "固定聚会",
-          title: "一周中的教会生活",
-          body: "最新聚会安排",
           items: [
             {
               id: "weekday-study",
@@ -403,9 +361,6 @@ describe("public landing routes", () => {
       headers,
       payload: {
         value: {
-          eyebrow: "认识我们",
-          title: "牧者与同工",
-          body: "服事团队",
           items: [
             {
               id: "ministry-worker",
@@ -437,10 +392,8 @@ describe("public landing routes", () => {
       "landing source fallback"
     );
     expect(landing.timeZone).toBe("America/New_York");
-    expect(landing.schedule.title).toBe("Church life throughout the week");
     expect(landing.schedule.items[0]?.title).toBe("国语主日崇拜");
     expect(landing.schedule.items.map((item) => item.sort)).toEqual([100, 10]);
-    expect(landing.people.title).toBe("Pastors and ministry team");
     expect(landing.people.items[0]?.name).toBe("示例牧者");
     expect(landing.people.items.map((item) => item.sort)).toEqual([50, 5]);
     await harness.close();
@@ -465,99 +418,26 @@ describe("public landing routes", () => {
       appSettingListResponseSchema,
       "public landing settings"
     );
-    expect(settings.items.map((setting) => setting.key)).toContain(
-      "publicLanding.contact"
-    );
-    expect(settings.items.map((setting) => setting.key)).toContain(
-      "publicLanding.schedule"
-    );
-    expect(settings.items.map((setting) => setting.key)).toContain(
-      "publicLanding.people"
-    );
-    expect(settings.items.map((setting) => setting.key)).toContain(
-      "publicLanding.events"
-    );
-    expect(settings.items.map((setting) => setting.key)).toContain(
-      "publicLanding.es.contact"
-    );
-    // Only sections the site shows are settings: no navigation bar, no
-    // brand or header actions.
-    expect(settings.items).toHaveLength(12 * 4);
-    expect(
-      settings.items.filter((setting) =>
-        /\.(brandAction|navigation|headerActions|mobileActions)$/.test(
-          setting.key
+    const perLanguage = ["service", "schedule", "people", "gallery"];
+    expect(settings.items.map((setting) => setting.key).sort()).toEqual(
+      [
+        "publicLanding.hero",
+        "publicLanding.events",
+        ...["", "en.", "es.", "zh-Hant."].flatMap((locale) =>
+          perLanguage.map((id) => `publicLanding.${locale}${id}`)
         )
-      )
-    ).toEqual([]);
-    const retiredResponse = await app.inject({
-      method: "PATCH",
-      url: "/v1/admin/settings/publicLanding.navigation",
-      headers: { authorization: `Bearer ${accessToken}` },
-      payload: { value: [] }
-    });
-    expect(retiredResponse.statusCode).toBe(404);
-
-    const publicResponse = await app.inject({
-      method: "GET",
-      url: "/v1/public/landing"
-    });
-    const landing = expectResponseData(
-      publicResponse,
-      publicLandingResponseSchema,
-      "public landing before setting update"
+      ].sort()
     );
-    const updatedContact = {
-      ...landing.contact,
-      links: [
-        ...landing.contact.links,
-        {
-          id: "contact-app-store",
-          title: "App Store",
-          subtitle: null,
-          href: "https://apps.apple.com/",
-          iconName: "mdi-apple",
-          kind: "external_link",
-          target: "new_tab",
-          sort: 100
-        }
-      ]
-    };
-
-    const updateResponse = await app.inject({
-      method: "PATCH",
-      url: "/v1/admin/settings/publicLanding.contact",
-      headers: {
-        authorization: `Bearer ${accessToken}`
-      },
-      payload: {
-        value: updatedContact
-      }
-    });
-
-    expect(updateResponse.statusCode).toBe(200);
-    const updatedSetting = expectResponseData(
-      updateResponse,
-      appSettingSchema,
-      "updated public landing contact setting"
-    );
-    expect(updatedSetting.key).toBe("publicLanding.contact");
-
-    const afterResponse = await app.inject({
-      method: "GET",
-      url: "/v1/public/landing"
-    });
-    const afterLanding = expectResponseData(
-      afterResponse,
-      publicLandingResponseSchema,
-      "public landing after setting update"
-    );
-    expect(afterLanding.contact.links.map((link) => link.id)).toContain(
-      "contact-app-store"
-    );
-    expect(afterLanding.contact.links.at(0)?.href).toBe(
-      "https://apps.apple.com/"
-    );
+    // The website's words, and a language's own hero, are no settings.
+    for (const key of ["publicLanding.identity", "publicLanding.en.hero"]) {
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/settings/${key}`,
+        headers: { authorization: `Bearer ${accessToken}` },
+        payload: { value: {} }
+      });
+      expect(response.statusCode, key).toBe(404);
+    }
     await harness.close();
   });
 
@@ -568,13 +448,13 @@ describe("public landing routes", () => {
 
     const invalidResponse = await app.inject({
       method: "PATCH",
-      url: "/v1/admin/settings/publicLanding.contact",
+      url: "/v1/admin/settings/publicLanding.service",
       headers: {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
         value: {
-          title: "Broken contact"
+          title: "Broken service"
         }
       }
     });
@@ -585,7 +465,7 @@ describe("public landing routes", () => {
       category: "validation_error",
       sourceLayer: "feature",
       evidence: {
-        settingKey: "publicLanding.contact"
+        settingKey: "publicLanding.service"
       },
       nextAction: "review_request"
     });
@@ -598,9 +478,6 @@ describe("public landing routes", () => {
       },
       payload: {
         value: {
-          eyebrow: "Gallery",
-          title: "Church life",
-          body: "Photos",
           items: [
             {
               id: "stale-url",
@@ -627,13 +504,13 @@ describe("public landing routes", () => {
 
     const invalidResponse = await app.inject({
       method: "PATCH",
-      url: "/v1/admin/settings/publicLanding.es.contact",
+      url: "/v1/admin/settings/publicLanding.es.service",
       headers: {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
         value: {
-          title: "Broken contact"
+          title: "Broken service"
         }
       }
     });
@@ -642,7 +519,7 @@ describe("public landing routes", () => {
     expect(invalidResponse.json().error).toMatchObject({
       code: "setting_value_invalid",
       evidence: {
-        settingKey: "publicLanding.es.contact"
+        settingKey: "publicLanding.es.service"
       }
     });
     await harness.close();
@@ -661,9 +538,6 @@ describe("public landing routes", () => {
       },
       payload: {
         value: {
-          eyebrow: "Gather",
-          title: "Weekly schedule",
-          body: "Join us throughout the week.",
           items: [
             {
               id: "schedule-sunday",
@@ -698,9 +572,6 @@ describe("public landing routes", () => {
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
         value: {
-          eyebrow: "People",
-          title: "Church team",
-          body: "Meet our team.",
           items: [
             {
               id: "pastor",
@@ -722,16 +593,3 @@ describe("public landing routes", () => {
     await harness.close();
   });
 });
-
-function textValues(value: unknown): string[] {
-  if (typeof value === "string") {
-    return [value];
-  }
-  if (Array.isArray(value)) {
-    return value.flatMap(textValues);
-  }
-  if (value && typeof value === "object") {
-    return Object.values(value).flatMap(textValues);
-  }
-  return [];
-}

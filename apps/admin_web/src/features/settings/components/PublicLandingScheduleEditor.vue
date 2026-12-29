@@ -3,7 +3,6 @@ import type { PublicLandingScheduleSection } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import { createLandingItemId } from "../public_landing_editor";
-import PublicLandingSectionFields from "./PublicLandingSectionFields.vue";
 
 const model = defineModel<PublicLandingScheduleSection>({ required: true });
 const { t } = useI18n();
@@ -23,7 +22,6 @@ function addItem() {
 </script>
 
 <template>
-  <PublicLandingSectionFields v-model="model" />
   <div class="editor-heading">
     <strong>{{ t("settings.landing.scheduleItems") }}</strong>
     <v-btn

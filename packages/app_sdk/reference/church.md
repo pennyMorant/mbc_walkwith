@@ -71,7 +71,7 @@
 
 `data`：
 
-[PublicEventListResponse](#publiceventlistresponse)
+[PublicLandingEventsSection](#publiclandingeventssection)
 
 ## getPublicEventsByEventId
 
@@ -157,24 +157,19 @@
 | --- | --- | --- |
 | `locale` | [SupportedLocale](#supportedlocale) | 是 |
 | `timeZone` | 文字（至少 1 字） | 是 |
-| `identity` | [PublicLandingIdentity](#publiclandingidentity) | 是 |
 | `hero` | [PublicLandingHero](#publiclandinghero) | 是 |
-| `mission` | [PublicLandingMissionSection](#publiclandingmissionsection) | 是 |
 | `service` | [PublicLandingServiceSection](#publiclandingservicesection) | 是 |
 | `schedule` | [PublicLandingScheduleSection](#publiclandingschedulesection) | 是 |
 | `people` | [PublicLandingPeopleSection](#publiclandingpeoplesection) | 是 |
 | `events` | [PublicLandingEventsSection](#publiclandingeventssection) | 是 |
 | `gallery` | [PublicLandingGallerySection](#publiclandinggallerysection) | 是 |
-| `entrance` | [PublicLandingEntranceSection](#publiclandingentrancesection) | 是 |
-| `app` | [PublicLandingAppSection](#publiclandingappsection) | 是 |
 | `contact` | [PublicLandingContactSection](#publiclandingcontactsection) | 是 |
-| `footerActions` | 列表：[PublicLandingAction](#publiclandingaction) | 是 |
 | `updatedAt` | 文字 | 是 |
 | `givingOpen` | 是或否 | 是 |
 | `appDownloads` | [PublicAppDownloads](#publicappdownloads) | 是 |
 | `social` | [PublicSocialAccounts](#publicsocialaccounts) | 是 |
 
-### PublicEventListResponse
+### PublicLandingEventsSection
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
@@ -238,132 +233,46 @@
 | `next` | [PublicWorshipService](#publicworshipservice) | 是 |
 | `latest` | [PublicWorshipService](#publicworshipservice) 或 空 | 是 |
 
-### PublicLandingIdentity
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `name` | 文字 | 是 |
-| `englishName` | 文字 | 是 |
-| `brandMark` | 文字 | 是 |
-| `logoUrl` | 文字 | 是 |
-| `mission` | 文字 | 是 |
-| `welcome` | 文字 | 是 |
-
 ### PublicLandingHero
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
-| `kicker` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `mission` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `imageUrl` | 文字 | 是 |
 | `imageMediaId` | 文字（UUID） 或 空 |  |
-| `primaryActions` | 列表：[PublicLandingAction](#publiclandingaction) | 是 |
-
-### PublicLandingMissionSection
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `pillars` | 列表：[PublicLandingPillar](#publiclandingpillar) | 是 |
+| `imageUrl` | 文字 | 是 |
 
 ### PublicLandingServiceSection
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `imageUrl` | 文字 | 是 |
 | `imageMediaId` | 文字（UUID） 或 空 |  |
 | `facts` | 列表：[PublicLandingFact](#publiclandingfact) | 是 |
+| `imageUrl` | 文字 | 是 |
 | `actions` | 列表：[PublicLandingAction](#publiclandingaction) | 是 |
 
 ### PublicLandingScheduleSection
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
 | `items` | 列表：[PublicLandingScheduleItem](#publiclandingscheduleitem) | 是 |
 
 ### PublicLandingPeopleSection
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
 | `items` | 列表：[PublicLandingPerson](#publiclandingperson) | 是 |
-
-### PublicLandingEventsSection
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `emptyText` | 文字 | 是 |
-| `maxItems` | 整数（不小于 1，不大于 12），默认 `6` |  |
-| `items` | 列表：[PublicLandingEvent](#publiclandingevent) | 是 |
 
 ### PublicLandingGallerySection
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
 | `items` | 列表：[PublicLandingGalleryItem](#publiclandinggalleryitem) | 是 |
-
-### PublicLandingEntranceSection
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `actions` | 列表：[PublicLandingAction](#publiclandingaction) | 是 |
-
-### PublicLandingAppSection
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `previewTitle` | 文字 | 是 |
-| `previewItems` | 列表：文字 | 是 |
-| `highlights` | 列表：[PublicLandingPillar](#publiclandingpillar) | 是 |
-| `actions` | 列表：[PublicLandingAction](#publiclandingaction) | 是 |
 
 ### PublicLandingContactSection
 
 | 字段 | 类型 | 必有 |
 | --- | --- | --- |
-| `eyebrow` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
 | `address` | 文字 | 是 |
 | `links` | 列表：[PublicLandingAction](#publiclandingaction) | 是 |
-| `copyright` | 文字 | 是 |
-
-### PublicLandingAction
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `id` | 文字 | 是 |
-| `title` | 文字 | 是 |
-| `subtitle` | 文字，默认 `null` 或 空 |  |
-| `href` | 文字 | 是 |
-| `iconName` | 文字 | 是 |
-| `kind` | [PublicLandingActionKind](#publiclandingactionkind) | 是 |
-| `target` | [PublicLandingActionTarget](#publiclandingactiontarget)，默认 `"same_tab"` |  |
-| `sort` | [SortValue](#sortvalue) |  |
 
 ### PublicAppDownloads
 
@@ -432,15 +341,6 @@
 | `endsAt` | 文字（时间） | 是 |
 | `youtubeVideoId` | 文字 或 空 | 是 |
 
-### PublicLandingPillar
-
-| 字段 | 类型 | 必有 |
-| --- | --- | --- |
-| `title` | 文字 | 是 |
-| `body` | 文字 | 是 |
-| `iconName` | 文字 | 是 |
-| `sort` | [SortValue](#sortvalue) |  |
-
 ### PublicLandingFact
 
 | 字段 | 类型 | 必有 |
@@ -449,6 +349,18 @@
 | `label` | 文字 | 是 |
 | `iconName` | 文字 | 是 |
 | `sort` | [SortValue](#sortvalue) |  |
+
+### PublicLandingAction
+
+| 字段 | 类型 | 必有 |
+| --- | --- | --- |
+| `id` | 文字 | 是 |
+| `title` | 文字 | 是 |
+| `subtitle` | 文字 或 空 | 是 |
+| `href` | 文字 | 是 |
+| `iconName` | 文字 | 是 |
+| `kind` | `map`、`phone`、`email` | 是 |
+| `target` | `same_tab`、`new_tab` | 是 |
 
 ### PublicLandingScheduleItem
 
@@ -486,14 +398,6 @@
 | `title` | 文字 |  |
 | `body` | 文字 |  |
 | `sort` | [SortValue](#sortvalue) |  |
-
-### PublicLandingActionKind
-
-`anchor`、`external_link`、`map`、`phone`、`email`
-
-### PublicLandingActionTarget
-
-`same_tab`、`new_tab`
 
 ### PublicAndroidTestApp
 

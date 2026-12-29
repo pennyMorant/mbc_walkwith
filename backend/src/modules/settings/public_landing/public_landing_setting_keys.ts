@@ -3,51 +3,55 @@ import { supportedLocales, type SupportedLocale } from "@mbc/api-contracts";
 export const publicLandingSettingCategory = "public_landing";
 export const publicLandingDefaultLocale: SupportedLocale = "zh-Hans";
 
-export const publicLandingSettingIds = [
-  "identity",
-  "hero",
-  "mission",
+/** Written in each language: `publicLanding.<locale>.<id>`. */
+export const localizedLandingSettingIds = [
   "service",
   "schedule",
   "people",
-  "events",
-  "gallery",
-  "entrance",
-  "app",
-  "contact",
-  "footerActions"
+  "gallery"
 ] as const;
 
-export type PublicLandingSettingId = (typeof publicLandingSettingIds)[number];
+/** The same in every language: `publicLanding.<id>`. */
+export const sharedLandingSettingIds = ["hero", "events"] as const;
 
+export type LocalizedLandingSettingId =
+  (typeof localizedLandingSettingIds)[number];
+export type SharedLandingSettingId = (typeof sharedLandingSettingIds)[number];
+export type PublicLandingSettingId =
+  | LocalizedLandingSettingId
+  | SharedLandingSettingId;
+
+/** The default language has the key without a locale. */
 export function publicLandingSettingKey(
   locale: SupportedLocale,
   id: PublicLandingSettingId
 ) {
-  if (locale === publicLandingDefaultLocale) {
-    return `publicLanding.${id}`;
-  }
-  return `publicLanding.${locale}.${id}`;
+  return locale === publicLandingDefaultLocale
+    ? `publicLanding.${id}`
+    : `publicLanding.${locale}.${id}`;
 }
 
-export function publicLandingSettingKeyParts(
+const settingIdByKey = new Map<string, PublicLandingSettingId>([
+  ...sharedLandingSettingIds.map(
+    (id) => [publicLandingSettingKey(publicLandingDefaultLocale, id), id] as const
+  ),
+  ...supportedLocales.flatMap((locale) =>
+    localizedLandingSettingIds.map(
+      (id) => [publicLandingSettingKey(locale, id), id] as const
+    )
+  )
+]);
+
+export function publicLandingSettingId(
   key: string
-): { locale: SupportedLocale; id: PublicLandingSettingId } | null {
-  const baseId = publicLandingSettingIds.find(
-    (id) => publicLandingSettingKey(publicLandingDefaultLocale, id) === key
-  );
-  if (baseId) {
-    return { locale: publicLandingDefaultLocale, id: baseId };
-  }
+): PublicLandingSettingId | null {
+  return settingIdByKey.get(key) ?? null;
+}
 
-  for (const locale of supportedLocales) {
-    const id = publicLandingSettingIds.find(
-      (sectionId) => publicLandingSettingKey(locale, sectionId) === key
-    );
-    if (id) {
-      return { locale, id };
-    }
-  }
-
-  return null;
+/**
+ * A stored landing setting nothing reads: the website's texts were settings
+ * once. The row stays as it is, unlisted.
+ */
+export function isUnusedLandingSettingKey(key: string) {
+  return key.startsWith("publicLanding.") && !settingIdByKey.has(key);
 }

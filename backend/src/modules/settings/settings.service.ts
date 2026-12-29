@@ -7,7 +7,7 @@ import type {
 import { matchesSearch } from "../../shared/text/search_text.js";
 import { parsePublicLandingSettingValue } from "./public_landing/public_landing_setting_schemas.js";
 import { publicLandingMediaReferences } from "./public_landing/public_landing_media_references.js";
-import { publicLandingSettingKeyParts } from "./public_landing/public_landing_setting_keys.js";
+import { isUnusedLandingSettingKey } from "./public_landing/public_landing_setting_keys.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
 import { parseChurchContactSettingValue } from "./church_contact_settings.js";
@@ -28,10 +28,10 @@ export class SettingsService {
     private readonly mediaReferenceValidator: MediaReferenceValidator
   ) {}
 
-  /** Without the settings a module keeps for itself. */
+  /** Without the settings a module keeps for itself, or nothing reads. */
   async list(query: AppSettingListQuery) {
     const settings = await this.repository.list(query);
-    return settings.filter((setting) => !isInternalSettingKey(setting.key));
+    return settings.filter((setting) => isSettingKeyInUse(setting.key));
   }
 
   async listPublic(query: AppSettingListQuery) {
@@ -68,15 +68,15 @@ export class SettingsService {
 
   /**
    * Checks and stores a value. audit builds the row recorded in the same
-   * transaction. Null when there is no such setting, or a module keeps it
-   * for itself.
+   * transaction. Null when there is no such setting, nothing reads it any
+   * more, or a module keeps it for itself.
    */
   async update(
     key: string,
     input: AppSettingUpdateRequest,
     audit?: AuditLogBuilder<SettingChange>
   ) {
-    if (isInternalSettingKey(key)) {
+    if (!isSettingKeyInUse(key)) {
       return null;
     }
     return this.repository.update(
@@ -105,24 +105,26 @@ export class SettingsService {
     }
     const publicLandingValue = parsePublicLandingSettingValue(key, value);
     if (publicLandingValue.handled) {
-      const parts = publicLandingSettingKeyParts(key);
-      if (parts) {
-        const mediaIds = new Set(
-          publicLandingMediaReferences(parts.id, publicLandingValue.value).map(
-            (reference) => reference.mediaId
-          )
-        );
-        await Promise.all(
-          [...mediaIds].map((mediaId) =>
-            this.mediaReferenceValidator.assertPublicImageReference(mediaId)
-          )
-        );
-      }
+      const mediaIds = new Set(
+        publicLandingMediaReferences(
+          publicLandingValue.id,
+          publicLandingValue.value
+        ).map((reference) => reference.mediaId)
+      );
+      await Promise.all(
+        [...mediaIds].map((mediaId) =>
+          this.mediaReferenceValidator.assertPublicImageReference(mediaId)
+        )
+      );
       return publicLandingValue.value;
     }
 
     return value;
   }
+}
+
+function isSettingKeyInUse(key: string) {
+  return !isInternalSettingKey(key) && !isUnusedLandingSettingKey(key);
 }
 
 function parseTimeZone(value: unknown) {

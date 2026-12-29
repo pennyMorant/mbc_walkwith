@@ -125,7 +125,9 @@ describe("public event routes", () => {
     expect(response.body).not.toContain("<b>");
     expect(response.body).toMatch(/og:description" content="[^"]*June 20, 2099[^"]*Fellowship Hall/);
     expect(response.body).toMatch(new RegExp(`og:url" content="https?://[^"]+/events/${id}"`));
-    expect(response.body).toMatch(/og:image" content="https?:\/\//);
+    expect(response.body).toContain("&lt;/b&gt; · Example Church</title>");
+    // It has no picture; the website adds its own.
+    expect(response.body).not.toContain("og:image");
     await harness.close();
   });
 });

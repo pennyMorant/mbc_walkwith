@@ -24,9 +24,10 @@
 
 ## 3. 内容来自哪里
 
-- 文案、图片和按钮：`public_landing` 分类的设置，按语言分开，由管理后台维护（[Public Landing Publishing](../features/public_landing_publishing.md)）。
+- 文案和按钮：写在官网自己的代码里，四种语言。
+- 首屏图片、聚会时间、固定日程、同工和照片：`public_landing` 分类的设置，由管理后台维护（[Public Landing Publishing](../features/public_landing_publishing.md)）。
 - 地址、地图、电话和邮箱：只在“教会资料”填一次。响应里各有一个字段：聚会时间在 `service.facts`，地图在
-  `service.actions`，地址在 `contact.address`，电话和邮箱在 `contact.links` 最前面。官网照样显示，不自己拼链接。
+  `service.actions`，地址在 `contact.address`，电话和邮箱在 `contact.links`。官网照样显示，不自己拼链接。
 - 商店链接 `app.appStoreUrl`、`app.googlePlayUrl` 和社交账号 `social.*`：各语言共用，填了才显示。
 - 安卓测试版：owner 在后台“应用设置”上传安装包（`POST /v1/admin/android-test-app`），或在服务器上用 `mbcwalkwith publish-app FILE`。
   后端存进公开的存储桶，确认访客能下载后才换成新版本；文件名带版本和编号（`walkwith-1.0.0-2.apk`），编号必须比现在的大；有 Google Play 链接后，响应不再给出它。
@@ -44,5 +45,5 @@ nginx（`tools/scripts/vps/nginx/web.conf`）的规则：
 - `/`、`/events`、`/events/:id`、`/give`、`/delete-account`、`/app`、`/privacy` 和 `/terms` 都给 `index.html`，由它按路径显示；
   其他没有文件的地址也给 `index.html`，但状态是 404。官网多一个页面，这里也要加上。
 - 分享活动链接时，微信、短信等 App 只读网页开头的标签。`index.html` 用 SSI 向
-  `/event-share-tags/$event_id` 取这个活动的标签（`public_event_share_tags.ts`），取不到就用自己的；
+  `/event-share-tags/$event_id` 取这个活动的标签（`public_event_share_tags.ts`），取不到就用自己的。没有图片的活动，标签里也没有图片，由官网补上自己的；
   `$site_origin` 是网站地址，分享图需要完整网址。

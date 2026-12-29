@@ -15,6 +15,8 @@ import type { EventRecapService } from "../event-recaps/event_recap.service.js";
 import { lifePostNotFound } from "../life/life-post-errors.js";
 import type { LifePostService } from "../life/life-post.service.js";
 import type { MediaService } from "../media/media.service.js";
+import { readChurchName } from "../settings/church_name.js";
+import { readChurchTimeZone } from "../settings/church_time_zone.js";
 import type { SettingsService } from "../settings/settings.service.js";
 import { listPublicEventRecaps, publicEventRecap } from "./public_event_recaps.js";
 import { publicEventShareTags } from "./public_event_share_tags.js";
@@ -23,7 +25,6 @@ import {
   listUpcomingPublicEvents,
   publicEvent
 } from "./public_events.js";
-import { getPublicLandingContent } from "./public_landing_content.js";
 import { publicSiteOrigin } from "./public_site_origin.js";
 
 const eventParamsSchema = z.object({ eventId: z.string().trim().min(1) });
@@ -41,7 +42,7 @@ export async function registerPublicEventRoutes(
     settings: SettingsService;
   }
 ) {
-  const { lifePosts, localizations, media, settings } = dependencies;
+  const { lifePosts, localizations, settings } = dependencies;
   const eventWithRecap = async (post: LifePost, locale: SupportedLocale) =>
     publicEvent(
       localizations,
@@ -85,16 +86,17 @@ export async function registerPublicEventRoutes(
       return "";
     }
     const locale = supportedLocaleFromTag(post.sourceLocale) ?? "en";
-    const [event, church] = await Promise.all([
+    const [event, churchName, timeZone] = await Promise.all([
       eventWithRecap(post, locale),
-      getPublicLandingContent(settings, media, locale)
+      readChurchName(settings),
+      readChurchTimeZone(settings)
     ]);
     return publicEventShareTags({
-      church: church.identity,
+      churchName,
       event,
       locale,
       origin,
-      timeZone: church.timeZone
+      timeZone
     });
   });
 }

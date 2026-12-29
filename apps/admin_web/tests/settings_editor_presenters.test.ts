@@ -45,6 +45,16 @@ describe("settings editor presenters", () => {
     expect(
       settingPreview({ ...baseSetting, value: ["one", "two"] }, previewOptions)
     ).toBe("2 settings.arrayItems");
+    // A website setting says how much it holds.
+    for (const [value, preview] of [
+      [{ items: [{}, {}] }, "2 settings.arrayItems"],
+      [{ imageMediaId: null, facts: [] }, "common.notSet"],
+      [{ imageMediaId: "id" }, "settings.landing.imageSet"],
+      [{ maxItems: 6 }, "6"],
+      [{ nested: true }, "settings.objectValue"]
+    ] as const) {
+      expect(settingPreview({ ...baseSetting, value }, previewOptions)).toBe(preview);
+    }
     // On reads as a success badge, off as a neutral one; other values are text.
     expect(settingPreviewTone({ ...baseSetting, value: true })).toBe("success");
     expect(settingPreviewTone({ ...baseSetting, value: false })).toBe("neutral");

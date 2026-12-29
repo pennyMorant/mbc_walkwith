@@ -1,5 +1,7 @@
 import type { AppSetting } from "@mbc/api-contracts";
 
+import { publicLandingSettingParts } from "./public_landing_editor";
+
 type Translate = (key: string) => string;
 
 const orderedCategories = [
@@ -55,18 +57,23 @@ export function categoryDescription(category: string, t: Translate) {
  * fallback for a key the admin has no copy for yet.
  */
 export function settingTitle(setting: AppSetting, t: Translate) {
-  const landing = landingSettingParts(setting.key);
+  const landing = publicLandingSettingParts(setting.key);
   if (landing) {
     const section =
-      translated(t, `settings.landingSection.${landing.id}.label`) ??
+      translated(t, `settings.landingSection.${landing.section}.label`) ??
       setting.label;
-    return `${section} · ${t(`locale.${landing.locale}`)}`;
+    return landing.locale
+      ? `${section} · ${t(`locale.${landing.locale}`)}`
+      : section;
   }
   return translated(t, `settings.keys.${setting.key}.label`) ?? setting.label;
 }
 
 export function settingDescription(setting: AppSetting, t: Translate) {
-  const landing = landingSettingParts(setting.key);
+  const landing = publicLandingSettingParts(setting.key);
+  if (landing && !landing.locale) {
+    return t("settings.landingSection.sharedDescription");
+  }
   if (landing) {
     return t("settings.landingSection.description").replace(
       "{language}",
@@ -77,19 +84,6 @@ export function settingDescription(setting: AppSetting, t: Translate) {
     translated(t, `settings.keys.${setting.key}.description`) ??
     setting.description
   );
-}
-
-// publicLanding.<section> is the Simplified Chinese page; the other
-// languages carry their locale: publicLanding.en.hero.
-const landingSettingKeyPattern =
-  /^publicLanding\.(?:(en|es|zh-Hant)\.)?([A-Za-z]+)$/;
-
-function landingSettingParts(key: string) {
-  const match = landingSettingKeyPattern.exec(key);
-  if (!match) {
-    return null;
-  }
-  return { locale: match[1] ?? "zh-Hans", id: match[2]! };
 }
 
 function categoryMessageId(category: string) {

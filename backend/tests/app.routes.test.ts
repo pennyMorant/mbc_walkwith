@@ -231,7 +231,7 @@ describe("backend core and auth routes", () => {
     );
     expect(fullKeys).toContain("church.name");
     expect(fullKeys).toContain("member.registrationMode");
-    expect(fullKeys).not.toContain("publicLanding.contact");
+    expect(fullKeys).not.toContain("publicLanding.service");
     await harness.close();
   });
 

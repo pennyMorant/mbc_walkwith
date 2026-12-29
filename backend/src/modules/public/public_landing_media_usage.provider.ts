@@ -4,9 +4,9 @@ import type { MediaUsageProvider } from "../media/media_usage.service.js";
 import type { SettingsRepository } from "../settings/settings.repository.js";
 import {
   publicLandingSettingCategory,
-  publicLandingSettingKeyParts
+  publicLandingSettingId
 } from "../settings/public_landing/public_landing_setting_keys.js";
-import { publicLandingSettingSchemaById } from "../settings/public_landing/public_landing_setting_schemas.js";
+import { publicLandingSettingSchemas } from "../settings/public_landing/public_landing_setting_schemas.js";
 import { publicLandingMediaReferences } from "../settings/public_landing/public_landing_media_references.js";
 
 export class PublicLandingMediaUsageProvider implements MediaUsageProvider {
@@ -18,13 +18,11 @@ export class PublicLandingMediaUsageProvider implements MediaUsageProvider {
       limit: 200
     });
     return settings.flatMap((setting) => {
-      const parts = publicLandingSettingKeyParts(setting.key);
-      const schema = parts
-        ? publicLandingSettingSchemaById.get(parts.id)
-        : undefined;
-      const parsed = schema?.safeParse(setting.value);
-      if (!parts || !parsed?.success) return [];
-      return publicLandingMediaReferences(parts.id, parsed.data)
+      const id = publicLandingSettingId(setting.key);
+      if (!id) return [];
+      const parsed = publicLandingSettingSchemas[id].safeParse(setting.value);
+      if (!parsed.success) return [];
+      return publicLandingMediaReferences(id, parsed.data)
         .filter((reference) => reference.mediaId === mediaId)
         .map((reference) => ({
           source: "public_landing" as const,

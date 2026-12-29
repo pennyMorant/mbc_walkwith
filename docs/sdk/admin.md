@@ -130,20 +130,19 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
   row uses `loadAllAdminListPages` (`core/api/list_pages.ts`). A total comes
   from the backend, never from the rows loaded so far.
 - Settings: `apps/admin_web/src/core/api/settings.ts`
-  - `public_landing` category owns public website identity, hero and footer
-    actions, next-step links, service times, recurring schedules, public people
-    profiles, social media, App download actions, and events section copy.
-    Event records remain owned by the Life feature. The church address, map
-    link, phone and email are `church` settings the App and the public site
-    share; landing action editors offer only page-section and web links.
+  - `public_landing` category owns what staff keep up to date on the public
+    website: the first photo, service times, recurring schedules, public people
+    profiles, photos and how many events the first page shows. The website's
+    texts are its own. Event records remain owned by the Life feature. The
+    church address, map link, phone and email are `church` settings the App and
+    the public site share.
   - `getSettingsCompleteness()` reads `GET /v1/admin/settings/completeness`
     (`docs/api.md` 3.10). Its query key, `["settings", "completeness"]`, sits
     under the settings list key, so saving any setting refreshes it.
   - Setting names and descriptions come from the admin locale
     (`settings.keys.<key>.*`, `settings.landingSection.<id>.label`); the
     backend `label` is only a fallback for a key without admin copy.
-  - Recurring schedules, public people profiles, and events section copy use
-    typed structured editors. Other settings retain the advanced JSON editor;
+  - The website settings use typed structured editors. Other settings retain the advanced JSON editor;
     both paths save through the same Settings API and backend contract.
 - AI management: `apps/admin_web/src/core/api/ai.ts`
   - Provider updates omit a blank API key so the backend preserves the existing

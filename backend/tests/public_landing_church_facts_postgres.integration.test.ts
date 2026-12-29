@@ -14,7 +14,8 @@ const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
 
 const keys = [
   ...Object.values(churchContactSettingKeys),
-  "publicLanding.contact"
+  "publicLanding.contact",
+  "publicLanding.schedule"
 ];
 
 // The landing reads no media here; church facts carry no images.
@@ -46,27 +47,37 @@ describeIfDatabase("public landing church facts in Postgres", () => {
       await expect(
         settings.update("church.contactPhone", { value: "not a number" })
       ).rejects.toMatchObject({ code: "setting_value_invalid" });
-      await expect(
-        settings.update("publicLanding.contact", {
+      // Left from when the website's texts were settings: kept, and unused.
+      await db.insert(appSettings).values([
+        {
+          key: "publicLanding.contact",
+          category: "public_landing",
+          label: "Footer",
+          description: "",
+          value: { title: "Old footer" }
+        },
+        {
+          key: "publicLanding.schedule",
+          category: "public_landing",
+          label: "Schedule",
+          description: "",
           value: {
-            ...seeded.contact,
-            links: [
-              {
-                id: "phone",
-                title: "Phone",
-                subtitle: null,
-                href: "5550100",
-                iconName: "mdi-phone",
-                kind: "phone",
-                target: "same_tab",
-                sort: 0
-              }
+            title: "Old heading",
+            items: [
+              { id: "study", title: "Study", dayLabel: "Fri", timeLabel: "7 PM", location: "" }
             ]
           }
-        })
-      ).rejects.toMatchObject({ code: "setting_value_invalid" });
+        }
+      ]);
+      expect(await settings.update("publicLanding.contact", { value: {} })).toBeNull();
+      expect(
+        (await settings.list({ category: "public_landing", limit: 200 })).map(({ key }) => key)
+      ).not.toContain("publicLanding.contact");
 
       const landing = await getPublicLandingContent(settings, noMedia, "zh-Hans");
+      expect(landing.schedule).toEqual({
+        items: [expect.objectContaining({ id: "study", sort: 0 })]
+      });
       expect(landing.service.facts).toEqual([]);
       expect(landing.service.actions.map((action) => action.title)).toEqual([
         "查看地图"

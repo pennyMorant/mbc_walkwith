@@ -1,19 +1,29 @@
-export type PublicLandingStructuredSection =
-  | "footerActions"
-  | "hero"
-  | "service"
-  | "schedule"
-  | "people"
-  | "events"
-  | "gallery";
+const localizedSections = ["service", "schedule", "people", "gallery"] as const;
+const sharedSections = ["hero", "events"] as const;
 
-export function publicLandingStructuredSection(
-  settingKey: string
-): PublicLandingStructuredSection | null {
-  const match = settingKey.match(
-    /^publicLanding(?:\.(?:en|es|zh-Hans|zh-Hant))?\.(footerActions|hero|service|schedule|people|events|gallery)$/
-  );
-  return (match?.[1] as PublicLandingStructuredSection | undefined) ?? null;
+export type PublicLandingStructuredSection =
+  | (typeof localizedSections)[number]
+  | (typeof sharedSections)[number];
+
+/**
+ * `publicLanding.<section>` is the Simplified Chinese one, the other languages
+ * carry their locale: `publicLanding.en.service`. A section that is the same in
+ * every language has no locale.
+ */
+export function publicLandingSettingParts(settingKey: string): {
+  section: PublicLandingStructuredSection;
+  locale: string | null;
+} | null {
+  const [, locale, id] =
+    /^publicLanding\.(?:(en|es|zh-Hant)\.)?([A-Za-z]+)$/.exec(settingKey) ?? [];
+  const localized = localizedSections.find((section) => section === id);
+  if (localized) return { section: localized, locale: locale ?? "zh-Hans" };
+  const shared = sharedSections.find((section) => section === id);
+  return shared && !locale ? { section: shared, locale: null } : null;
+}
+
+export function publicLandingStructuredSection(settingKey: string) {
+  return publicLandingSettingParts(settingKey)?.section ?? null;
 }
 
 export function isPublicLandingStructuredSetting(settingKey: string) {

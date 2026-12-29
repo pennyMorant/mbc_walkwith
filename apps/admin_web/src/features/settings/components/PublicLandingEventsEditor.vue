@@ -1,21 +1,13 @@
 <script setup lang="ts">
-import type { PublicLandingEventsConfig } from "@mbc/api-contracts";
+import type { PublicLandingEventsSetting } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import PublicLandingSectionFields from "./PublicLandingSectionFields.vue";
 
-const model = defineModel<PublicLandingEventsConfig>({ required: true });
+const model = defineModel<PublicLandingEventsSetting>({ required: true });
 const { t } = useI18n();
 </script>
 
 <template>
-  <PublicLandingSectionFields v-model="model" />
-  <v-text-field
-    v-model="model.emptyText"
-    :label="t('settings.landing.emptyText')"
-    variant="outlined"
-    density="comfortable"
-  />
   <v-slider
     v-model="model.maxItems"
     :label="t('settings.landing.maxItems')"

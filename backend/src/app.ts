@@ -63,6 +63,7 @@ import { SermonProgressService } from "./modules/sermons/sermon_progress.service
 import { SermonService } from "./modules/sermons/sermon.service.js";
 import { SermonDiscussionGuideService } from "./modules/sermon-discussion-guides/sermon-discussion-guide.service.js";
 import { ServingService } from "./modules/serving/serving.service.js";
+import { readChurchName } from "./modules/settings/church_name.js";
 import { FeatureSwitches } from "./modules/settings/feature_switches.js";
 import { readEndOfChurchDay } from "./modules/settings/church_time_zone.js";
 import { AndroidAppService } from "./modules/app-releases/android_app.service.js";
@@ -350,10 +351,9 @@ export async function buildApp(
     memberAuthRepository,
     settingsService,
     app.log,
-    createMemberEmailVerificationProvider(config, async () => {
-      const name = (await settingsService.getByKey("church.name"))?.value;
-      return typeof name === "string" ? name : "";
-    }),
+    createMemberEmailVerificationProvider(config, () =>
+      readChurchName(settingsService)
+    ),
     createFirebaseIdentityVerifier(config)
   );
   const memberAuthRateLimiter = new MemberAuthRateLimiter({

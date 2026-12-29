@@ -78,26 +78,16 @@ const seededKeys = [
   "legal.privacyPolicyUrl",
   "legal.termsOfUseUrl"
 ];
-const landingSections = [
-  "identity",
-  "hero",
-  "mission",
-  "service",
-  "schedule",
-  "people",
-  "events",
-  "gallery",
-  "entrance",
-  "app",
-  "contact",
-  "footerActions"
+const landingKeys = [
+  "publicLanding.hero",
+  "publicLanding.events",
+  ...["service", "schedule", "people", "gallery"].flatMap((id) => [
+    `publicLanding.${id}`,
+    `publicLanding.en.${id}`,
+    `publicLanding.es.${id}`,
+    `publicLanding.zh-Hant.${id}`
+  ])
 ];
-const landingKeys = landingSections.flatMap((id) => [
-  `publicLanding.${id}`,
-  `publicLanding.en.${id}`,
-  `publicLanding.es.${id}`,
-  `publicLanding.zh-Hant.${id}`
-]);
 
 function setting(key: string): AppSetting {
   return {
@@ -132,8 +122,10 @@ describe("settings labels", () => {
     expect(titles.get("zh-Hant:church.address")).toBe("教會地址");
     expect(titles.get("zh-Hans:church.address")).toBe("教会地址");
     expect(titles.get("es:church.name")).toBe("Nombre de la iglesia");
-    expect(titles.get("en:publicLanding.en.hero")).toBe("First screen · English");
-    expect(titles.get("zh-Hans:publicLanding.hero")).toBe("首屏 · 简体中文");
+    expect(titles.get("en:publicLanding.en.service")).toBe("Service times · English");
+    expect(titles.get("zh-Hans:publicLanding.service")).toBe("聚会时间 · 简体中文");
+    // One for every language.
+    expect(titles.get("zh-Hans:publicLanding.hero")).toBe("首屏图片");
   });
 
   test("title every category, including AI", () => {

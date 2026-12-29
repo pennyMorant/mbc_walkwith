@@ -66,7 +66,7 @@ export function settingPreview(
     if (Array.isArray(setting.value)) {
       return `${setting.value.length} ${options.t("settings.arrayItems")}`;
     }
-    return objectPreview(setting.value) || options.t("settings.objectValue");
+    return objectPreview(setting.value, options.t);
   }
   return String(setting.value);
 }
@@ -86,11 +86,18 @@ function previewOptionTitle(value: unknown, items: PreviewOption[]) {
   return items.find((item) => item.value === value)?.title ?? String(value);
 }
 
-function objectPreview(value: object) {
-  if ("title" in value && typeof value.title === "string") return value.title;
-  if ("name" in value && typeof value.name === "string") return value.name;
-  if ("eyebrow" in value && typeof value.eyebrow === "string") {
-    return value.eyebrow;
+/** How much a website setting holds; any other object says only that it is one. */
+function objectPreview(value: object, t: (key: string) => string) {
+  if ("maxItems" in value) return String(value.maxItems);
+  const items =
+    "items" in value ? value.items : "facts" in value ? value.facts : null;
+  if (Array.isArray(items)) {
+    return items.length > 0
+      ? `${items.length} ${t("settings.arrayItems")}`
+      : t("common.notSet");
   }
-  return "";
+  if ("imageMediaId" in value) {
+    return t(value.imageMediaId ? "settings.landing.imageSet" : "common.notSet");
+  }
+  return t("settings.objectValue");
 }
