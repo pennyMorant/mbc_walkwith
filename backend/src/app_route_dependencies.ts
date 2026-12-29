@@ -1,4 +1,5 @@
 import type { registerAdminAuditRoutes } from "./modules/admin/audit/admin-audit.routes.js";
+import type { registerAdminAppReleaseRoutes } from "./modules/admin/app-releases/admin_app_releases.routes.js";
 import type { registerAdminAuthRoutes } from "./modules/admin/auth/admin-auth.routes.js";
 import type { registerAdminRegistrationRoutes } from "./modules/admin/auth/admin_registration.routes.js";
 import type { registerAdminDashboardRoutes } from "./modules/admin/dashboard/admin-dashboard.routes.js";
@@ -35,6 +36,7 @@ import type { registerSettingsRoutes } from "./modules/settings/settings.routes.
 export type AppRouteDependencies = {
   adminAuthService: Parameters<typeof registerAdminAuthRoutes>[1];
   adminAuthRateLimiter: Parameters<typeof registerAdminAuthRoutes>[3];
+  androidAppService: Parameters<typeof registerAdminAppReleaseRoutes>[1];
   adminRegistrationService: Parameters<
     typeof registerAdminRegistrationRoutes
   >[1];

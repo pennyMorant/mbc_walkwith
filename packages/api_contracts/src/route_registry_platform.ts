@@ -228,6 +228,22 @@ export const platformRouteContracts = [
     ]
   },
   {
+    featureId: "android_test_app",
+    surface: "admin",
+    owner: "app-releases",
+    contractFile: "packages/api_contracts/src/public.ts",
+    sdkDocs: ["docs/surfaces/public_web.md"],
+    backendRouteFiles: [
+      "backend/src/modules/admin/app-releases/admin_app_releases.routes.ts"
+    ],
+    clientFiles: ["apps/admin_web/src/core/api/android_test_app.ts"],
+    routes: [
+      "GET /v1/admin/android-test-app",
+      "POST /v1/admin/android-test-app",
+      "DELETE /v1/admin/android-test-app"
+    ]
+  },
+  {
     featureId: "admin_users",
     surface: "admin",
     owner: "admin-users",

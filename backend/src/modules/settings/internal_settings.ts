@@ -5,7 +5,7 @@
  */
 export const aiRuntimeSettingKey = "ai.runtime";
 
-/** Written by `publish-app` (`publish_android_app.ts`), with the file. */
+/** Written with the file it names (`AndroidAppService`). */
 export const androidTestAppSettingKey = "app.androidTest";
 
 const internalSettingKeys: ReadonlySet<string> = new Set([

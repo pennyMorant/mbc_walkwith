@@ -17,6 +17,7 @@ import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
+import AndroidTestAppPanel from "../components/AndroidTestAppPanel.vue";
 import SettingsCompletenessPanel from "../components/SettingsCompletenessPanel.vue";
 import SettingsEditorDrawer from "../components/SettingsEditorDrawer.vue";
 import SettingsFiltersCard from "../components/SettingsFiltersCard.vue";
@@ -376,7 +377,11 @@ watch(drawer, (open) => {
         :edit-label="t('common.edit')"
         :disabled="updateMutation.isPending.value"
         @open="openSetting"
-      />
+      >
+        <template #group-end="{ category }">
+          <AndroidTestAppPanel v-if="category === 'app'" :can-update="canUpdate" />
+        </template>
+      </SettingsGroupGrid>
     </AdminDataState>
 
     <SettingsEditorDrawer

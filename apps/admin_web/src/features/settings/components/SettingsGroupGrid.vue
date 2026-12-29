@@ -54,6 +54,7 @@ defineEmits<{ open: [setting: AppSetting] }>();
           </button>
         </li>
       </ul>
+      <slot name="group-end" :category="group.category" />
     </v-card>
   </div>
 </template>

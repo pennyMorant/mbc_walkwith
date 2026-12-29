@@ -28,7 +28,8 @@
 - 地址、地图、电话和邮箱：只在“教会资料”填一次。响应里各有一个字段：聚会时间在 `service.facts`，地图在
   `service.actions`，地址在 `contact.address`，电话和邮箱在 `contact.links` 最前面。官网照样显示，不自己拼链接。
 - 商店链接 `app.appStoreUrl`、`app.googlePlayUrl` 和社交账号 `social.*`：各语言共用，填了才显示。
-- 安卓测试版：`mbcwalkwith publish-app FILE` 上传并登记；有 Google Play 链接后，响应不再给出它。
+- 安卓测试版：owner 在后台“应用设置”上传安装包（`POST /v1/admin/android-test-app`），或在服务器上用 `mbcwalkwith publish-app FILE`。
+  后端存进公开的存储桶，确认访客能下载后才换成新版本；文件名带版本和编号（`walkwith-1.0.0-2.apk`），编号必须比现在的大；有 Google Play 链接后，响应不再给出它。
 - 活动：公开、已发布、未结束的 Life event，后端已按 `sort`、开始时间和 ID 排好，时间用 `church.timezone`。
 - 隐私政策和用户协议的文字随官网；App 里的链接是设置 `legal.privacyPolicyUrl` 和 `legal.termsOfUseUrl`。
 

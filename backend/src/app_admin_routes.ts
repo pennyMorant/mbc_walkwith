@@ -2,6 +2,7 @@ import type { AdminPermission } from "@mbc/api-contracts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppRouteDependencies } from "./app_route_dependencies.js";
+import { registerAdminAppReleaseRoutes } from "./modules/admin/app-releases/admin_app_releases.routes.js";
 import { registerAdminAuditRoutes } from "./modules/admin/audit/admin-audit.routes.js";
 import type { requirePermission } from "./modules/admin/auth/admin-auth.middleware.js";
 import { registerAdminAuthRoutes } from "./modules/admin/auth/admin-auth.routes.js";
@@ -155,6 +156,11 @@ export async function registerAdminAppRoutes(
     app,
     dependencies.givingService,
     dependencies.auditService,
+    adminPermission
+  );
+  await registerAdminAppReleaseRoutes(
+    app,
+    dependencies.androidAppService,
     adminPermission
   );
   await registerAdminSettingsRoutes(

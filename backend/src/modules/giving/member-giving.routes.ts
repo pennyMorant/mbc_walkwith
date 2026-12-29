@@ -146,6 +146,8 @@ export async function registerStripeGivingWebhookRoutes(
   service: GivingService
 ) {
   await app.register(async (stripeWebhookApp) => {
+    // The signature is of the bytes as sent.
+    stripeWebhookApp.removeContentTypeParser("application/json");
     stripeWebhookApp.addContentTypeParser(
       "application/json",
       { parseAs: "buffer" },

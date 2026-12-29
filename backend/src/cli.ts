@@ -1,14 +1,13 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { Client } from "pg";
 
 import { loadConfig } from "./config/env.js";
 import { checkStartup } from "./config/startup_check.js";
-import {
-  publicBucketStore,
-  publishAndroidApp
-} from "./modules/app-releases/publish_android_app.js";
+import { AndroidAppService } from "./modules/app-releases/android_app.service.js";
+import { publicBucketStore } from "./modules/app-releases/public_file_store.js";
 import { importBibleKnowledge } from "./modules/bible-knowledge/import_bible_knowledge.js";
 import { PostgresAuditRepository } from "./modules/audit/postgres-audit.repository.js";
 import { checkStorage } from "./modules/media/storage_check.js";
@@ -104,10 +103,13 @@ async function publishApp(path: string | undefined) {
   }
   const { db, close } = createManagedDb(config.databaseUrl);
   try {
-    const { version, url } = await publishAndroidApp(
-      path,
+    const service = new AndroidAppService(
       new PostgresSettingsRepository(db),
-      publicBucketStore(config)
+      () => publicBucketStore(config)
+    );
+    const { version, url } = await service.publish(
+      { name: basename(path), content: await readFile(path) },
+      null
     );
     console.log(`The site offers ${version}: ${url}`);
   } finally {

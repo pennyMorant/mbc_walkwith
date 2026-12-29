@@ -15,6 +15,11 @@ export type ApiErrorMessageKey =
   | "apiError.conflict"
   | "apiError.alreadySubmitted"
   | "apiError.adminEmailTaken"
+  | "apiError.androidAppNameInvalid"
+  | "apiError.androidAppNotNewer"
+  | "apiError.androidAppFileInvalid"
+  | "apiError.androidAppNotStored"
+  | "apiError.androidAppStorageMissing"
   | "apiError.adminCredentialsInvalid"
   | "apiError.adminRegistrationClosed"
   | "apiError.adminRegistrationFull"
@@ -66,6 +71,11 @@ export const apiErrorMessages: Record<
       "Too many registrations are waiting. Please ask the person who manages the admin console.",
     "apiError.adminUserNotPending":
       "This account was already answered. Refresh the list.",
+    "apiError.androidAppNameInvalid": "The file name must look like walkwith-1.0.0-1.apk. Choose the file as it was built, without renaming it.",
+    "apiError.androidAppNotNewer": "This file is not newer than the version on the website. Build one with a higher build number.",
+    "apiError.androidAppFileInvalid": "This is not an Android app file.",
+    "apiError.androidAppNotStored": "The file could not be stored. The website still offers the version before. Try again.",
+    "apiError.androidAppStorageMissing": "The file storage is not set up on this server.",
     "apiError.lastActiveOwner":
       "This is the last active owner. Make another active account an owner first.",
     "apiError.directoryAccountTaken": "This account is already linked to another person in the directory.",
@@ -116,6 +126,11 @@ export const apiErrorMessages: Record<
       "Hay demasiados registros en espera. Consulta a quien administra la consola.",
     "apiError.adminUserNotPending":
       "Esta cuenta ya fue atendida. Actualiza la lista.",
+    "apiError.androidAppNameInvalid": "El nombre del archivo debe ser como walkwith-1.0.0-1.apk. Elige el archivo tal como se generó, sin cambiarle el nombre.",
+    "apiError.androidAppNotNewer": "Este archivo no es más nuevo que la versión del sitio. Genera uno con un número de compilación mayor.",
+    "apiError.androidAppFileInvalid": "No es un archivo de App para Android.",
+    "apiError.androidAppNotStored": "No se pudo guardar el archivo. El sitio sigue ofreciendo la versión anterior. Inténtalo de nuevo.",
+    "apiError.androidAppStorageMissing": "El almacenamiento de archivos no está configurado en este servidor.",
     "apiError.lastActiveOwner":
       "Es el último propietario activo. Primero convierte otra cuenta activa en propietaria.",
     "apiError.directoryAccountTaken": "Esta cuenta ya está vinculada a otra persona del directorio.",
@@ -164,6 +179,11 @@ export const apiErrorMessages: Record<
       "等待审核的注册太多了，请联系后台负责人。",
     "apiError.adminUserNotPending":
       "这个账号已经处理过了，请刷新列表。",
+    "apiError.androidAppNameInvalid": "文件名要像 walkwith-1.0.0-1.apk 这样。请选择打包好的原文件，不要改名。",
+    "apiError.androidAppNotNewer": "这个安装包不比官网上的新。请用更大的编号重新打包。",
+    "apiError.androidAppFileInvalid": "这不是安卓安装包。",
+    "apiError.androidAppNotStored": "文件没有存成功，官网仍然提供原来的版本。请再试一次。",
+    "apiError.androidAppStorageMissing": "这台服务器还没有设置文件存储。",
     "apiError.lastActiveOwner":
       "这是最后一个启用的所有者。请先将另一个启用的账号设为所有者。",
     "apiError.directoryAccountTaken": "这个账号已经关联了通讯录里的另一个人。",
@@ -207,6 +227,11 @@ export const apiErrorMessages: Record<
       "等待審核的註冊太多了，請聯絡後台負責人。",
     "apiError.adminUserNotPending":
       "這個帳號已經處理過了，請重新整理列表。",
+    "apiError.androidAppNameInvalid": "檔名要像 walkwith-1.0.0-1.apk 這樣。請選擇打包好的原檔，不要改名。",
+    "apiError.androidAppNotNewer": "這個安裝檔不比官網上的新。請用更大的編號重新打包。",
+    "apiError.androidAppFileInvalid": "這不是 Android 安裝檔。",
+    "apiError.androidAppNotStored": "檔案沒有存成功，官網仍然提供原來的版本。請再試一次。",
+    "apiError.androidAppStorageMissing": "這台伺服器還沒有設定檔案儲存。",
     "apiError.lastActiveOwner":
       "這是最後一個啟用的擁有者。請先將另一個啟用的帳號設為擁有者。",
     "apiError.directoryAccountTaken": "這個帳號已經關聯了通訊錄裡的另一個人。",

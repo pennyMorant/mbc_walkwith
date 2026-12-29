@@ -65,6 +65,8 @@ import { SermonDiscussionGuideService } from "./modules/sermon-discussion-guides
 import { ServingService } from "./modules/serving/serving.service.js";
 import { FeatureSwitches } from "./modules/settings/feature_switches.js";
 import { readEndOfChurchDay } from "./modules/settings/church_time_zone.js";
+import { AndroidAppService } from "./modules/app-releases/android_app.service.js";
+import { publicBucketStore } from "./modules/app-releases/public_file_store.js";
 import { SettingsService } from "./modules/settings/settings.service.js";
 import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing_media_usage.provider.js";
 import { ObjectCleanupRetryScheduler } from "./shared/object_cleanup/object_cleanup_retry_scheduler.js";
@@ -106,6 +108,15 @@ export async function buildApp(
     /^image\/.*$/,
     { parseAs: "buffer" },
     (_request, body, done) => done(null, body)
+  );
+
+  // A request without a body, such as a DELETE, may still name its type.
+  const parseJson = app.getDefaultJsonParser("error", "error");
+  app.addContentTypeParser<string>(
+    "application/json",
+    { parseAs: "string" },
+    (request, body, done) =>
+      body === "" ? done(null, undefined) : parseJson(request, body, done)
   );
 
   registerErrorHandler(app);
@@ -419,6 +430,9 @@ export async function buildApp(
     adminAuthService,
     adminAuthRateLimiter,
     adminRegistrationService,
+    androidAppService: new AndroidAppService(settingsRepository, () =>
+      publicBucketStore(config)
+    ),
     anonymousWriteRateLimiter,
     adminSearchService,
     aiRateLimiter,

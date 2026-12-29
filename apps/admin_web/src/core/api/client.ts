@@ -177,7 +177,10 @@ export class ApiClient {
     path: string,
     options: RequestOptions = {}
   ): Promise<ApiEnvelope<T>> {
-    const headers = this.buildHeaders("application/json");
+    // The type of a body that is not there makes a server look for it.
+    const headers = this.buildHeaders(
+      options.body === undefined ? undefined : "application/json"
+    );
     Object.assign(headers, options.headers);
 
     const init: RequestInit = {

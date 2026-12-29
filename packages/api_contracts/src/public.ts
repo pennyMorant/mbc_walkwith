@@ -312,6 +312,11 @@ export const publicAndroidTestAppSchema = z.object({
   url: z.string().url()
 });
 
+/** The version the admin offers on the site; null while there is none. */
+export const adminAndroidTestAppResponseSchema = z.object({
+  release: publicAndroidTestAppSchema.nullable()
+});
+
 /** Where to get the App (`/app`); each is null while there is none. */
 export const publicAppDownloadsSchema = z.object({
   appStoreUrl: z.string().nullable(),
@@ -337,6 +342,9 @@ export const publicLandingResponseSchema = publicLandingContentSchema.extend({
 
 export type PublicAppDownloads = z.infer<typeof publicAppDownloadsSchema>;
 export type PublicAndroidTestApp = z.infer<typeof publicAndroidTestAppSchema>;
+export type AdminAndroidTestAppResponse = z.infer<
+  typeof adminAndroidTestAppResponseSchema
+>;
 export type PublicSocialAccounts = z.infer<typeof publicSocialAccountsSchema>;
 export type PublicEvent = z.infer<typeof publicEventSchema>;
 export type PublicEventListResponse = z.infer<
