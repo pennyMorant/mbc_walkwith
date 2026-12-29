@@ -2,11 +2,13 @@
 import { computed } from "vue";
 
 import { supportedLocales, useI18n } from "@/core/i18n/i18n";
+import { useChurchName } from "@/core/query/use_church_name";
 
 /** The page around the sign-in and register forms: language, brand, card. */
 defineProps<{ title: string; body: string }>();
 
 const { locale, setLocale, t } = useI18n();
+const churchName = useChurchName();
 // Each language is named in itself, so a reader can find theirs.
 const currentLanguage = computed(
   () => supportedLocales.find((option) => option.value === locale.value)?.title ?? ""
@@ -49,7 +51,7 @@ const currentLanguage = computed(
             <v-icon icon="mdi-church" size="20" />
           </div>
           <div>
-            <div class="login-brand__name">{{ t("app.brand") }}</div>
+            <div class="login-brand__name" translate="no">{{ churchName }}</div>
             <div class="login-brand__console">{{ t("auth.subtitle") }}</div>
           </div>
         </div>

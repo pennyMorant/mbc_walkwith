@@ -101,7 +101,7 @@ describe("event registration integrity", () => {
     const { repository, postId } = await buildFixture();
     const originalCode = await repository.createCheckInCode({
       lifePostId: postId,
-      qrPayload: "mbcg:event-check-in:original",
+      qrPayload: "walkwith:event-check-in:original",
       shortCode: "ORIGINAL",
       expiresAt: null,
       createdByAdminUserId: null
@@ -120,7 +120,7 @@ describe("event registration integrity", () => {
         await store.disableActiveCheckInCodes(postId);
         await store.createCheckInCode({
           lifePostId: postId,
-          qrPayload: "mbcg:event-check-in:rollback",
+          qrPayload: "walkwith:event-check-in:rollback",
           shortCode: "ROLLBACK",
           expiresAt: null,
           createdByAdminUserId: null
@@ -134,7 +134,7 @@ describe("event registration integrity", () => {
       repository.getActiveCheckInCode(postId)
     ).resolves.toMatchObject({ id: originalCode.id, disabledAt: null });
     await expect(
-      repository.getCheckInCodeByValue("mbcg:event-check-in:rollback")
+      repository.getCheckInCodeByValue("walkwith:event-check-in:rollback")
     ).resolves.toBeNull();
   });
 

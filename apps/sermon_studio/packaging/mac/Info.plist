@@ -6,7 +6,7 @@
 	<key>CFBundleDisplayName</key><string>Sermon Studio</string>
 	<key>CFBundleExecutable</key><string>Sermon Studio</string>
 	<key>CFBundleIconFile</key><string>icon</string>
-	<key>CFBundleIdentifier</key><string>org.mbcg.sermon-studio</string>
+	<key>CFBundleIdentifier</key><string>org.walkwith.sermon-studio</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>Sermon Studio</string>
 	<key>CFBundlePackageType</key><string>APPL</string>

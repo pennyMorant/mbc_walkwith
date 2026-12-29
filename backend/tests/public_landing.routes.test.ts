@@ -68,10 +68,10 @@ describe("public landing routes", () => {
       publicLandingResponseSchema,
       "public landing"
     );
-    expect(landing.identity.name).toBe("格兰朵拉国语浸信会");
+    expect(landing.identity.name).toBe("示例教会");
     expect(landing.locale).toBe("zh-Hans");
-    expect(landing.identity.logoUrl).toBe("/mbc_web_logo.png");
-    expect(landing.identity.mission).toBe("造就门徒，差派工人，领人归主");
+    expect(landing.identity.logoUrl).toBe("/logo.png");
+    expect(landing.identity.mission).toBe("敬拜神，彼此相爱，服事邻舍");
     expect(landing.hero.imageUrl).toBe("");
     expect(landing.service.imageUrl).toBe("");
     expect(landing.service.facts).toEqual([]);
@@ -329,7 +329,7 @@ describe("public landing routes", () => {
     );
     expect(spanishLanding.locale).toBe("es");
     expect(spanishLanding.identity.name).toBe(
-      "Iglesia Bautista Mandarin de Glendora"
+      "Iglesia de Ejemplo"
     );
     expect(spanishLanding.hero.primaryActions.map((action) => action.title))
       .toContain("Soy nuevo");
@@ -345,7 +345,7 @@ describe("public landing routes", () => {
       "traditional public landing"
     );
     expect(traditionalLanding.locale).toBe("zh-Hant");
-    expect(traditionalLanding.identity.name).toBe("格蘭朵拉國語浸信會");
+    expect(traditionalLanding.identity.name).toBe("示例教會");
     await harness.close();
   });
 

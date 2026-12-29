@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
+import { useChurchName } from "@/core/query/use_church_name";
 
 // The sidebar's first row: the mark, then the name and "Admin Console"
 // unless the sidebar is a rail.
 defineProps<{ rail: boolean }>();
 const { t } = useI18n();
+const churchName = useChurchName();
 </script>
 
 <template>
@@ -13,7 +15,7 @@ const { t } = useI18n();
       <v-icon icon="mdi-church" size="18" />
     </div>
     <div v-if="!rail" class="admin-brand__copy">
-      <div class="admin-brand__name">{{ t("app.brand") }}</div>
+      <div class="admin-brand__name" translate="no">{{ churchName }}</div>
       <div class="admin-brand__console">{{ t("app.console") }}</div>
     </div>
   </div>

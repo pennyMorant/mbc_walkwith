@@ -4,11 +4,6 @@
 
 `docs/features/` 只放完整业务闭环。Feature 不是页面、按钮、API、数据库表、上传动作或组件。
 
-阶段二和三阶段第一版当前落地状态见
-[../stage_two_status.md](../stage_two_status.md)。全 feature 精修完成度审计见
-[../feature_completion_audit.md](../feature_completion_audit.md)。单个 feature 的最新状态以对应
-feature 文档顶部 `状态` 行为准；跨 feature 是否达到上线测试标准，以完成度审计表为当前基线。
-
 ## 1. Feature Boundary
 
 一个 feature 必须同时具备：

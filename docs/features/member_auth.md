@@ -20,7 +20,7 @@
 
 认证页面使用统一的居中 MD3 壳层、filled 输入框和共享 `AppButton`。登录页提供密码可见性、忘记密码、提交 loading、行内错误状态、联合登录入口，以及开放注册时的注册切换；密码恢复和邮箱验证页以可点击账号行显示当前邮箱。认证路由使用短距离淡入位移动画，键盘出现时页面通过滚动与底部 inset 保持操作可达。
 
-Google 与 Apple 登录由 Firebase Auth 完成客户端身份验证。App 只把短期 Firebase ID Token 交给 `MemberSessionRepository`；后端验证 token 后签发自己的会员 session。Firebase session 不能替代 MBCG session，也不能成为会员资料或权限的 source of truth。
+Google 与 Apple 登录由 Firebase Auth 完成客户端身份验证。App 只把短期 Firebase ID Token 交给 `MemberSessionRepository`；后端验证 token 后签发自己的会员 session。Firebase session 不能替代 后端签发的会员 session，也不能成为会员资料或权限的 source of truth。
 
 登录页和注册页复用同一个 `MemberFederatedAuthActions`。provider 取消不显示错误；配置缺失、验证失败、待管理员审批必须呈现稳定状态。联合登录成功后与密码登录一样刷新 `memberSessionProvider` 并尽力同步当前设备 push token。
 

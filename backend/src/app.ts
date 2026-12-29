@@ -350,7 +350,10 @@ export async function buildApp(
     memberAuthRepository,
     settingsService,
     app.log,
-    createMemberEmailVerificationProvider(config),
+    createMemberEmailVerificationProvider(config, async () => {
+      const name = (await settingsService.getByKey("church.name"))?.value;
+      return typeof name === "string" ? name : "";
+    }),
     createFirebaseIdentityVerifier(config)
   );
   const memberAuthRateLimiter = new MemberAuthRateLimiter({

@@ -2,13 +2,6 @@
 
 Status: historical implementation-order draft
 
-This roadmap preserves the early recommended implementation order. It is not the
-current completion report. Current feature status lives in
-[`feature_completion_audit.md`](feature_completion_audit.md) and
-[`stage_two_status.md`](stage_two_status.md). Early references to mock data or
-placeholders describe bootstrap phases, not the current production/testing
-baseline.
-
 The goal is to build the product in stable layers instead of adding isolated
 screens that later need to be rewritten.
 

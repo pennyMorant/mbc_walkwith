@@ -7,7 +7,8 @@ import {
   eventCheckInCodeExpired
 } from "./event_registration_errors.js";
 
-const eventCheckInQrPrefix = "mbcg:event-check-in:";
+// Codes are found by their whole text, so those with an earlier start still work.
+const eventCheckInQrPrefix = "walkwith:event-check-in:";
 const memberCheckInEarlyWindowMs = 30 * 60 * 1000;
 const memberCheckInGracePeriodMs = 12 * 60 * 60 * 1000;
 
@@ -16,7 +17,7 @@ export function generateEventCheckInQrPayload() {
 }
 
 export function generateEventCheckInShortCode() {
-  return `MBCG-${randomBytes(4).toString("hex").toUpperCase()}`;
+  return `IN-${randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
 export function normalizeEventCheckInCode(value: string) {

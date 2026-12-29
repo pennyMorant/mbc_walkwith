@@ -110,7 +110,7 @@ function printMarkup(post: LifePost, code: EventCheckInCode, dataUrl: string) {
     <h1>${escapeHtml(post.title)}</h1>
     <p class="meta">${escapeHtml(dateLabel)}</p>
     <img src="${dataUrl}" alt="${escapeHtml(t("Check-in QR"))}" />
-    <p class="hint">${escapeHtml(t("Open MBCG App and scan this QR to check in."))}</p>
+    <p class="hint">${escapeHtml(t("Open the church App and scan this QR to check in."))}</p>
     <p class="short-code">${escapeHtml(code.shortCode)}</p>
     <p class="expires">${escapeHtml(expiresLabel)}</p>
   </main>
@@ -167,7 +167,7 @@ function escapeHtml(value: string) {
             </div>
           </div>
           <div class="text-body-2 text-medium-emphasis mt-4">
-            {{ t("Open MBCG App and scan this QR to check in.") }}
+            {{ t("Open the church App and scan this QR to check in.") }}
           </div>
         </div>
       </v-card-text>

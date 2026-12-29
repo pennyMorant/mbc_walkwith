@@ -12,7 +12,7 @@ const baseSetting: AppSetting = {
   category: "church",
   label: "Church name",
   description: "",
-  value: "MBCG",
+  value: "Example Church",
   updatedAt: "2026-10-27T12:00:00.000Z"
 };
 

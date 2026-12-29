@@ -123,7 +123,8 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
     "Check-in QR is ready.": "Check-in QR is ready.",
     "Expires": "Expires",
     "No expiration": "No expiration",
-    "Open MBCG App and scan this QR to check in.": "Open MBCG App and scan this QR to check in.",
+    "Open the church App and scan this QR to check in.":
+      "Open the church App and scan this QR to check in.",
     "Print": "Print",
     "Rotate code": "Rotate code",
     "Change registration status": "Change registration status",
@@ -252,8 +253,8 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
     "Check-in QR is ready.": "El QR de asistencia esta listo.",
     "Expires": "Vence",
     "No expiration": "Sin vencimiento",
-    "Open MBCG App and scan this QR to check in.":
-      "Abre la app MBCG y escanea este QR para registrar asistencia.",
+    "Open the church App and scan this QR to check in.":
+      "Abre la App de la iglesia y escanea este QR para registrar asistencia.",
     "Print": "Imprimir",
     "Rotate code": "Renovar codigo",
     "Change registration status": "Cambiar estado de inscripción",
@@ -381,7 +382,8 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
     "Check-in QR is ready.": "现场签到二维码已生成。",
     "Expires": "过期时间",
     "No expiration": "不过期",
-    "Open MBCG App and scan this QR to check in.": "打开 MBCG App 扫描此二维码完成签到。",
+    "Open the church App and scan this QR to check in.":
+      "打开教会 App，扫描此二维码完成签到。",
     "Print": "打印",
     "Rotate code": "轮换二维码",
     "Change registration status": "调整报名状态",
@@ -508,7 +510,8 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
     "Check-in QR is ready.": "現場簽到二維碼已生成。",
     "Expires": "過期時間",
     "No expiration": "不過期",
-    "Open MBCG App and scan this QR to check in.": "打開 MBCG App 掃描此二維碼完成簽到。",
+    "Open the church App and scan this QR to check in.":
+      "打開教會 App，掃描此二維碼完成簽到。",
     "Print": "列印",
     "Rotate code": "輪換二維碼",
     "Change registration status": "調整報名狀態",

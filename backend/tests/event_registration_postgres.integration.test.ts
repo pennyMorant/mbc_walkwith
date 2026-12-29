@@ -37,12 +37,12 @@ describeIfDatabase("event registration Postgres transactions", () => {
     const post = await createEvent(repository, suffix);
     const originalCode = await repository.createCheckInCode({
       lifePostId: post.id,
-      qrPayload: `mbcg:event-check-in:original-${suffix}`,
+      qrPayload: `walkwith:event-check-in:original-${suffix}`,
       shortCode: `ORIGINAL-${suffix}`,
       expiresAt: null,
       createdByAdminUserId: null
     });
-    const rolledBackCode = `mbcg:event-check-in:rollback-${suffix}`;
+    const rolledBackCode = `walkwith:event-check-in:rollback-${suffix}`;
 
     try {
       await expect(
@@ -206,7 +206,7 @@ const adminChanges: {
       (
         await repository.createCheckInCode({
           lifePostId: postId,
-          qrPayload: `mbcg:event-check-in:first-${suffix}`,
+          qrPayload: `walkwith:event-check-in:first-${suffix}`,
           shortCode: `FIRST-${suffix}`,
           expiresAt: null,
           createdByAdminUserId: null

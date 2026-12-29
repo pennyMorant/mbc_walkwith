@@ -6,19 +6,18 @@ export const publicLandingZhHansDefaults = {
   locale: "zh-Hans",
   timeZone: "America/Los_Angeles",
   identity: {
-    name: "格兰朵拉国语浸信会",
-    englishName: "Mandarin Baptist Church of Glendora",
-    brandMark: "MBCG",
-    logoUrl: "/mbc_web_logo.png",
-    mission: "造就门徒，差派工人，领人归主",
-    welcome:
-      "在 Glendora 一起敬拜、学习真道、彼此扶持，并把福音带进家庭、社区与世界。"
+    name: "示例教会",
+    englishName: "Example Church",
+    brandMark: "",
+    logoUrl: "/logo.png",
+    mission: "敬拜神，彼此相爱，服事邻舍",
+    welcome: "欢迎来到示例教会。我们一起敬拜、学习圣经，也彼此扶持。"
   },
   hero: {
-    kicker: "Mandarin Baptist Church of Glendora",
-    title: "格兰朵拉国语浸信会",
-    mission: "造就门徒，差派工人，领人归主",
-    body: "在 Glendora 一起敬拜、学习真道、彼此扶持，并把福音带进家庭、社区与世界。",
+    kicker: "Example Church",
+    title: "示例教会",
+    mission: "敬拜神，彼此相爱，服事邻舍",
+    body: "欢迎来到示例教会。我们一起敬拜、学习圣经，也彼此扶持。",
     imageUrl: "",
     primaryActions: [
       action("hero-new", "我是新朋友", "#service", "mdi-hand-heart")
@@ -26,23 +25,23 @@ export const publicLandingZhHansDefaults = {
   },
   mission: {
     eyebrow: "我们的方向",
-    title: "以大使命塑造教会生活",
-    body: "教会的每一个聚会、课程、关怀和服事，都围绕这三个方向展开。",
+    title: "教会生活的三个方向",
+    body: "教会的聚会、课程和服事都围绕这三件事。",
     pillars: [
       {
-        title: "造就门徒",
-        iconName: "mdi-book-open-page-variant",
-        body: "透过主日崇拜、主日学、圣经阅读和课程，帮助弟兄姊妹在真道上扎根。"
-      },
-      {
-        title: "差派工人",
-        iconName: "mdi-account-hard-hat",
-        body: "装备同工参与敬拜、关怀、儿童青少年、团契、小组、课程与社区服事。"
-      },
-      {
-        title: "领人归主",
+        title: "敬拜神",
         iconName: "mdi-cross",
-        body: "以福音为中心欢迎新朋友，透过祷告、陪伴、活动邀请和见证，把人带到基督面前。"
+        body: "在主日崇拜、祷告和读经中一起亲近神。"
+      },
+      {
+        title: "彼此相爱",
+        iconName: "mdi-account-heart-outline",
+        body: "在小组和日常关怀中认识彼此、互相扶持。"
+      },
+      {
+        title: "服事邻舍",
+        iconName: "mdi-hand-heart",
+        body: "把神的爱带到家庭、社区和有需要的人当中。"
       }
     ]
   },
@@ -87,7 +86,7 @@ export const publicLandingZhHansDefaults = {
     actions: []
   },
   app: {
-    eyebrow: "MBCG WalkWith App",
+    eyebrow: "WalkWith App",
     title: "在一周中继续与教会同行",
     body: "WalkWith 会帮助会友读经、回顾主日信息、跟进教会生活与重要提醒，在忙碌的一周中仍与教会保持连接。",
     previewTitle: "WalkWith",
@@ -122,12 +121,12 @@ export const publicLandingZhHansDefaults = {
   },
   contact: {
     eyebrow: "联系教会",
-    title: "格兰朵拉国语浸信会",
+    title: "示例教会",
     // The mission stands at the top of the page and in its pillars.
     body: "",
     address: "",
     links: [],
-    copyright: "©2026 Mandarin Baptist Church of Glendora"
+    copyright: "© Example Church"
   },
   footerActions: [
     action("footer-top", "回到顶部", "#top", "mdi-arrow-up")

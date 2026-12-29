@@ -2,10 +2,9 @@ import type { LocalizedLandingText } from "./public_landing_localization.js";
 
 export const publicLandingEsText: LocalizedLandingText = {
   identity: {
-    name: "Iglesia Bautista Mandarin de Glendora",
-    mission: "Formar discípulos, enviar obreros y guiar personas a Cristo",
-    welcome:
-      "Adoramos, aprendemos la Palabra de Dios, nos cuidamos unos a otros y llevamos el evangelio a nuestros hogares, comunidad y mundo."
+    name: "Iglesia de Ejemplo",
+    mission: "Adorar a Dios, amarnos unos a otros, servir al prójimo",
+    welcome: "Bienvenido a la Iglesia de Ejemplo. Adoramos, aprendemos de la Biblia y nos cuidamos unos a otros."
   },
   actions: {
     "hero-new": ["Soy nuevo"],
@@ -13,26 +12,26 @@ export const publicLandingEsText: LocalizedLandingText = {
   },
   hero: {
     kicker: "",
-    title: "Iglesia Bautista Mandarin de Glendora",
-    mission: "Formar discípulos, enviar obreros y guiar personas a Cristo",
-    body: "Adoramos, aprendemos la Palabra de Dios, nos cuidamos unos a otros y llevamos el evangelio a nuestros hogares, comunidad y mundo."
+    title: "Iglesia de Ejemplo",
+    mission: "Adorar a Dios, amarnos unos a otros, servir al prójimo",
+    body: "Bienvenido a la Iglesia de Ejemplo. Adoramos, aprendemos de la Biblia y nos cuidamos unos a otros."
   },
   mission: {
     eyebrow: "Nuestra dirección",
-    title: "Vida de iglesia formada por la Gran Comisión",
-    body: "Cada reunión, clase, cuidado y servicio se orienta por estas tres direcciones.",
+    title: "Tres direcciones de la vida de iglesia",
+    body: "Nuestros cultos, clases y ministerios siguen estas tres.",
     pillars: [
       [
-        "Formar discípulos",
-        "Por medio de la adoración, escuela dominical, lectura bíblica y clases, ayudamos a los hermanos a echar raíces en la Palabra de Dios."
+        "Adorar a Dios",
+        "Nos acercamos juntos a Dios en el culto dominical, la oración y la lectura de la Biblia."
       ],
       [
-        "Enviar obreros",
-        "Equipamos servidores para adoración, cuidado, niños y jóvenes, compañerismo, grupos, clases y servicio comunitario."
+        "Amarnos unos a otros",
+        "En los grupos y el cuidado diario nos conocemos y nos apoyamos."
       ],
       [
-        "Guiar personas a Cristo",
-        "Centrados en el evangelio, recibimos a nuevos amigos con oración, compañía, invitaciones y testimonio."
+        "Servir al prójimo",
+        "Llevamos el amor de Dios a nuestros hogares, a la comunidad y a quienes lo necesitan."
       ]
     ]
   },
@@ -91,7 +90,7 @@ export const publicLandingEsText: LocalizedLandingText = {
   },
   contact: {
     eyebrow: "Contacto",
-    title: "Iglesia Bautista Mandarin de Glendora",
+    title: "Iglesia de Ejemplo",
     body: ""
   }
 };

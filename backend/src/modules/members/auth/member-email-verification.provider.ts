@@ -6,21 +6,24 @@ import type { MemberCodePurpose } from "./member-auth.repository.js";
 
 const codeEmails = {
   registration: {
-    subject: "Verify your MBCG account",
+    subject: "Verify your {church} account",
     code: "Your verification code is",
     note: ""
   },
   password_reset: {
-    subject: "Reset your MBCG password",
+    subject: "Reset your {church} password",
     code: "Your password reset code is",
     note: ""
   },
   account_deletion: {
-    subject: "Delete your MBCG account",
+    subject: "Delete your {church} account",
     code: "Your code to delete your account is",
     note: " Entering it deletes the account for good. If you did not ask for this, ignore this email."
   }
 };
+
+/** The church's name as its settings hold it, read for each email. */
+export type ChurchNameSource = () => Promise<string>;
 
 export type MemberEmailVerificationInput = {
   email: string;
@@ -34,7 +37,8 @@ export interface MemberEmailVerificationProvider {
 }
 
 export function createMemberEmailVerificationProvider(
-  config: AppConfig
+  config: AppConfig,
+  churchName: ChurchNameSource
 ): MemberEmailVerificationProvider | undefined {
   if (config.nodeEnv !== "production") {
     return new DevelopmentMemberEmailVerificationProvider();
@@ -44,6 +48,7 @@ export function createMemberEmailVerificationProvider(
     return undefined;
   }
   const sender = {
+    churchName,
     from,
     replyTo: config.memberEmailReplyTo,
     timeoutMs: config.memberEmailHttpTimeoutMs
@@ -71,6 +76,7 @@ export function createMemberEmailVerificationProvider(
 }
 
 type SenderConfig = {
+  churchName: ChurchNameSource;
   from: string;
   replyTo: string | undefined;
   timeoutMs: number;
@@ -100,7 +106,7 @@ class CloudflareMemberEmailVerificationProvider
         from: cloudflareAddress(from),
         to: [input.email],
         ...(replyTo ? { reply_to: cloudflareAddress(replyTo) } : {}),
-        ...codeEmailText(input)
+        ...(await codeEmailText(input, this.config.churchName))
       }
     });
     const answer = cloudflareAnswerSchema.safeParse(
@@ -162,7 +168,7 @@ class ResendMemberEmailVerificationProvider
         from,
         to: [input.email],
         ...(replyTo ? { reply_to: replyTo } : {}),
-        ...codeEmailText(input)
+        ...(await codeEmailText(input, this.config.churchName))
       }
     });
     if (!response.ok) {
@@ -171,11 +177,16 @@ class ResendMemberEmailVerificationProvider
   }
 }
 
-function codeEmailText(input: MemberEmailVerificationInput) {
+async function codeEmailText(
+  input: MemberEmailVerificationInput,
+  churchName: ChurchNameSource
+) {
+  // An email goes out also when the name cannot be read.
+  const name = (await churchName().catch(() => "")).replace(/\s+/g, " ").trim();
   const { subject, code, note } = codeEmails[input.purpose];
   const minutes = Math.ceil(input.expiresInSeconds / 60);
   return {
-    subject,
+    subject: subject.replace("{church}", () => name || "church"),
     text: `${code} ${input.code}. It expires in ${minutes} minutes.${note}`
   };
 }

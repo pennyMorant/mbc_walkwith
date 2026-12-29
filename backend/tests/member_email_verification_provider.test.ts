@@ -10,6 +10,8 @@ const mail = {
   purpose: "registration" as const
 };
 
+const churchName = vi.fn(async () => "Example Church");
+
 function provider(settings: Partial<AppConfig>) {
   return createMemberEmailVerificationProvider({
     ...loadConfig(),
@@ -17,7 +19,7 @@ function provider(settings: Partial<AppConfig>) {
     memberEmailFrom: "Example Church <noreply@example.org>",
     memberEmailReplyTo: "office@example.org",
     ...settings
-  });
+  }, churchName);
 }
 
 const cloudflare = () =>
@@ -98,7 +100,7 @@ describe("member verification email", () => {
       from: { address: "noreply@example.org", name: "Example Church" },
       to: [mail.email],
       reply_to: "office@example.org",
-      subject: "Verify your MBCG account",
+      subject: "Verify your Example Church account",
       text: "Your verification code is 123456. It expires in 10 minutes."
     });
   });
@@ -148,6 +150,25 @@ describe("member verification email", () => {
       answerWith(200, { success: true, result });
       await cloudflare().sendVerificationCode(mail);
     }
+  });
+
+  it("names the church as the settings do, or only says church", async () => {
+    const fetchMock = answerWith(200, accepted);
+    churchName
+      .mockResolvedValueOnce(" Grace\n$& Chapel ")
+      .mockResolvedValueOnce("")
+      .mockRejectedValueOnce(new Error("no database"));
+    for (let sent = 0; sent < 3; sent += 1) {
+      await cloudflare().sendVerificationCode(mail);
+    }
+    const subjects = fetchMock.mock.calls.map(
+      ([, init]) => JSON.parse(init.body as string).subject
+    );
+    expect(subjects).toEqual([
+      "Verify your Grace $& Chapel account",
+      "Verify your church account",
+      "Verify your church account"
+    ]);
   });
 
   it("still sends through Resend", async () => {

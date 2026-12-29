@@ -539,8 +539,8 @@ describe("event registration routes", () => {
       "admin event check-in code"
     );
     expect(checkInCode.lifePostId).toBe(postId);
-    expect(checkInCode.qrPayload).toContain("mbcg:event-check-in:");
-    expect(checkInCode.shortCode).toContain("MBCG-");
+    expect(checkInCode.qrPayload).toContain("walkwith:event-check-in:");
+    expect(checkInCode.shortCode).toContain("IN-");
 
     const memberCheckInResponse = await app.inject({
       method: "POST",

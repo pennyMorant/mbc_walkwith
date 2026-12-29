@@ -2,10 +2,9 @@ import type { LocalizedLandingText } from "./public_landing_localization.js";
 
 export const publicLandingEnText: LocalizedLandingText = {
   identity: {
-    name: "Mandarin Baptist Church of Glendora",
-    mission: "Make disciples, send workers, lead people to Christ",
-    welcome:
-      "Worship, learn God's Word, care for one another, and carry the gospel into our homes, community, and world."
+    name: "Example Church",
+    mission: "Worship God, love one another, serve our neighbors",
+    welcome: "Welcome to Example Church. We worship, learn from the Bible and care for one another."
   },
   actions: {
     "hero-new": ["I'm new"],
@@ -13,26 +12,26 @@ export const publicLandingEnText: LocalizedLandingText = {
   },
   hero: {
     kicker: "",
-    title: "Mandarin Baptist Church of Glendora",
-    mission: "Make disciples, send workers, lead people to Christ",
-    body: "Worship, learn God's Word, care for one another, and carry the gospel into our homes, community, and world."
+    title: "Example Church",
+    mission: "Worship God, love one another, serve our neighbors",
+    body: "Welcome to Example Church. We worship, learn from the Bible and care for one another."
   },
   mission: {
     eyebrow: "Our direction",
-    title: "Church life shaped by the Great Commission",
-    body: "Every gathering, class, care effort, and ministry team is shaped by these three directions.",
+    title: "Three directions of church life",
+    body: "Our services, classes and ministries follow these three.",
     pillars: [
       [
-        "Make disciples",
-        "Through worship, Sunday school, Bible reading, and classes, we help brothers and sisters take root in God's Word."
+        "Worship God",
+        "We draw near to God together in Sunday worship, prayer and Bible reading."
       ],
       [
-        "Send workers",
-        "We equip coworkers to serve in worship, care, children and youth, fellowship, groups, classes, and community ministry."
+        "Love one another",
+        "In groups and everyday care we get to know and support one another."
       ],
       [
-        "Lead people to Christ",
-        "Centered on the gospel, we welcome new friends through prayer, companionship, invitations, and testimony."
+        "Serve our neighbors",
+        "We bring God's love to our homes, our community and those in need."
       ]
     ]
   },
@@ -91,7 +90,7 @@ export const publicLandingEnText: LocalizedLandingText = {
   },
   contact: {
     eyebrow: "Contact",
-    title: "Mandarin Baptist Church of Glendora",
+    title: "Example Church",
     body: ""
   }
 };

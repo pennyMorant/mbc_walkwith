@@ -136,7 +136,7 @@ These are the minimum gates before calling the backend production-ready.
 - `FIREBASE_SERVICE_ACCOUNT_JSON` configured, or the same Firebase project
   credential is supplied through `FCM_SERVICE_ACCOUNT_JSON`
 - Google and Apple providers enabled in Firebase Auth; verified provider tokens
-  create or link exactly one backend member and receive an MBCG session
+  create or link exactly one backend member and receive a member session
 - the App repository's placeholder `lib/firebase_options.dart` replaced by the generated
   FlutterFire options for both package IDs
 - Android signing SHA values and `GOOGLE_SERVER_CLIENT_ID` configured; iOS

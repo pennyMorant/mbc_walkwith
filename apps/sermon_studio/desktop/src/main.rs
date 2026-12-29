@@ -10,7 +10,7 @@ use sermon_studio_desktop::engine::Engine;
 use sermon_studio_desktop::glass;
 use sermon_studio_desktop::workspace::Workspace;
 
-const APP_ID: &str = "org.mbcg.sermon_studio";
+const APP_ID: &str = "org.walkwith.sermon_studio";
 
 #[derive(Parser)]
 #[command(

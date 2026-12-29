@@ -24,11 +24,11 @@ Google/Apple provider
 -> backend MemberAuthSession or pending approval
 ```
 
-App 完成 token 交换后清理 Firebase/Google 临时 session。`MemberSessionRepository` 只持久化后端签发的 MBCG token。
+App 完成 token 交换后清理 Firebase/Google 临时 session。`MemberSessionRepository` 只持久化后端签发的会员 token。
 
 ## Provider Setup
 
-- 在同一个 Firebase project 中注册 Android package `org.mbcglendora.walkwith` 和 iOS bundle `org.mbcglendora.walkwith`。
+- 在同一个 Firebase project 中注册 App 的 Android package 和 iOS bundle。
 - 运行 `flutterfire configure`，替换占位的 `lib/firebase_options.dart`，并完成 Android/iOS Firebase 原生配置。
 - Firebase Authentication 中启用 Google 与 Apple provider。
 - Android 配置签名证书 SHA-1/SHA-256，并通过 `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` 提供 Firebase web OAuth client ID。

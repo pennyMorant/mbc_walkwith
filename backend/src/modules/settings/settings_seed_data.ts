@@ -13,7 +13,7 @@ export const seedSettings: AppSetting[] = [
     category: "church",
     label: "Church name",
     description: "Display name used by app and admin surfaces.",
-    value: "MBC WalkWith",
+    value: "Example Church",
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
   {

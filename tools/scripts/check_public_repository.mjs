@@ -98,6 +98,15 @@ const deploymentDataPatterns = [
   ["telephone link", /\btel:\+?[\d(]/i]
 ];
 
+// The church this was first built for: its own texts and names are data, kept
+// in its database, never here. Only the papers that protect the names say them.
+const churchNamePattern = /glendora|格[兰蘭]朵拉|\bmbcg\b|造就[门門]徒/i;
+const churchNamePapers = new Set([
+  "README.md",
+  "TRADEMARKS.md",
+  "docs/open_source_release.md"
+]);
+
 const binaryExtensions = new Set([
   ".aab", ".apk", ".gif", ".ico", ".ipa", ".jpeg", ".jpg", ".mov", ".mp3",
   ".mp4", ".otf", ".pdf", ".png", ".tar", ".ttf", ".wav", ".webp", ".zip"
@@ -121,6 +130,9 @@ for (const file of repositoryFiles) {
     if (pattern.test(content)) {
       failures.push(`${file}: possible deployment-specific ${label}`);
     }
+  }
+  if (churchNamePattern.test(content) && !churchNamePapers.has(file)) {
+    failures.push(`${file}: the church's own name or text; it belongs in the settings`);
   }
   const ipv4Candidates = content.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) ?? [];
   for (const address of new Set(ipv4Candidates)) {

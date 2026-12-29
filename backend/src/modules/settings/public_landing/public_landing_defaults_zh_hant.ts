@@ -2,37 +2,36 @@ import type { LocalizedLandingText } from "./public_landing_localization.js";
 
 export const publicLandingZhHantText: LocalizedLandingText = {
   identity: {
-    name: "格蘭朵拉國語浸信會",
-    mission: "造就門徒，差派工人，領人歸主",
-    welcome:
-      "在 Glendora 一起敬拜、學習真道、彼此扶持，並把福音帶進家庭、社區與世界。"
+    name: "示例教會",
+    mission: "敬拜神，彼此相愛，服事鄰舍",
+    welcome: "歡迎來到示例教會。我們一起敬拜、學習聖經，也彼此扶持。"
   },
   actions: {
     "hero-new": ["我是新朋友"],
     "footer-top": ["回到頂部"]
   },
   hero: {
-    kicker: "Mandarin Baptist Church of Glendora",
-    title: "格蘭朵拉國語浸信會",
-    mission: "造就門徒，差派工人，領人歸主",
-    body: "在 Glendora 一起敬拜、學習真道、彼此扶持，並把福音帶進家庭、社區與世界。"
+    kicker: "Example Church",
+    title: "示例教會",
+    mission: "敬拜神，彼此相愛，服事鄰舍",
+    body: "歡迎來到示例教會。我們一起敬拜、學習聖經，也彼此扶持。"
   },
   mission: {
     eyebrow: "我們的方向",
-    title: "以大使命塑造教會生活",
-    body: "教會的每一個聚會、課程、關懷和服事，都圍繞這三個方向展開。",
+    title: "教會生活的三個方向",
+    body: "教會的聚會、課程和服事都圍繞這三件事。",
     pillars: [
       [
-        "造就門徒",
-        "透過主日崇拜、主日學、聖經閱讀和課程，幫助弟兄姊妹在真道上扎根。"
+        "敬拜神",
+        "在主日崇拜、禱告和讀經中一起親近神。"
       ],
       [
-        "差派工人",
-        "裝備同工參與敬拜、關懷、兒童青少年、團契、小組、課程與社區服事。"
+        "彼此相愛",
+        "在小組和日常關懷中認識彼此、互相扶持。"
       ],
       [
-        "領人歸主",
-        "以福音為中心歡迎新朋友，透過禱告、陪伴、活動邀請和見證，把人帶到基督面前。"
+        "服事鄰舍",
+        "把神的愛帶到家庭、社區和有需要的人當中。"
       ]
     ]
   },
@@ -88,7 +87,7 @@ export const publicLandingZhHantText: LocalizedLandingText = {
   },
   contact: {
     eyebrow: "聯繫教會",
-    title: "格蘭朵拉國語浸信會",
+    title: "示例教會",
     body: ""
   }
 };
