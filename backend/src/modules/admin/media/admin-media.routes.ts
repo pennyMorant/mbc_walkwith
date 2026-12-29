@@ -83,7 +83,8 @@ export async function registerAdminMediaRoutes(
     "/v1/admin/media/images",
     {
       bodyLimit: 12 * 1024 * 1024,
-      preHandler: permissionPreHandler("media:manage")
+      // Before the body is read: a stranger must not fill the memory.
+      onRequest: permissionPreHandler("media:manage")
     },
     async (request) => {
       if (!Buffer.isBuffer(request.body)) {

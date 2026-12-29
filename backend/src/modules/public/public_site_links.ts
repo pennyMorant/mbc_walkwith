@@ -1,9 +1,9 @@
-import {
-  publicAndroidTestAppSchema,
-  type PublicAppDownloads,
-  type PublicSocialAccounts
+import type {
+  PublicAppDownloads,
+  PublicSocialAccounts
 } from "@mbc/api-contracts";
 
+import { offeredAndroidApp } from "../app-releases/android_app_record.js";
 import { androidTestAppSettingKey } from "../settings/internal_settings.js";
 import type { SettingsService } from "../settings/settings.service.js";
 import {
@@ -25,9 +25,7 @@ export async function getPublicAppDownloads(
   return {
     appStoreUrl,
     googlePlayUrl,
-    androidTest: googlePlayUrl
-      ? null
-      : (publicAndroidTestAppSchema.safeParse(androidTest?.value).data ?? null)
+    androidTest: googlePlayUrl ? null : offeredAndroidApp(androidTest?.value)
   };
 }
 

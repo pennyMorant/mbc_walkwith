@@ -125,7 +125,8 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/images",
     {
       bodyLimit: 8 * 1024 * 1024,
-      preHandler: permissionPreHandler("life_posts:update")
+      // Before the body is read: a stranger must not fill the memory.
+      onRequest: permissionPreHandler("life_posts:update")
     },
     async (request) => {
       if (!Buffer.isBuffer(request.body)) {

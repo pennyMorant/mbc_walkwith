@@ -43,7 +43,8 @@ install_command() {
   write_configuration "$email" "$port" "$settings"
   save_domains "$domain" \
     "${admin_domain:-$(env_value "$deploy_env" ADMIN_DOMAIN)}" \
-    "${api_domain:-$(env_value "$deploy_env" API_DOMAIN)}"
+    "${api_domain:-$(env_value "$deploy_env" API_DOMAIN)}" \
+    "$(env_value "$deploy_env" WEBSITE_ELSEWHERE | grep . || echo no)"
   prepare_database
   try_new_storage "$version"
   open_firewall

@@ -38,7 +38,9 @@ Usage: ${command_name} COMMAND
   backup verify               Check that encrypted copy.
   restore DUMP                Run on a backup; the current database is set aside.
   ssl [--domain D] [--admin-domain D] [--api-domain D] [--email E]
-                              Set the domains and request the certificate.
+      [--website-elsewhere yes|no]
+                              Set the domains and request the certificate;
+                              yes: another host serves the website at D.
   website FILE                Put a build of the website (website-VERSION.tar.gz) at /.
   publish-app FILE            Offer an Android test version (walkwith-1.0.0-2.apk) on the site.
   storage                     Set the Cloudflare R2 storage; it is tried before it is saved.

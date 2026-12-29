@@ -104,7 +104,9 @@ describe("publishing an Android test version", () => {
     expect((await getPublicAppDownloads(settings)).androidTest).toEqual({
       version: "1.0.0",
       sizeBytes: 1000,
-      url: "https://media.example.org/app/walkwith-1.0.0-1.apk"
+      url: expect.stringMatching(
+        /^https:\/\/media\.example\.org\/app\/[0-9a-f]{12}\/walkwith-1\.0\.0-1\.apk$/
+      )
     });
 
     await publish("walkwith-1.0.1-2.apk");
@@ -140,6 +142,34 @@ describe("publishing an Android test version", () => {
     await service().withdraw(null);
     expect((await getPublicAppDownloads(settings)).androidTest).toBeNull();
     expect(await service().current()).toBeNull();
+
+    // The same build may come back; a lower one is refused by phones.
+    const again = await publish("walkwith-1.0.0-1.apk", {
+      content: Buffer.concat([apk, Buffer.from("x")]),
+      open: visitor(200, apk.length + 1)
+    });
+    expect(again.url).not.toBe(
+      (await store.mock.results[0]!.value) as string
+    );
+    await publish("walkwith-1.0.2-3.apk");
+    await service().withdraw(null);
+    await expect(publish("walkwith-1.0.1-2.apk")).rejects.toThrow("not newer");
+  });
+
+  it("does not let a slow upload replace a newer one", async () => {
+    let release = () => {};
+    store.mockImplementationOnce(
+      (key: string) =>
+        new Promise((resolve) => {
+          release = () => resolve(`https://media.example.org/${key}`);
+        })
+    );
+    const slow = publish("walkwith-1.0.1-3.apk");
+    await vi.waitFor(() => expect(store).toHaveBeenCalledTimes(1));
+    await publish("walkwith-1.0.2-4.apk");
+    release();
+    await expect(slow).rejects.toThrow("not newer");
+    expect((await service().current())!.version).toBe("1.0.2");
   });
 
   it("says when the storage does not answer", async () => {

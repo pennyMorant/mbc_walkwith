@@ -77,7 +77,8 @@ export async function registerAdminSermonAudioRoutes(
     "/v1/admin/sermons/:sermonId/audio",
     {
       bodyLimit: 250 * 1024 * 1024,
-      preHandler: permissionPreHandler("sermons:update")
+      // Before the body is read: a stranger must not fill the memory.
+      onRequest: permissionPreHandler("sermons:update")
     },
     async (request) => {
       const params = parseRequest(sermonParamsSchema, request.params);

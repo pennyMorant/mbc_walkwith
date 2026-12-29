@@ -91,7 +91,7 @@ export async function registerAdminChurchDirectoryRoutes(
 
   app.post(
     "/v1/admin/directory/households/:householdId/photo",
-    { ...manage, bodyLimit: directoryPhotoMaxBytes },
+    { onRequest: manage.preHandler, bodyLimit: directoryPhotoMaxBytes },
     async (request) => {
       if (!Buffer.isBuffer(request.body)) throw directoryPhotoInvalid();
       return ok(
@@ -129,7 +129,7 @@ export async function registerAdminChurchDirectoryRoutes(
 
   app.post(
     "/v1/admin/directory/import/preview",
-    { ...manage, bodyLimit: importBodyLimit },
+    { onRequest: manage.preHandler, bodyLimit: importBodyLimit },
     async (request) => {
       const { csv } = parseRequest(
         directoryImportPreviewRequestSchema,
@@ -141,7 +141,7 @@ export async function registerAdminChurchDirectoryRoutes(
 
   app.post(
     "/v1/admin/directory/import",
-    { ...manage, bodyLimit: importBodyLimit },
+    { onRequest: manage.preHandler, bodyLimit: importBodyLimit },
     async (request) =>
       ok(
         await service.importHouseholds(

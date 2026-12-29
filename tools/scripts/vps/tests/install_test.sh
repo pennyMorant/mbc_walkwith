@@ -301,6 +301,10 @@ expect "redirect" "$(status_of "http://${domain}/")" 301
 expect "site" "$(status_of "https://${domain}/")" 200
 expect "admin address" "$(setting ADMIN_WEB_ORIGIN)" "https://${domain}"
 
+step "A website elsewhere needs the other two domains"
+refused mbcwalkwith ssl --website-elsewhere yes
+expect "site" "$(status_of "https://${domain}/")" 200
+
 step "Separate domains"
 certificate "$domain" admin.example.org api.example.org
 mbcwalkwith ssl --admin-domain admin.example.org --api-domain api.example.org
@@ -312,6 +316,21 @@ expect "admin API" "$(status_of https://admin.example.org/v1/health)" 200
 expect "API" "$(status_of https://api.example.org/v1/health)" 200
 expect "API domain has no site" "$(status_of https://api.example.org/)" 404
 expect "public API address" "$(setting PUBLIC_API_BASE_URL)" "https://api.example.org/v1"
+
+step "The website on another host, and back"
+# The certificate no longer has its name, which is what a renewal needs.
+certificate admin.example.org api.example.org
+mbcwalkwith ssl --website-elsewhere yes
+if grep -Eq "server_name[^;]* ${domain}[ ;]" /etc/nginx/conf.d/mbc_walkwith.conf; then fail "nginx still serves the website"; fi
+expect "website address" "$(setting PUBLIC_WEB_ORIGIN)" "https://${domain}"
+expect "allowed website" "$(curl -sk -o /dev/null -D - --resolve "*:443:127.0.0.1" -H "origin: https://${domain}" \
+  https://api.example.org/v1/health | tr -d '\r' | sed -n 's/^access-control-allow-origin: //Ip')" "https://${domain}"
+expect "admin" "$(status_of https://admin.example.org/admin/)" 200
+expect "API" "$(status_of https://api.example.org/v1/health)" 200
+[[ "$(mbcwalkwith status)" == *"on another host"* ]] || fail "the state does not say so"
+certificate "$domain" admin.example.org api.example.org
+mbcwalkwith ssl --website-elsewhere no
+expect "site" "$(status_of "https://${domain}/")" 200
 
 step "A wrong setting does not reach the running app"
 sed -i.bak 's/^S3_BUCKET=.*/S3_BUCKET=/' "$backend_env"

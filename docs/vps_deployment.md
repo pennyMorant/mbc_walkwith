@@ -63,7 +63,7 @@ it and stops before changing anything.
 | `mbcwalkwith restart` | Check `backend.env`, then restart with it |
 | `mbcwalkwith logs [api\|nginx\|backup]` | The last log lines |
 | `mbcwalkwith backup` | Back up now; `backup offsite` and `backup verify`: [database_backup.md](database_backup.md) |
-| `mbcwalkwith ssl [--domain …] [--admin-domain …] [--api-domain …] [--email …]` | Change the domains, request the certificate; a site with HTTPS stays as it was when they get none |
+| `mbcwalkwith ssl [--domain …] [--admin-domain …] [--api-domain …] [--email …] [--website-elsewhere yes\|no]` | Change the domains, request the certificate; a site with HTTPS stays as it was when they get none |
 | `mbcwalkwith restore DUMP` | Run on a backup, see [Database Backup](database_backup.md) |
 | `mbcwalkwith website FILE` | Put a build of the website (`website-VERSION.tar.gz`) at `/`; it is updated apart from the app, the last three stay, and an older file again goes back to it |
 | `mbcwalkwith publish-app FILE` | Put an Android test version (`walkwith-1.0.0-2.apk`: version, build) in the public bucket and offer it on the site; the version before stays when anything is wrong |
@@ -109,6 +109,13 @@ with the previous program version** (`agent-workflow/backend_workflow.md`).
   read by systemd, not a shell: one `KEY=value` per line, nothing expanded. A
   value with backslashes, such as a JSON key, goes between single quotes. Only
   `backup.env` is read by a shell too: quote values with spaces or `<`.
+- **The website on another host** (such as Cloudflare): first let its domain
+  point there, then run `mbcwalkwith ssl --website-elsewhere yes`. The domain
+  leaves nginx and the certificate here: with it, the whole certificate, also
+  of the admin Web and the API, could not be renewed any more. The backend
+  still knows the address (`PUBLIC_WEB_ORIGIN`), for what a browser there may
+  read, the site map and shared links. The admin Web and the API need domains
+  of their own.
 - Every domain serves the site at `/`, the admin Web at `/admin/` and the API at
   `/v1/`; a separate admin domain opens `/admin/`, a separate API domain serves
   only `/v1/`. The Webs call `/v1` on their own domain, so one build fits all.

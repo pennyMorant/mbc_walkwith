@@ -15,17 +15,26 @@ is_domain() {
   [[ "$1" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$ ]]
 }
 
+# Whether another host serves the website (docs/vps_deployment.md): DOMAIN is
+# then only its name, and neither nginx nor the certificate here has it.
+website_is_elsewhere() {
+  [[ "$(env_value "$deploy_env" WEBSITE_ELSEWHERE)" == "yes" ]]
+}
+
 site_domains() {
   local key value
   for key in DOMAIN ADMIN_DOMAIN API_DOMAIN; do
     value="$(env_value "$deploy_env" "$key")"
+    [[ "$key" != "DOMAIN" ]] || ! website_is_elsewhere || continue
     [[ -z "$value" ]] || echo "$value"
   done | awk '!seen[$0]++'
 }
 
-# save_domains DOMAIN ADMIN_DOMAIN API_DOMAIN: checks them and tells the app.
+# save_domains DOMAIN ADMIN_DOMAIN API_DOMAIN WEBSITE_ELSEWHERE: checks them and
+# tells the app.
 save_domains() {
-  local domain="${1,,}" admin="${2,,}" api="${3,,}" name scheme="https"
+  local domain="${1,,}" admin="${2,,}" api="${3,,}" elsewhere="$4"
+  local name scheme="https"
   [[ "$admin" != "$domain" ]] || admin=""
   [[ "$api" != "$domain" ]] || api=""
   if is_ip_address "$domain"; then
@@ -41,7 +50,11 @@ save_domains() {
   [[ -z "$admin" || "$admin" != "$api" ]] \
     || die "The admin and API domains must differ."
 
+  [[ "$elsewhere" != "yes" || (-n "$admin" && -n "$api") ]] \
+    || die "With the website elsewhere the admin Web and the API need domains of their own (--admin-domain, --api-domain)."
+
   set_env_value "$deploy_env" DOMAIN "$domain"
+  set_env_value "$deploy_env" WEBSITE_ELSEWHERE "$elsewhere"
   set_env_value "$deploy_env" ADMIN_DOMAIN "$admin"
   set_env_value "$deploy_env" API_DOMAIN "$api"
   set_env_value "$backend_env" PUBLIC_WEB_ORIGIN "${scheme}://${domain}"
@@ -130,7 +143,8 @@ $(listen_lines 80)
 }
 TEXT
   fi
-  site_server "$domain" "  include ${nginx_snippets}/web.conf;"
+  website_is_elsewhere \
+    || site_server "$domain" "  include ${nginx_snippets}/web.conf;"
   [[ -z "$admin" ]] || site_server "$admin" \
     "  include ${nginx_snippets}/web.conf;
   location = / { return 302 /admin/; }"
@@ -193,12 +207,13 @@ warn_no_certificate() {
 }
 
 ssl_command() {
-  local domain admin api email before="" problem=""
+  local domain admin api email elsewhere before="" problem=""
   [[ -f "$deploy_env" ]] || die "The app is not installed on this server."
   domain="$(env_value "$deploy_env" DOMAIN)"
   admin="$(env_value "$deploy_env" ADMIN_DOMAIN)"
   api="$(env_value "$deploy_env" API_DOMAIN)"
   email="$(env_value "$deploy_env" EMAIL)"
+  elsewhere="$(env_value "$deploy_env" WEBSITE_ELSEWHERE)"
   if (($# == 0)); then
     domain="$(ask "Website domain" "$domain")"
   fi
@@ -209,6 +224,10 @@ ssl_command() {
       --admin-domain) admin="$2" ;;
       --api-domain) api="$2" ;;
       --email) email="$2" ;;
+      --website-elsewhere)
+        [[ "$2" == "yes" || "$2" == "no" ]] || die "--website-elsewhere is yes or no."
+        elsewhere="$2"
+        ;;
       *) die "Unknown option: $1" ;;
     esac
     shift 2
@@ -219,7 +238,7 @@ ssl_command() {
     before="$(mktemp -d)"
     cp -p "$deploy_env" "$backend_env" "$before/"
   fi
-  save_domains "$domain" "$admin" "$api"
+  save_domains "$domain" "$admin" "$api" "${elsewhere:-no}"
   set_env_value "$deploy_env" EMAIL "$email"
   if ! write_site; then
     restore_domains "$before"
@@ -255,7 +274,7 @@ site_status() {
   if certificate_covers_site; then
     expiry="valid until $(openssl x509 -in "${certificate_dir}/fullchain.pem" -noout -enddate | cut -d= -f2)"
   fi
-  echo "Website:        $(env_value "$backend_env" PUBLIC_WEB_ORIGIN)"
+  echo "Website:        $(env_value "$backend_env" PUBLIC_WEB_ORIGIN)$(website_is_elsewhere && echo ", on another host" || true)"
   echo "Admin Web:      $(env_value "$backend_env" ADMIN_WEB_ORIGIN)/admin/"
   echo "API:            $(env_value "$backend_env" PUBLIC_API_BASE_URL)"
   echo "Certificate:    ${expiry}"

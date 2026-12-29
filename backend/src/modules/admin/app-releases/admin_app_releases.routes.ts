@@ -36,7 +36,8 @@ export async function registerAdminAppReleaseRoutes(
     "/v1/admin/android-test-app",
     {
       bodyLimit: androidAppMaxBytes,
-      preHandler: permissionPreHandler("settings:update")
+      // Before the body is read: a stranger must not fill the memory.
+      onRequest: permissionPreHandler("settings:update")
     },
     async (request) => {
       const name = fileName(request.headers["x-file-name"]);

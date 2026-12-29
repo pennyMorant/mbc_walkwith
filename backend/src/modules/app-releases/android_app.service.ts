@@ -1,7 +1,6 @@
-import {
-  publicAndroidTestAppSchema,
-  type PublicAndroidTestApp
-} from "@mbc/api-contracts";
+import { createHash } from "node:crypto";
+
+import type { PublicAndroidTestApp } from "@mbc/api-contracts";
 
 import { androidTestAppSettingKey } from "../settings/internal_settings.js";
 import type { SettingsRepository } from "../settings/settings.repository.js";
@@ -12,6 +11,12 @@ import {
   androidAppNotNewer,
   androidAppNotStored
 } from "./android_app_errors.js";
+import {
+  androidAppRecord,
+  mayFollow,
+  offeredAndroidApp,
+  type AndroidAppRecord
+} from "./android_app_record.js";
 import type { PublicFileStore } from "./public_file_store.js";
 
 const publicAddressTimeoutMs = 30_000;
@@ -26,77 +31,79 @@ const zipSignature = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
  */
 export class AndroidAppService {
   constructor(
-    private readonly settings: Pick<SettingsRepository, "getByKey" | "update">,
+    private readonly settings: Pick<SettingsRepository, "getByKey" | "change">,
     /** Made when it is needed: a backend without the storage still starts. */
     private readonly fileStore: () => PublicFileStore,
     private readonly open: typeof fetch = fetch
   ) {}
 
   async current(): Promise<PublicAndroidTestApp | null> {
-    const setting = await this.settings.getByKey(androidTestAppSettingKey);
-    return publicAndroidTestAppSchema.safeParse(setting?.value).data ?? null;
+    return offeredAndroidApp(await this.stored());
   }
 
   /**
    * Stores the file in the public bucket, opens it as a visitor does, and only
-   * then names it in the setting the site reads. Each build has an address of
-   * its own, because the network in front of the bucket keeps copies of these
-   * files.
+   * then names it in the setting the site reads. Its address carries a part of
+   * its content's hash: the network in front of the bucket keeps copies of
+   * these files, so another content needs another address.
    */
   async publish(
     file: { name: string; content: Buffer },
     actorUserId: string | null
   ): Promise<PublicAndroidTestApp> {
-    const [, version, buildText] = fileNamePattern.exec(file.name) ?? [];
+    const { name, content } = file;
+    const [, version, buildText] = fileNamePattern.exec(name) ?? [];
     if (!version || !buildText) {
-      throw androidAppNameInvalid(file.name);
+      throw androidAppNameInvalid(name);
     }
     const build = Number(buildText);
-    const present = await this.current();
-    const presentBuild = Number(
-      /-(\d+)\.apk$/.exec(present?.url ?? "")?.[1] ?? 0
-    );
-    if (build <= presentBuild) {
-      throw androidAppNotNewer(build, presentBuild);
-    }
-    const { content } = file;
+    // Before minutes of upload, and once more when it is done.
+    assertMayFollow(build, androidAppRecord(await this.stored()));
     if (!content.subarray(0, zipSignature.length).equals(zipSignature)) {
-      throw androidAppFileInvalid(file.name);
+      throw androidAppFileInvalid(name);
     }
 
-    const release = {
+    const hash = createHash("sha256").update(content).digest("hex").slice(0, 12);
+    const url = await this.store(`app/${hash}/${name}`, content);
+    const record: AndroidAppRecord = {
       version,
+      build,
       sizeBytes: content.length,
-      url: await this.stored(`app/${file.name}`, content)
+      url,
+      withdrawn: false
     };
-    await this.offer(release, actorUserId);
-    return release;
+    await this.settings.change(androidTestAppSettingKey, (before) => {
+      // Another upload may have finished meanwhile.
+      assertMayFollow(build, androidAppRecord(before.value));
+      return {
+        value: record,
+        audit: (change) => settingUpdateAudit(actorUserId, change)
+      };
+    });
+    return { version, sizeBytes: record.sizeBytes, url };
   }
 
   /** The site offers no test version any more; the file stays stored. */
   async withdraw(actorUserId: string | null): Promise<void> {
-    if (await this.current()) {
-      await this.offer(null, actorUserId);
+    if (!(await this.current())) {
+      return;
     }
+    await this.settings.change(androidTestAppSettingKey, (before) => ({
+      value: { ...androidAppRecord(before.value), withdrawn: true },
+      audit: (change) => settingUpdateAudit(actorUserId, change)
+    }));
   }
 
-  private async offer(
-    release: PublicAndroidTestApp | null,
-    actorUserId: string | null
-  ) {
-    await this.settings.update(
-      androidTestAppSettingKey,
-      { value: release },
-      (change) => settingUpdateAudit(actorUserId, change)
-    );
+  private async stored(): Promise<unknown> {
+    return (await this.settings.getByKey(androidTestAppSettingKey))?.value;
   }
 
-  private async stored(key: string, content: Buffer): Promise<string> {
-    const store = this.fileStore();
+  private async store(key: string, content: Buffer): Promise<string> {
+    const put = this.fileStore();
     let url: string;
     let answer: Response;
     try {
-      url = await store(key, content);
+      url = await put(key, content);
       answer = await this.open(url, {
         method: "HEAD",
         signal: AbortSignal.timeout(publicAddressTimeoutMs)
@@ -111,5 +118,11 @@ export class AndroidAppService {
       );
     }
     return url;
+  }
+}
+
+function assertMayFollow(build: number, before: AndroidAppRecord | null) {
+  if (!mayFollow(build, before)) {
+    throw androidAppNotNewer(build, before!.build);
   }
 }
