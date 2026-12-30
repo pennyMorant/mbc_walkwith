@@ -16,7 +16,7 @@ the server; an R2 (S3-compatible) public bucket with its public address, a
 second private bucket, and an access key for both.
 
 ```sh
-curl -fsSL https://github.com/pennyMorant/mbc_walkwith/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/mbcgdev/walkwith_server/releases/latest/download/install.sh | sudo bash
 ```
 
 It asks for the domain, an administrator email and the storage settings, then

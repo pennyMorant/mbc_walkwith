@@ -133,7 +133,7 @@ version tag such as `v1.2.0` is pushed. A Debian or Ubuntu server (x64 or ARM64)
 another; it needs no source, Bun or build tools:
 
 ```sh
-curl -fsSL https://github.com/pennyMorant/mbc_walkwith/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/mbcgdev/walkwith_server/releases/latest/download/install.sh | sudo bash
 sudo mbcwalkwith deploy
 ```
 

@@ -15,7 +15,7 @@ die() {
   exit 1
 }
 
-release_url="${MBC_WALKWITH_RELEASE_URL:-https://github.com/pennyMorant/mbc_walkwith/releases}"
+release_url="${MBC_WALKWITH_RELEASE_URL:-https://github.com/mbcgdev/walkwith_server/releases}"
 output="${repo_root}/dist/release"
 scripts="tools/scripts/vps"
 platforms=(linux-x64 linux-arm64)
