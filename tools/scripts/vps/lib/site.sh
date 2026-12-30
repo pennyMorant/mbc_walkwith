@@ -244,13 +244,17 @@ ssl_command() {
     restore_domains "$before"
     die "nginx refused the site configuration."
   fi
-  if ! request_certificate && ! certificate_covers_site; then
-    if [[ -n "$before" ]]; then
+  if ! request_certificate; then
+    if certificate_covers_site; then
+      # It may still name a domain that left, and then never be renewed.
+      warn "No new certificate; the present one stays in use until it expires. Run again before that: ${command_name} ssl"
+    elif [[ -n "$before" ]]; then
       restore_domains "$before"
       write_site || true
       die "No certificate for these domains, so nothing was changed. Point them at this server, then run the command again."
+    else
+      problem="yes"
     fi
-    problem="yes"
   fi
   [[ -z "$before" ]] || rm -rf "$before"
   # The API reads its public addresses when it starts.

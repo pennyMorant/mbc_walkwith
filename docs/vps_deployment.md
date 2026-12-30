@@ -3,7 +3,7 @@
 Audience: operators installing and updating MBC WalkWith on their own server,
 and developers changing how that works.
 
-A push to `main` publishes a version. One command installs it on a server,
+A version tag publishes a release (§5). One command installs it on a server,
 another updates it. The server holds no source, build tools or repository
 access, and an update that does not work switches back by itself. The optional
 Docker path is separate ([docker_deployment.md](docker_deployment.md)); do not
