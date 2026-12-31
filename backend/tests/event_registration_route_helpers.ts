@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
-  eventRegistrationListResponseSchema,
   lifePostSchema,
   publicLifePostSchema
 } from "@mbc/api-contracts";
@@ -84,16 +83,6 @@ export function register(
   });
 }
 
-export async function registerOne({
-  app,
-  postId,
-  memberAccessToken
-}: IntentContext) {
-  const response = await register(app, postId, memberAccessToken, 1);
-  expect(response.statusCode).toBe(200);
-  return null;
-}
-
 export function scan(app: TestApp, memberAccessToken: string, code: string) {
   return app.inject({
     method: "POST",
@@ -115,23 +104,6 @@ export async function registrationSummary({
   });
   return expectResponseData(response, publicLifePostSchema, "member event")
     .registrationSummary;
-}
-
-export async function registrationRows(
-  app: TestApp,
-  accessToken: string,
-  postId: string
-) {
-  const response = await app.inject({
-    method: "GET",
-    url: `/v1/admin/life-posts/${postId}/registrations`,
-    headers: { authorization: `Bearer ${accessToken}` }
-  });
-  return expectResponseData(
-    response,
-    eventRegistrationListResponseSchema,
-    "event registrations"
-  ).items;
 }
 
 // The audit rows of a member registration action, such as member_cancel.

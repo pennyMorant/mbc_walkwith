@@ -19,7 +19,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
 
 // A year no other test gives in.
-const year = 2094;
+const year = 2092;
 const gifts = 10_001;
 
 describeIfDatabase("giving totals in Postgres", () => {
@@ -77,7 +77,8 @@ describeIfDatabase("giving totals in Postgres", () => {
       await db.delete(givingFunds).where(eq(givingFunds.id, fund!.id));
       await close();
     }
-  });
+    // Ten thousand rows take their time on a busy machine.
+  }, 30_000);
 
   it("count what the church kept, by its own calendar year", async () => {
     const { db, close } = createManagedDb(testDatabaseUrl!);

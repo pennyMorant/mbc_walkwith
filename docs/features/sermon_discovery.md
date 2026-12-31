@@ -178,13 +178,9 @@ Admin edits series/topics
 
 ## Verification Checklist
 
-- Backend repository 测试覆盖关键词字段、topic 精确筛选、published-only facets 和经文推荐排序。
-- Public route 测试覆盖 facets/recommendations envelope，并确认不泄露 Admin-only 字段。
-- Postgres integration 测试覆盖 topics、文稿、经文引用查询和推荐。
-- App remote 测试覆盖 query 参数、严格 envelope 和 facet DTO。
-- App repository 测试覆盖 transport fallback、malformed contract、缓存 topics 和月份 reconciliation 边界。
-- App widget 测试覆盖筛选选择、清除、应用、空态和小屏布局，以及最近模式的
-  默认请求（无日期范围、limit 4）、选择月份、回到最近，以及焦点卡那篇不在列表里重复。
+- `backend/tests/sermon_admin.routes.test.ts` 覆盖 facets 和经文推荐的公开接口。
+- App `sermons_repository_test.dart` 覆盖缓存、断网时的回退和不合契约的响应。
+- 筛选界面、最近模式和小屏布局靠人工检查。
 - Admin typecheck 覆盖 typed facets、topic 编辑和筛选调用。
 
 ## Related Docs

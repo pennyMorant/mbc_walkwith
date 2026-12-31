@@ -67,6 +67,28 @@ describe("createStripeGivingProvider", () => {
     });
   });
 
+  it("rejects a webhook signed with another secret, or changed after signing", () => {
+    const secret = "whsec_test_signature_secret";
+    const signed = Buffer.from('{"id":"evt_test_forged","amount":100}');
+    const changed = Buffer.from('{"id":"evt_test_forged","amount":900}');
+    const timestamp = Math.floor(Date.now() / 1000);
+    const provider = createStripeGivingProvider({
+      ...testConfig,
+      useMockData: false,
+      stripeSecretKey: "sk_test_configured",
+      stripeWebhookSecret: secret
+    });
+    const parse = (payload: Buffer, signature: string) => () =>
+      provider!.parseWebhookEvent(payload, `t=${timestamp},v1=${signature}`);
+
+    expect(
+      parse(signed, signStripePayload("whsec_another", timestamp, signed))
+    ).toThrow("verification failed");
+    expect(
+      parse(changed, signStripePayload(secret, timestamp, signed))
+    ).toThrow("verification failed");
+  });
+
   it("rejects stale Stripe webhook signatures", () => {
     const secret = "whsec_test_signature_secret";
     const payload = Buffer.from(
