@@ -25,7 +25,9 @@ pip install -e .[local]
 cargo build --release --manifest-path desktop/Cargo.toml   # the window
 ```
 
-FFmpeg and FFprobe must be installed separately and available on `PATH`.
+FFmpeg and FFprobe must be installed separately and available on `PATH`. Python
+3.12 to 3.14: `onnxruntime`, which faster-whisper needs, has no package for 3.15
+yet.
 
 ## Configure
 
@@ -44,13 +46,12 @@ With `device: "auto"` transcribing takes the fastest there is
 |---|---|
 | Mac with Apple Silicon | its graphics chip |
 | Windows or Linux with an NVIDIA card | the card; needs cuBLAS 12: the CUDA toolkit, or `pip install -e .[local,nvidia]` |
+| Linux with an AMD card | the card, after the steps in the [Fedora guide](docs/fedora44_workstation.md#amd-graphics-card); tried with an RX 9070 XT |
 | Any other | the processor, one thread for each real core |
 
 When a card fails, for want of memory or a library, the next choice goes on by
-itself and the log tells why. `sermon-studio doctor` names what will be used. An
-AMD card needs the ROCm wheel of
-[CTranslate2](https://github.com/OpenNMT/CTranslate2/releases); this has not
-been tried. FFmpeg only handles sound here, which takes no graphics card.
+itself and the log tells why. `sermon-studio doctor` names what will be used.
+FFmpeg only handles sound here, which takes no graphics card.
 
 ## Send to the church
 
@@ -190,7 +191,10 @@ Build the portable x86_64 bundle on a Linux x86_64 host with Rust:
 ./tools/build_linux.sh
 ```
 
-The result is `dist/sermon-studio/`. FFmpeg and FFprobe remain system
+`PYTHON=python3.14` before it names another Python than the system's; Fedora 45
+needs that. The result is `dist/sermon-studio/` (400 MB); it transcribes on the
+processor or an NVIDIA card, not on an AMD one. `packaging/mbc_sermon_studio.desktop`
+is a menu entry for a `sermon-studio` on `PATH`. FFmpeg and FFprobe remain system
 dependencies. The speech model is downloaded on first use.
 
 ## Outputs

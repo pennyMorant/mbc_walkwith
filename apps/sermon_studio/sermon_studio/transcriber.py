@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import TranscriptionConfig
-from .hardware import Hardware, choices, prepare_nvidia_libraries
+from .hardware import Hardware, choices, prepare_card_libraries
 from .models import TranscriptPayload, TranscriptSegment
 from .processing_control import CancellationToken
 from .speech_model import ensure_model
@@ -44,7 +44,7 @@ def _transcribe_with_faster_whisper(
     log: Callable[[str], None] | None,
 ) -> TranscriptPayload:
     name = config.model
-    prepare_nvidia_libraries()
+    prepare_card_libraries()
     try:
         from faster_whisper import WhisperModel
     except ModuleNotFoundError as error:
@@ -155,7 +155,7 @@ class OpenTranscriber:
         cancellation: CancellationToken,
         log: Callable[[str], None],
     ) -> None:
-        prepare_nvidia_libraries()
+        prepare_card_libraries()
         import numpy
         from faster_whisper import WhisperModel
 

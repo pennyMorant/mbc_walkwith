@@ -6,13 +6,16 @@ if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
   exit 1
 fi
 
+# Another Python than the system's: PYTHON=python3.14 ./tools/build_linux.sh
+python="${PYTHON:-python3}"
+
 command -v ffmpeg >/dev/null || { echo "ffmpeg is required." >&2; exit 1; }
 command -v ffprobe >/dev/null || { echo "ffprobe is required." >&2; exit 1; }
 command -v cargo >/dev/null || { echo "Rust (cargo) is required." >&2; exit 1; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-python3 -m venv .build_venv
+"$python" -m venv --clear .build_venv
 .build_venv/bin/pip install --upgrade pip
 .build_venv/bin/pip install '.[local,build]'
 .build_venv/bin/pyinstaller --clean --noconfirm packaging/sermon_studio_linux.spec

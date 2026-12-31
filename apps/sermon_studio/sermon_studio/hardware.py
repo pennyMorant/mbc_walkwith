@@ -1,7 +1,7 @@
 """Which part of this computer transcribes.
 
 `auto` takes the fastest there is: the graphics chip of an Apple Silicon Mac,
-an NVIDIA card on Windows or Linux, else the processor with all its real
+an NVIDIA or AMD card on Windows or Linux, else the processor with all its real
 cores. A card can be there and still not work (a missing library, too little
 memory), so there is always a next one to try.
 """
@@ -46,7 +46,7 @@ def choices(config: TranscriptionConfig, engine: Any = None) -> list[Hardware]:
         # Chosen by name: used as it is, and its failure is told.
         return [Hardware(config.device, config.compute_type)]
     if engine is None:
-        prepare_nvidia_libraries()
+        prepare_card_libraries()
         import ctranslate2 as engine
     found = []
     if _count(engine, "get_mps_device_count"):
@@ -79,11 +79,18 @@ def physical_cores() -> int:
     return max(1, min(cores, logical))
 
 
-def prepare_nvidia_libraries() -> None:
-    """Finds cuBLAS when it came with pip (`pip install -e .[nvidia]`); one
-    installed with the CUDA toolkit is found without this."""
+def prepare_card_libraries() -> None:
+    """Finds what a card needs when it came with pip: cuBLAS
+    (`pip install -e .[nvidia]`) or AMD's ROCm (docs/fedora44_workstation.md).
+    What is installed for the whole system is found without this."""
     if sys.platform == "darwin":
         return
+    _prepare_nvidia()
+    if sys.platform == "linux":
+        _prepare_amd()
+
+
+def _prepare_nvidia() -> None:
     spec = None
     if importlib.util.find_spec("nvidia") is not None:
         spec = importlib.util.find_spec("nvidia.cublas")
@@ -97,10 +104,25 @@ def prepare_nvidia_libraries() -> None:
             os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
         return
     # The order matters: the second needs the first.
-    for name in ("libcublasLt.so.12", "libcublas.so.12"):
-        library = package / "lib" / name
-        if library.is_file():
-            ctypes.CDLL(str(library), mode=ctypes.RTLD_GLOBAL)
+    _load(package / "lib", "libcublasLt.so.12", "libcublas.so.12")
+
+
+def _prepare_amd() -> None:
+    """The ROCm build of ctranslate2 needs these three even to start."""
+    spec = importlib.util.find_spec("_rocm_sdk_core")
+    if spec is None or not spec.submodule_search_locations:
+        return
+    core = Path(next(iter(spec.submodule_search_locations)))
+    _load(core / "lib", "libamdhip64.so.7")
+    # One package for each family of cards.
+    for package in core.parent.glob("_rocm_sdk_libraries*"):
+        _load(package / "lib", "libhiprand.so.1", "libhipblas.so.3")
+
+
+def _load(folder: Path, *names: str) -> None:
+    for name in names:
+        if (folder / name).is_file():
+            ctypes.CDLL(str(folder / name), mode=ctypes.RTLD_GLOBAL)
 
 
 def _count(engine: Any, question: str) -> int:

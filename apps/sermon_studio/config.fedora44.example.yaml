@@ -10,9 +10,10 @@ audio:
   channels: 2
 
 transcription:
-  # Stable default for Fedora 44 + Ryzen 9950X3D.
-  provider: "faster-whisper-cpu"
+  provider: "faster-whisper"
   model: "large-v3-turbo"
-  device: "cpu"
+  # The graphics card when it is set up (docs/fedora44_workstation.md), else the
+  # processor. compute_type then does not count.
+  device: "auto"
   compute_type: "int8"
   language: "zh"

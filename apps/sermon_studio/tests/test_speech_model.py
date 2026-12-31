@@ -9,13 +9,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+from sermon_studio import speech_model
+from sermon_studio.hardware import prepare_card_libraries
+from sermon_studio.processing_control import CancellationToken, ProcessingCancelled
+
+prepare_card_libraries()
 try:
     import faster_whisper  # noqa: F401
 except ModuleNotFoundError:
     faster_whisper = None
-
-from sermon_studio import speech_model
-from sermon_studio.processing_control import CancellationToken, ProcessingCancelled
 
 MODEL = bytes(range(256)) * 40_000
 FILES = {"config.json": b"{}", "vocabulary.json": b"[]", "model.bin": MODEL, "README.md": b"-"}

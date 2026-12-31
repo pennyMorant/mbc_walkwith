@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .fetching import again, alone, fetch_file, open_address, size_of
+from .hardware import prepare_card_libraries
 from .processing_control import CancellationToken
 
 MODELS = Path("~/.cache/sermon-studio/models")
@@ -23,6 +24,7 @@ _FILES = ("config.json", "preprocessor_config.json", "model.bin", "tokenizer.jso
 
 def local_model(name: str) -> str | None:
     """Its folder. Asks nobody, so that it also works without the internet."""
+    prepare_card_libraries()
     from faster_whisper import download_model
 
     for folder in (Path(name).expanduser(), _folder(name)):
