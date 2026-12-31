@@ -77,8 +77,7 @@ describeIfDatabase("giving totals in Postgres", () => {
       await db.delete(givingFunds).where(eq(givingFunds.id, fund!.id));
       await close();
     }
-    // Ten thousand rows take their time on a busy machine.
-  }, 30_000);
+  });
 
   it("count what the church kept, by its own calendar year", async () => {
     const { db, close } = createManagedDb(testDatabaseUrl!);
