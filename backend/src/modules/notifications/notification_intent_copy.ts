@@ -108,7 +108,6 @@ function notificationTitle(input: NotificationIntent, locale: ContentLocale, fie
 }
 
 function notificationBody(input: NotificationIntent, fields: Record<string, string>) {
-  if (input.type === "sermon_published") return excerpt(fields.summary ?? input.body, notificationBodyLength);
   if (input.type === "life_post_published") return excerpt(fields.body ?? fields.meta ?? input.body, notificationBodyLength);
   if (input.type === "weekly_bulletin_published") return excerpt(fields.meta ?? fields.body ?? input.body, notificationBodyLength);
   return input.body;

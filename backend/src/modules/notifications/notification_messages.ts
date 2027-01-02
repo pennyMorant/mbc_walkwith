@@ -13,11 +13,9 @@ import type { PushMessage } from "./push.provider.js";
 export const notificationBodyLength = 140;
 
 export function sermonPublishedMessage(sermon: Sermon): PushMessage {
-  const summary = sermon.summary?.trim();
   const title = `New sermon: ${sermon.title}`;
-  const body = summary?.length
-    ? excerpt(summary, notificationBodyLength)
-    : [sermon.primaryReference, sermon.speaker].filter(Boolean).join(" · ");
+  // Two short lines fit a lock screen: the title and the Scripture.
+  const body = sermon.primaryReference || sermon.speaker;
 
   return {
     type: "sermon_published",
