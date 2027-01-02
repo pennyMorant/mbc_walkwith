@@ -14,12 +14,10 @@ export const notificationBodyLength = 140;
 
 export function sermonPublishedMessage(sermon: Sermon): PushMessage {
   const summary = sermon.summary?.trim();
-  const title = sermon.primaryReference
-    ? `New sermon: ${sermon.primaryReference}`
-    : `New sermon: ${sermon.title}`;
+  const title = `New sermon: ${sermon.title}`;
   const body = summary?.length
     ? excerpt(summary, notificationBodyLength)
-    : `${sermon.title} by ${sermon.speaker}`;
+    : [sermon.primaryReference, sermon.speaker].filter(Boolean).join(" · ");
 
   return {
     type: "sermon_published",
