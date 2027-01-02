@@ -65,11 +65,10 @@ export function notificationPayloadForLocale(
   locale: ContentLocale
 ): PushMessage {
   const copy = input.notificationTranslations?.[locale];
-  if (!copy) return sourcePayload(input);
   return {
     ...sourcePayload(input),
-    ...(copy.title ? { title: copy.title } : {}),
-    ...(copy.body ? { body: copy.body } : {})
+    title: copy?.title || notificationTitle(input, locale),
+    body: copy?.body || (input.type === "prayer_update_published" ? labels[locale].prayerBody : input.body)
   };
 }
 
@@ -92,17 +91,20 @@ export function hasCustomNotificationCopy(notification: {
   );
 }
 
-function notificationTitle(input: NotificationIntent, locale: ContentLocale, fields: Record<string, string>) {
-  if (input.type === "sermon_published") {
-    return `${localizedLabel(locale, "newSermon")}: ${fields.title ?? input.title.replace(/^New sermon:\s*/, "")}`;
-  }
-  if (input.type === "life_post_published") {
-    return `${localizedLabel(locale, "churchLife")}: ${fields.title ?? input.title.replace(/^Church life:\s*/, "")}`;
-  }
-  if (input.type === "weekly_bulletin_published") {
-    return `${localizedLabel(locale, "weeklyBulletin")}: ${fields.title ?? input.title.replace(/^Weekly bulletin:\s*/, "")}`;
-  }
-  return input.title;
+/**
+ * The title in the reader's language. The labels the backend writes itself
+ * (`notification_messages.ts`) are never left in English for other readers,
+ * whether or not the content has a translation; a title an admin wrote has
+ * no such label and stays as written.
+ */
+function notificationTitle(input: NotificationIntent, locale: ContentLocale, fields: Record<string, string> = {}) {
+  if (input.type === "prayer_update_published") return labels[locale].prayerTitle;
+  const label = sourceLabels[input.type];
+  if (!label) return input.title;
+  const written = input.title.startsWith(label.prefix) ? input.title.slice(label.prefix.length).trim() : null;
+  const title = fields.title ?? written;
+  if (title === null) return input.title;
+  return `${labels[locale][label.key]}${labels[locale].colon}${title}`;
 }
 
 function notificationBody(input: NotificationIntent, fields: Record<string, string>) {
@@ -112,12 +114,32 @@ function notificationBody(input: NotificationIntent, fields: Record<string, stri
   return input.body;
 }
 
-function localizedLabel(locale: ContentLocale, key: "newSermon" | "churchLife" | "weeklyBulletin") {
-  const labels: Record<ContentLocale, Record<typeof key, string>> = {
-    en: { newSermon: "New sermon", churchLife: "Church life", weeklyBulletin: "Weekly bulletin" },
-    es: { newSermon: "Nuevo sermón", churchLife: "Vida de la iglesia", weeklyBulletin: "Boletín semanal" },
-    "zh-Hans": { newSermon: "新讲道", churchLife: "教会生活", weeklyBulletin: "每周周报" },
-    "zh-Hant": { newSermon: "新講道", churchLife: "教會生活", weeklyBulletin: "每週週報" }
-  };
-  return labels[locale][key];
-}
+const sourceLabels: Partial<
+  Record<NotificationType, { prefix: string; key: "newSermon" | "churchLife" | "weeklyBulletin" }>
+> = {
+  sermon_published: { prefix: "New sermon:", key: "newSermon" },
+  life_post_published: { prefix: "Church life:", key: "churchLife" },
+  weekly_bulletin_published: { prefix: "Weekly bulletin:", key: "weeklyBulletin" }
+};
+
+const labels: Record<
+  ContentLocale,
+  Record<"newSermon" | "churchLife" | "weeklyBulletin" | "prayerTitle" | "prayerBody" | "colon", string>
+> = {
+  en: {
+    newSermon: "New sermon", churchLife: "Church life", weeklyBulletin: "Weekly bulletin",
+    prayerTitle: "Prayer update", prayerBody: "A new prayer update is available.", colon: ": "
+  },
+  es: {
+    newSermon: "Nuevo sermón", churchLife: "Vida de la iglesia", weeklyBulletin: "Boletín semanal",
+    prayerTitle: "Novedad de oración", prayerBody: "Hay una nueva petición de oración.", colon: ": "
+  },
+  "zh-Hans": {
+    newSermon: "新讲道", churchLife: "教会生活", weeklyBulletin: "每周周报",
+    prayerTitle: "代祷更新", prayerBody: "有新的代祷事项。", colon: "："
+  },
+  "zh-Hant": {
+    newSermon: "新講道", churchLife: "教會生活", weeklyBulletin: "每週週報",
+    prayerTitle: "代禱更新", prayerBody: "有新的代禱事項。", colon: "："
+  }
+};
